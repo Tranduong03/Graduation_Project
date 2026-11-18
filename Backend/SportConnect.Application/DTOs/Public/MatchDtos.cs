@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+
+namespace SportConnect.Application.DTOs.Public;
+
+public class MatchDto
+{
+    public Guid Id { get; set; }
+    public Guid? BookingId { get; set; }
+    public Guid HostId { get; set; }
+    public string HostName { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? SkillLevel { get; set; }
+    public int MaxPlayers { get; set; }
+    public int CurrentPlayers { get; set; }
+    public decimal FeePerPlayer { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    
+    // Additional info
+    public string VenueName { get; set; } = string.Empty;
+    public string CourtName { get; set; } = string.Empty;
+    public string VenueAddress { get; set; } = string.Empty;
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+    
+    public string? Province { get; set; }
+    public string? District { get; set; }
+    public string? GoogleMapUrl { get; set; }
+    public int CourtCount { get; set; }
+    public string GenderPreference { get; set; } = "ALL";
+    public decimal MaleFee { get; set; }
+    public decimal FemaleFee { get; set; }
+    public decimal FeeVariance { get; set; }
+    public string? MaleSkillLevels { get; set; }
+    public string? FemaleSkillLevels { get; set; }
+    public string? MaleSkillNotes { get; set; }
+    public string? FemaleSkillNotes { get; set; }
+    
+    public List<MatchPlayerDto> Players { get; set; } = new();
+}
+
+public class MatchPlayerDto
+{
+    public Guid UserId { get; set; }
+    public string UserName { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public DateTime JoinedAt { get; set; }
+    public bool IsGuest { get; set; }
+}
+
+public class CreateMatchDto
+{
+    public Guid? BookingId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? SkillLevel { get; set; }
+    public int MaxPlayers { get; set; }
+    public decimal FeePerPlayer { get; set; }
+
+    // Manual details for external venues
+    public string? CustomVenueName { get; set; }
+    public string? CustomCourtName { get; set; }
+    public DateTime? CustomStartTime { get; set; }
+    public DateTime? CustomEndTime { get; set; }
+    public string? SportType { get; set; }
+
+    public string? Province { get; set; }
+    public string? District { get; set; }
+    public string? GoogleMapUrl { get; set; }
+    public int CourtCount { get; set; }
+    public string GenderPreference { get; set; } = "ALL";
+    public decimal MaleFee { get; set; }
+    public decimal FemaleFee { get; set; }
+    public decimal FeeVariance { get; set; }
+    public string? MaleSkillLevels { get; set; }
+    public string? FemaleSkillLevels { get; set; }
+    public string? MaleSkillNotes { get; set; }
+    public string? FemaleSkillNotes { get; set; }
+}

@@ -1,0 +1,218 @@
+.owner-venue-pricing-tab {
+  display: flex;
+  flex-direction: column;
+  margin: 15px 0 0;
+  flex: 1;
+}
+
+.owner-venue-pricing-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.owner-venue-pricing-edit-label {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.owner-venue-pricing-title-btn {
+  background: none;
+  border: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: #eceb9c;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  padding: 0;
+  transition: opacity 0.2s;
+}
+
+.owner-venue-pricing-title-btn:hover {
+  opacity: 0.8;
+}
+
+.owner-venue-pricing-loading {
+  opacity: 0.7;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.owner-venue-services-section {
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+.owner-venue-services-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+
+.owner-venue-services-table-wrapper {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.owner-venue-services-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.owner-venue-services-group-row {
+  padding: 10px 12px;
+  background-color: #eaeaea;
+  font-weight: 700;
+  font-size: 13px;
+  color: #0f172a;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.owner-venue-services-item-name {
+  padding: 12px;
+  font-size: 13px;
+  color: #1e293b;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.owner-venue-services-item-price {
+  padding: 12px;
+  font-size: 13px;
+  color: #1e293b;
+  text-align: right;
+  font-weight: 500;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+/* Remove borders on last child row elements */
+.owner-venue-services-table tr:last-child .owner-venue-services-item-name,
+.owner-venue-services-table tr:last-child .owner-venue-services-item-price {
+  border-bottom: none;
+}
+
+/* User view styles */
+.user-venue-pricing-tab {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.user-venue-pricing-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: #006d38;
+  margin: 8px 0 4px 0;
+  text-align: left;
+}
+
+/* Owner courts section styles */
+.owner-venue-courts-section {
+  margin-bottom: 24px;
+}
+
+.owner-venue-courts-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+
+.owner-venue-courts-loading {
+  opacity: 0.7;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.owner-venue-courts-table-wrapper {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.owner-venue-courts-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.owner-venue-courts-table th {
+  background-color: #f8fafc;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #64748b;
+  border-bottom: 1px solid #cbd5e1;
+  text-align: left;
+}
+
+.owner-venue-courts-table th:last-child {
+  text-align: right;
+}
+
+.owner-venue-court-count {
+  padding: 12px;
+  font-size: 13px;
+  color: #1e293b;
+  font-weight: 500;
+  align-items: center;
+  text-align: center;
+}
+
+.owner-venue-court-row {
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.owner-venue-courts-table tr:last-child {
+  border-bottom: none;
+}
+
+.owner-venue-court-name {
+  padding: 12px;
+  font-size: 13px;
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.owner-venue-court-status {
+  padding: 12px;
+  font-size: 13px;
+  text-align: right;
+}
+
+.owner-venue-court-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.owner-venue-court-badge--success {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.owner-venue-court-badge--warning {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.owner-venue-courts-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #64748b;
+}
+

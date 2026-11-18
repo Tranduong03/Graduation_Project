@@ -1,0 +1,62 @@
+/* ========================================================
+   PRICING TABLE COMPONENT STYLES
+   ======================================================== */
+.pricing-table-title {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffffff;
+  margin: 8px 0 0;
+}
+
+.pricing-table-container {
+  width: 100%;
+  margin: 8px 0 16px 0;
+  border: 1px solid #a6b6ae;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.pricing-table-root {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pricing-table-main-header {
+  background-color: #ffffff;
+  color: #1f3b24;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 11px 8px;
+  border-bottom: 1px solid #000;
+  text-align: center;
+}
+
+.pricing-table-header {
+  background-color: #ffffff;
+  color: #1f3b24;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 12px 6px;
+  border-bottom: 1px solid #000;
+  border-right: 1px solid #000;
+  text-align: center;
+}
+
+.pricing-table-cell {
+  padding: 12px 6px;
+  border-bottom: 1px solid #000;
+  border-right: 1px solid #000;
+  text-align: center;
+  vertical-align: middle;
+  color: #345344;
+  font-size: 14px;
+}
+
+/* .pricing-table-cell-bold {
+  font-weight: 500;
+} */
+
+.pricing-table-cell-last {
+  border-right: none;
+}
