@@ -1,0 +1,14 @@
+# Exclude non-code directories from graphify scan & updates
+Data/
+artifacts/
+
+# Exclude static UI images & PDFs
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.svg
+*.gif
+*.ico
+*.avif
+*.pdf
