@@ -33,3 +33,8 @@ web_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Local AI agent tooling & skills
+.agents/
+graphify-out/
+skills-lock.json
