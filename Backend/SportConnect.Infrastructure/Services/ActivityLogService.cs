@@ -1,20 +1,19 @@
 namespace SportConnect.Infrastructure.Services;
 
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
+using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Context;
 
-public class ActivityLogService
+public class ActivityLogService : IActivityLogService
 {
     private readonly MyDbContext _db;
-    private readonly IHttpContextAccessor _http;
+    private readonly IClientInfoProvider _clientInfoProvider;
 
-    public ActivityLogService(MyDbContext db, IHttpContextAccessor http)
-    { 
-        _db = db; 
-        _http = http; 
+    public ActivityLogService(MyDbContext db, IClientInfoProvider clientInfoProvider)
+    {
+        _db = db;
+        _clientInfoProvider = clientInfoProvider;
     }
 
     public async Task LogAsync(Guid actorId, string actorRole,
@@ -30,8 +29,8 @@ public class ActivityLogService
             TargetId   = targetId,
             OldValue   = oldValue != null ? JsonSerializer.Serialize(oldValue) : string.Empty,
             NewValue   = newValue != null ? JsonSerializer.Serialize(newValue) : string.Empty,
-            IpAddress  = _http.HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? string.Empty,
-            UserAgent  = _http.HttpContext?.Request?.Headers["User-Agent"].ToString() ?? string.Empty
+            IpAddress  = _clientInfoProvider.GetIpAddress(),
+            UserAgent  = _clientInfoProvider.GetUserAgent()
         });
         await _db.SaveChangesAsync();
     }

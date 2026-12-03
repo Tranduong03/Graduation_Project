@@ -21,12 +21,18 @@ public class AuthService : IAuthService
     private readonly IUnitOfWork _unitOfWork;
     private readonly JwtSettings _jwtSettings;
     private readonly IEmailService _emailService;
+    private readonly AdminSettings _adminSettings;
 
-    public AuthService(IUnitOfWork unitOfWork, IOptions<JwtSettings> jwtOptions, IEmailService emailService)
+    public AuthService(
+        IUnitOfWork unitOfWork,
+        IOptions<JwtSettings> jwtOptions,
+        IEmailService emailService,
+        IOptions<AdminSettings> adminOptions)
     {
         _unitOfWork = unitOfWork;
         _jwtSettings = jwtOptions.Value;
         _emailService = emailService;
+        _adminSettings = adminOptions.Value;
     }
 
     public async Task<AuthResultDto> LoginAsync(LoginDto loginDto)
@@ -66,10 +72,28 @@ public class AuthService : IAuthService
         return new AuthResultDto { Token = token, RefreshToken = refreshToken };
     }
 
-    public async Task<AuthResultDto> AdminLoginAsync(LoginDto loginDto)
+    public async Task<AuthResultDto> AdminLoginAsync(AdminLoginDto adminLoginDto)
     {
+        var expectedKey = _adminSettings.SecretKey;
+        var providedKey = adminLoginDto?.AdminKey;
+        if (string.IsNullOrWhiteSpace(expectedKey) ||
+            expectedKey.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrEmpty(providedKey) ||
+            !CryptographicOperations.FixedTimeEquals(
+                SHA256.HashData(Encoding.UTF8.GetBytes(providedKey)),
+                SHA256.HashData(Encoding.UTF8.GetBytes(expectedKey))))
+        {
+            throw new UnauthorizedException("Admin key không hợp lệ.", ErrorCodes.AuthInvalidAdminKey);
+        }
+
+        if (string.IsNullOrWhiteSpace(adminLoginDto!.Username) || string.IsNullOrEmpty(adminLoginDto.Password))
+        {
+            throw new BadRequestException("Tài khoản hoặc mật khẩu không đúng.", ErrorCodes.AuthInvalidCredentials);
+        }
+
+        var identifier = adminLoginDto.Username;
         var users = await _unitOfWork.Repository<User>().FindAsync(u => 
-            u.Username == loginDto.UsernameOrEmail || u.Email == loginDto.UsernameOrEmail || u.Phone == loginDto.UsernameOrEmail);
+            u.Username == identifier || u.Email == identifier || u.Phone == identifier);
         
         var user = users.FirstOrDefault();
 
@@ -83,7 +107,7 @@ public class AuthService : IAuthService
             throw new BadRequestException("Tài khoản không có mật khẩu hợp lệ.", ErrorCodes.AuthNoValidPassword);
         }
 
-        if (!BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
+        if (!BCrypt.Net.BCrypt.Verify(adminLoginDto.Password, user.PasswordHash))
         {
             throw new BadRequestException("Tài khoản hoặc mật khẩu không đúng.", ErrorCodes.AuthInvalidCredentials);
         }

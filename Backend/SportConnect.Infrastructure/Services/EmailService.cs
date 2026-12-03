@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 using SportConnect.Application.Interfaces;
 using SportConnect.Application.Options;
 
-namespace SportConnect.Application.Services;
+namespace SportConnect.Infrastructure.Services;
 
 public class EmailService : IEmailService
 {

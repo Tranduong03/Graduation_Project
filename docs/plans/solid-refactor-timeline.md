@@ -49,7 +49,7 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 | **T0** | Wave 0 (Nhịp 1) | Tiền đề TDD (`/test` backend) | Nền tảng an toàn | Tạo `Backend/test/SportConnect.UnitTests/`, gắn vào `SportConnect.sln`, viết characterization test cho các vùng sắp sửa | P0 (Bắt buộc) | 15p review / 1 phiên | Không | Thấp | `dotnet test Backend/SportConnect.sln` chạy PASS 100% trên code gốc | Hoàn thành (62/62 PASS) |
 | **T1** | Wave 1 (Nhịp 1) | `D5`, `S6`, `O1`, `L2(b)` | S, O, L, D | `IOptions<T>`, `ILogger<T>`, từ điển `en <-> vi` (`ILocalizationService`), `ForbiddenException`/`UnauthorizedException`, bỏ `new Exception` -> `AppException`, tách avatar migration khỏi `AdminSeeder` | P1 (Cao) | 20p review / 1 phiên | T0 | Thấp–TB | Không còn `new Exception` / `Console.WriteLine` trong service; `GlobalExceptionMiddleware` hết `switch` cứng; toàn bộ test PASS | Đã xong (chờ commit) |
 | **T2** | Wave 2 (Nhịp 2) | `S3`, `O2`, `D3` (VnPay), `D4` (Payment) | S, O, D | Tách `IPaymentService`, `IPaymentGateway` (nhận `PaymentRequest` đa dịch vụ), `IPaymentGatewayFactory`, `IPaymentOrderHandler` (`BookingPaymentOrderHandler`), `VnPayPaymentGateway`; làm mỏng `PaymentController` | P1 (Cao) | 20p review / 1 phiên | T0, T1 | TB | `PaymentController` chỉ gọi `IPaymentService`; `IPaymentGateway` không phụ thuộc `Booking`; test VNPay IPN/Callback/CreateUrl PASS 100% | Đã xong (chờ commit) |
-| **T3** | Wave 2 (Nhịp 2) | `S5`, `D1`, `D3` (Email), `D4` (Auth) | S, D | Chuyển workflow Admin lên `AdminService` (`IAdminRepository` chỉ giữ query/data), tạo `IActivityLogService`/`IStaffPermissionService`/`IClientInfoProvider`, chuyển `EmailService` sang `Infrastructure`, chuyển check `AdminKey` vào `AuthService` | P1 (Cao) | 20p review / 1 phiên | T0, T1 | TB | `AuthController` bỏ `IConfiguration`; `Program.cs` không đăng ký concrete service; `AdminService` unit test được bằng mock `IAdminRepository` | Chưa làm |
+| **T3** | Wave 2 (Nhịp 2) | `S5`, `D1`, `D3` (Email), `D4` (Auth) | S, D | Chuyển workflow Admin lên `AdminService` (`IAdminRepository` chỉ giữ query/data), tạo `IActivityLogService`/`IStaffPermissionService`/`IClientInfoProvider`, chuyển `EmailService` sang `Infrastructure`, chuyển check `AdminKey` vào `AuthService` | P1 (Cao) | 20p review / 1 phiên | T0, T1 | TB | `AuthController` bỏ `IConfiguration`; `Program.cs` không đăng ký concrete service; `AdminService` unit test được bằng mock `IAdminRepository` | Đã xong (chờ commit) |
 | **T4** | Wave 2 (Nhịp 3) | `D2`, `L1`, `I3` | D, L, I | Tách `IReadRepository<T>`, `IRepository<T>`, `IKeyedRepository<T, TKey>`; cập nhật `SportCategoryService`; chuyển `NotificationService` & `FavoriteVenueService` về `Application` (dùng repository abstraction thay `MyDbContext`) | P2 (Cao) | 15p review / 1 phiên | T0, T1 | TB | Không còn service nghiệp vụ ở `Infrastructure` inject `MyDbContext`; `SportCategory` không còn phải lách `GetByIdAsync(Guid)`; test PASS | Chưa làm |
 | **T5** | Wave 2 (Nhịp 3) | `S1`, `O5`, `D3` (HttpClient) | S, O, D | Tách `AuthService` (551L) thành `IJwtTokenService`, `IPasswordResetService`, `IExternalAuthProvider` (`GoogleAuthProvider` ở `Infrastructure` dùng `IHttpClientFactory`), gom helper cấp user + role `Default` | P1 (Cao) | 20p review / 1 phiên | T0, T1, T3 | TB | `AuthService` < 200 dòng; không còn `new HttpClient()`; Google login/OTP/JWT/Refresh đều có unit test mock độc lập PASS | Chưa làm |
 | **T6** | Wave 2 (Nhịp 4) | `S2`, `O3`, `I1` | S, O, I | Tách `IUserService` thành `IUserProfileService` + `IRecommendationService`; áp dụng `IMatchScoringRule`/`ITeamScoringRule`; tách mapper `TeamDto` dùng chung và khử N+1 query | P2 (TB–Cao) | 20p review / 1 phiên | T0, T4 | TB | `UserProfileService` & `RecommendationService` tách biệt; cập nhật `UserController`; test chứng minh điểm match/team & kết quả `QuickMatch` không đổi | Chưa làm |
@@ -177,7 +177,7 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 - Modify: `Backend/SportConnect.Infrastructure/Services/ActivityLogService.cs` & `StaffPermissionService.cs` (implement interface, `ActivityLogService` dùng `IClientInfoProvider` thay `IHttpContextAccessor`)
 - Modify: `Backend/SportConnect.API/Program.cs` (đăng ký qua interface)
 - Delete: `Backend/SportConnect.Application/Services/EmailService.cs` (sau khi di chuyển sang Infrastructure)
-- Test: `Backend/test/SportConnect.UnitTests/Wave2/AdminServiceTests.cs`, `ActivityLogServiceTests.cs`, `AuthControllerTests.cs`
+- Test: `Backend/test/SportConnect.UnitTests/Wave2/AdminServiceTests.cs`, `ActivityLogServiceTests.cs`, `AuthControllerAndAdminLoginTests.cs`
 
 **Interfaces:**
 - Consumes: `IOptions<AdminSettings>`, `IOptions<EmailSettings>`, `IUnitOfWork`.
@@ -192,11 +192,11 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 **Kế hoạch rollback:** Revert PR #3.
 **Cách chia PR:** `PR #3 — refactor(layers): move Admin workflow to Application, EmailService to Infrastructure, add interfaces for ActivityLog and StaffPermission`.
 
-- [ ] **Step 1:** Tạo worktree/branch `refactor/t3-layer-boundaries`.
-- [ ] **Step 2:** Viết tests cho `AdminService`, `ActivityLogService`, `AuthController.AdminLogin` (TDD Red).
-- [ ] **Step 3:** Tạo `IActivityLogService`, `IStaffPermissionService`, `IClientInfoProvider` + `HttpClientInfoProvider`; di chuyển `EmailService` sang `Infrastructure`.
-- [ ] **Step 4:** Tái cấu trúc `IAdminRepository` / `AdminRepository` / `AdminService` và chuyển check `AdminKey` khỏi `AuthController` vào `AuthService`.
-- [ ] **Step 5:** Chạy `dotnet build` & `dotnet test`, kiểm tra PASS 100%. Commit & báo cáo đợt T3.
+- [x] **Step 1:** Làm tiếp trên working tree nhánh `review-SOLID` theo xác nhận.
+- [x] **Step 2:** Viết tests cho `AdminService`, `ActivityLogService`/`StaffPermissionService`, `AuthController` & `AuthService.AdminLoginAsync` (TDD Red).
+- [x] **Step 3:** Tạo `IActivityLogService`, `IStaffPermissionService`, `IClientInfoProvider` + `HttpClientInfoProvider`; di chuyển `EmailService` sang `Infrastructure`.
+- [x] **Step 4:** Tái cấu trúc `IAdminRepository` / `AdminRepository` / `AdminService` và chuyển check `AdminKey` khỏi `AuthController` vào `AuthService`.
+- [ ] **Step 5:** Đã chạy `dotnet build` & `dotnet test` (120/120 PASS) sau fix review; chờ người dùng chọn phương án commit trước khi sang T4.
 
 ---
 

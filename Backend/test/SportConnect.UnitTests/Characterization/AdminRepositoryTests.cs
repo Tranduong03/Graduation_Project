@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Repositories;
@@ -31,8 +32,8 @@ public class AdminRepositoryTests
         db.Venues.Add(venue);
         await db.SaveChangesAsync();
 
-        var repo = new AdminRepository(db);
-        var ok = await repo.ApproveOwnerAsync(userId);
+        var service = new AdminService(new AdminRepository(db));
+        var ok = await service.ApproveOwnerAsync(userId);
 
         ok.Should().BeTrue();
         var profile = await db.OwnerProfiles.FirstAsync(p => p.UserId == userId);
@@ -67,8 +68,8 @@ public class AdminRepositoryTests
         db.Venues.Add(new Venue { OwnerId = userId, Name = "V2", Address = "HN", Status = "PENDING_APPROVAL" });
         await db.SaveChangesAsync();
 
-        var repo = new AdminRepository(db);
-        var ok = await repo.RejectOwnerAsync(userId, "Thiếu giấy tờ");
+        var service = new AdminService(new AdminRepository(db));
+        var ok = await service.RejectOwnerAsync(userId, "Thiếu giấy tờ");
 
         ok.Should().BeTrue();
         var profile = await db.OwnerProfiles.FirstAsync(p => p.UserId == userId);
@@ -89,14 +90,14 @@ public class AdminRepositoryTests
         db.UserRoles.Add(new UserRole { UserId = userId, RoleId = roleDefault.Id });
         await db.SaveChangesAsync();
 
-        var repo = new AdminRepository(db);
-        var ok = await repo.UpdateUserRolesAsync(userId, new List<string> { AppRoles.Owner });
+        var service = new AdminService(new AdminRepository(db));
+        var ok = await service.UpdateUserRolesAsync(userId, new List<string> { AppRoles.Owner, "Moderator" });
 
         ok.Should().BeTrue();
         var roleNames = await db.UserRoles
             .Where(ur => ur.UserId == userId)
             .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r.RoleName)
             .ToListAsync();
-        roleNames.Should().BeEquivalentTo(new[] { AppRoles.Default, AppRoles.Owner });
+        roleNames.Should().BeEquivalentTo(new[] { AppRoles.Default, AppRoles.Owner, "Moderator" });
     }
 }

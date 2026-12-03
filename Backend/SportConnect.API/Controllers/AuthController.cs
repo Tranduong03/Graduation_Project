@@ -11,12 +11,10 @@ namespace SportConnect.API.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
-    private readonly IConfiguration _config;
 
-    public AuthController(IAuthService authService, IConfiguration config)
+    public AuthController(IAuthService authService)
     {
         _authService = authService;
-        _config = config;
     }
 
     [HttpPost("login")]
@@ -32,17 +30,7 @@ public class AuthController : ControllerBase
     [HttpPost("admin-login")]
     public async Task<IActionResult> AdminLogin([FromBody] AdminLoginDto dto)
     {
-        // 1. Kiểm tra AdminKey bí mật
-        var expectedKey = _config["AdminSettings:SecretKey"];
-        if (string.IsNullOrEmpty(dto.AdminKey) || dto.AdminKey != expectedKey)
-        {
-            return Unauthorized(new { isSuccess = false, message = "Admin key không hợp lệ." });
-        }
-
-        // 2. Đăng nhập + kiểm tra role Admin (AdminLoginAsync throw nếu không phải Admin)
-        var loginDto = new LoginDto { UsernameOrEmail = dto.Username, Password = dto.Password };
-        var result = await _authService.AdminLoginAsync(loginDto);
-
+        var result = await _authService.AdminLoginAsync(dto);
         return Ok(new { isSuccess = true, token = result.Token, refreshToken = result.RefreshToken });
     }
 

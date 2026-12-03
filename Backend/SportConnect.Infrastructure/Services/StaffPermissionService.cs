@@ -1,11 +1,13 @@
 namespace SportConnect.Infrastructure.Services;
 
 using Microsoft.EntityFrameworkCore;
+using SportConnect.Application.Interfaces;
 using SportConnect.Infrastructure.Persistence.Context;
 
-public class StaffPermissionService
+public class StaffPermissionService : IStaffPermissionService
 {
     private readonly MyDbContext _db;
+
     public StaffPermissionService(MyDbContext db) => _db = db;
 
     public async Task<bool> HasPermission(Guid staffUserId, Guid venueId, string code)

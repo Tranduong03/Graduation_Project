@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
@@ -36,13 +35,11 @@ public class AuthServiceTests
             RefreshTokenExpiryDays = 7
         });
 
-    private static IConfiguration BuildAdminConfig() =>
-        new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["AdminSettings:SecretKey"] = "SUPER_SECRET_ADMIN_KEY"
-            })
-            .Build();
+    private static IOptions<AdminSettings> BuildAdminOptions() =>
+        Options.Create(new AdminSettings
+        {
+            SecretKey = "SUPER_SECRET_ADMIN_KEY"
+        });
 
     private static string BuildExpiredJwt(Guid userId)
     {
@@ -64,7 +61,7 @@ public class AuthServiceTests
         using var db = TestDbContextFactory.CreateInMemoryContext();
         using var uow = new UnitOfWork(db);
         var emailMock = new Mock<IEmailService>();
-        var authService = new AuthService(uow, BuildJwtOptions(), emailMock.Object);
+        var authService = new AuthService(uow, BuildJwtOptions(), emailMock.Object, BuildAdminOptions());
 
         var regResult = await authService.RegisterAsync(new RegisterDto
         {
@@ -117,7 +114,7 @@ public class AuthServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>());
+        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), BuildAdminOptions());
 
         await Assert.ThrowsAsync<BadRequestException>(() =>
             authService.LoginAsync(new LoginDto { UsernameOrEmail = "active", Password = "Wrong" }));
@@ -143,31 +140,48 @@ public class AuthServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>());
+        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), BuildAdminOptions());
 
-        Func<Task> nonAdminCall = () => authService.AdminLoginAsync(new LoginDto { UsernameOrEmail = "normal", Password = "Pass123!" });
-        await nonAdminCall.Should().ThrowAsync<AppException>()
+        Func<Task> nonAdminCall = () => authService.AdminLoginAsync(new AdminLoginDto
+        {
+            Username = "normal",
+            Password = "Pass123!",
+            AdminKey = "SUPER_SECRET_ADMIN_KEY"
+        });
+        await nonAdminCall.Should().ThrowAsync<BadRequestException>()
             .WithMessage("Bạn không có quyền truy cập trang quản trị.");
 
-        var adminResult = await authService.AdminLoginAsync(new LoginDto { UsernameOrEmail = "superadmin", Password = "Pass123!" });
+        var adminResult = await authService.AdminLoginAsync(new AdminLoginDto
+        {
+            Username = "superadmin",
+            Password = "Pass123!",
+            AdminKey = "SUPER_SECRET_ADMIN_KEY"
+        });
         adminResult.Token.Should().NotBeNullOrWhiteSpace();
     }
 
     [Fact]
-    public async Task AuthController_AdminLogin_RejectsInvalidAdminKeyWith401()
+    public async Task AuthService_And_Controller_RejectInvalidAdminKeyWith401()
     {
-        var authMock = new Mock<IAuthService>();
-        var controller = new AuthController(authMock.Object, BuildAdminConfig());
+        using var db = TestDbContextFactory.CreateInMemoryContext();
+        using var uow = new UnitOfWork(db);
+        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), BuildAdminOptions());
 
-        var result = await controller.AdminLogin(new AdminLoginDto
+        var ex = await Assert.ThrowsAsync<UnauthorizedException>(() => authService.AdminLoginAsync(new AdminLoginDto
         {
             Username = "admin",
             Password = "123",
             AdminKey = "WRONG_KEY"
-        });
+        }));
+        ex.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        result.Should().BeOfType<UnauthorizedObjectResult>();
-        authMock.Verify(a => a.AdminLoginAsync(It.IsAny<LoginDto>()), Times.Never);
+        var controller = new AuthController(authService);
+        await Assert.ThrowsAsync<UnauthorizedException>(() => controller.AdminLogin(new AdminLoginDto
+        {
+            Username = "admin",
+            Password = "123",
+            AdminKey = "WRONG_KEY"
+        }));
     }
 
     [Fact]
@@ -192,7 +206,7 @@ public class AuthServiceTests
             .Returns(Task.CompletedTask);
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), emailMock.Object);
+        var authService = new AuthService(uow, BuildJwtOptions(), emailMock.Object, BuildAdminOptions());
 
         // 1. SMTP throws -> must roll back PasswordResetTokenHash
         Func<Task> failSend = () => authService.ForgotPasswordAsync(new ForgotPasswordDto { Email = "bob@test.com" });
@@ -235,7 +249,7 @@ public class AuthServiceTests
     {
         using var db = TestDbContextFactory.CreateInMemoryContext();
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>());
+        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), BuildAdminOptions());
 
         var initial = await authService.RegisterAsync(new RegisterDto
         {

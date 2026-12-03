@@ -26,6 +26,7 @@ public static class ErrorCodes
     public const string AuthGoogleEmailMissing = "AUTH_GOOGLE_EMAIL_MISSING";
     public const string AuthInvalidToken = "AUTH_INVALID_TOKEN";
     public const string AuthInvalidRefreshToken = "AUTH_INVALID_REFRESH_TOKEN";
+    public const string AuthInvalidAdminKey = "AUTH_INVALID_ADMIN_KEY";
 
     // Booking
     public const string BookingVenueNotFound = "BOOKING_VENUE_NOT_FOUND";

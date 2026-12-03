@@ -83,6 +83,10 @@
     "vi": "Refresh Token không hợp lệ hoặc đã hết hạn.",
     "en": "Invalid or expired refresh token."
   },
+  "AUTH_INVALID_ADMIN_KEY": {
+    "vi": "Admin key không hợp lệ.",
+    "en": "Invalid admin key."
+  },
   "BOOKING_VENUE_NOT_FOUND": {
     "vi": "Không tìm thấy cơ sở thể thao.",
     "en": "Venue not found"
