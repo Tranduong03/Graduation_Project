@@ -3,6 +3,7 @@ using SportConnect.Application.DTOs.Admin;
 using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.Services;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
 
@@ -34,8 +35,8 @@ public class OwnerVenueAndSportCategoryTests
         // Ownership enforcement
         (await service.GetMyVenuesAsync(ownerId)).Should().HaveCount(1);
         (await service.GetVenueDetailAsync(venue.Id, otherOwnerId)).Should().BeNull();
-        await Assert.ThrowsAsync<Exception>(() => service.AddCourtAsync(venue.Id, otherOwnerId, new CreateCourtDto { CourtName = "X" }));
-        await Assert.ThrowsAsync<Exception>(() => service.UpsertPriceRulesAsync(venue.Id, otherOwnerId, new List<UpsertPriceRuleDto>()));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.AddCourtAsync(venue.Id, otherOwnerId, new CreateCourtDto { CourtName = "X" }));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpsertPriceRulesAsync(venue.Id, otherOwnerId, new List<UpsertPriceRuleDto>()));
 
         // Update venue
         var updatedVenue = await service.UpdateVenueAsync(venue.Id, ownerId, new UpdateVenueDto
@@ -55,7 +56,7 @@ public class OwnerVenueAndSportCategoryTests
         (await service.DeleteVenueImageAsync(venue.Id, ownerId, img.Id)).Should().BeTrue();
 
         // Courts validation & CRUD
-        await Assert.ThrowsAsync<Exception>(() => service.AddCourtAsync(venue.Id, ownerId, new CreateCourtDto
+        await Assert.ThrowsAsync<BadRequestException>(() => service.AddCourtAsync(venue.Id, ownerId, new CreateCourtDto
         {
             CourtName = "Sân Bóng Đá",
             SportType = "Bóng đá"

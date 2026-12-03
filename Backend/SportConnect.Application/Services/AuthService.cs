@@ -5,10 +5,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using SportConnect.Application.DTOs.Auth;
 using SportConnect.Application.Interfaces;
+using SportConnect.Application.Options;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Exceptions;
@@ -18,13 +19,13 @@ namespace SportConnect.Application.Services;
 public class AuthService : IAuthService
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IConfiguration _config;
+    private readonly JwtSettings _jwtSettings;
     private readonly IEmailService _emailService;
 
-    public AuthService(IUnitOfWork unitOfWork, IConfiguration config, IEmailService emailService)
+    public AuthService(IUnitOfWork unitOfWork, IOptions<JwtSettings> jwtOptions, IEmailService emailService)
     {
         _unitOfWork = unitOfWork;
-        _config = config;
+        _jwtSettings = jwtOptions.Value;
         _emailService = emailService;
     }
 
@@ -37,17 +38,17 @@ public class AuthService : IAuthService
 
         if (user == null)
         {
-            throw new AppException("Invalid username/email or password.");
+            throw new BadRequestException("Invalid username/email or password.", ErrorCodes.AuthInvalidCredentials);
         }
 
         if (string.IsNullOrEmpty(user.PasswordHash))
         {
-            throw new AppException("Vui lòng đăng nhập bằng Google hoặc thiết lập mật khẩu qua Quên mật khẩu.");
+            throw new BadRequestException("Vui lòng đăng nhập bằng Google hoặc thiết lập mật khẩu qua Quên mật khẩu.", ErrorCodes.AuthGoogleLoginRequired);
         }
 
         if (!BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
         {
-            throw new AppException("Invalid username/email or password.");
+            throw new BadRequestException("Invalid username/email or password.", ErrorCodes.AuthInvalidCredentials);
         }
 
         EnsureUserIsActive(user);
@@ -56,7 +57,7 @@ public class AuthService : IAuthService
         var refreshToken = GenerateRefreshToken();
 
         user.RefreshToken = refreshToken;
-        var expiryDays = Convert.ToDouble(_config["JwtSettings:RefreshTokenExpiryDays"] ?? "7");
+        var expiryDays = _jwtSettings.RefreshTokenExpiryDays;
         user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(expiryDays);
 
         _unitOfWork.Repository<User>().Update(user);
@@ -74,17 +75,17 @@ public class AuthService : IAuthService
 
         if (user == null)
         {
-            throw new AppException("Tài khoản hoặc mật khẩu không đúng.");
+            throw new BadRequestException("Tài khoản hoặc mật khẩu không đúng.", ErrorCodes.AuthInvalidCredentials);
         }
 
         if (string.IsNullOrEmpty(user.PasswordHash))
         {
-            throw new AppException("Tài khoản không có mật khẩu hợp lệ.");
+            throw new BadRequestException("Tài khoản không có mật khẩu hợp lệ.", ErrorCodes.AuthNoValidPassword);
         }
 
         if (!BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
         {
-            throw new AppException("Tài khoản hoặc mật khẩu không đúng.");
+            throw new BadRequestException("Tài khoản hoặc mật khẩu không đúng.", ErrorCodes.AuthInvalidCredentials);
         }
 
         EnsureUserIsActive(user);
@@ -105,14 +106,14 @@ public class AuthService : IAuthService
 
         if (!isAdmin)
         {
-            throw new AppException("Bạn không có quyền truy cập trang quản trị.");
+            throw new BadRequestException("Bạn không có quyền truy cập trang quản trị.", ErrorCodes.AuthAdminForbidden);
         }
 
         var token = await GenerateJwtTokenAsync(user);
         var refreshToken = GenerateRefreshToken();
 
         user.RefreshToken = refreshToken;
-        var expiryDays = Convert.ToDouble(_config["JwtSettings:RefreshTokenExpiryDays"] ?? "7");
+        var expiryDays = _jwtSettings.RefreshTokenExpiryDays;
         user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(expiryDays);
 
         _unitOfWork.Repository<User>().Update(user);
@@ -126,7 +127,7 @@ public class AuthService : IAuthService
     {
         if (string.IsNullOrEmpty(registerDto.Email) && string.IsNullOrEmpty(registerDto.Phone))
         {
-            throw new AppException("Vui lòng nhập Email hoặc Số điện thoại.");
+            throw new BadRequestException("Vui lòng nhập Email hoặc Số điện thoại.", ErrorCodes.AuthProvideEmailOrPhone);
         }
 
         var existingUsers = await _unitOfWork.Repository<User>().FindAsync(u => 
@@ -136,7 +137,7 @@ public class AuthService : IAuthService
             
         if (existingUsers.Any())
         {
-            throw new AppException("Username, Email hoặc Số điện thoại đã tồn tại.");
+            throw new BadRequestException("Username, Email hoặc Số điện thoại đã tồn tại.", ErrorCodes.AuthDuplicateAccount);
         }
 
         var defaultAvatars = new[]
@@ -182,7 +183,7 @@ public class AuthService : IAuthService
         var refreshToken = GenerateRefreshToken();
 
         user.RefreshToken = refreshToken;
-        var expiryDays = Convert.ToDouble(_config["JwtSettings:RefreshTokenExpiryDays"] ?? "7");
+        var expiryDays = _jwtSettings.RefreshTokenExpiryDays;
         user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(expiryDays);
 
         _unitOfWork.Repository<User>().Update(user);
@@ -199,7 +200,7 @@ public class AuthService : IAuthService
         var response = await httpClient.GetAsync("https://www.googleapis.com/oauth2/v3/userinfo");
         if (!response.IsSuccessStatusCode)
         {
-            throw new AppException("Invalid Google token.");
+            throw new BadRequestException("Invalid Google token.", ErrorCodes.AuthInvalidGoogleToken);
         }
 
         var content = await response.Content.ReadAsStringAsync();
@@ -212,7 +213,7 @@ public class AuthService : IAuthService
 
         if (string.IsNullOrEmpty(email))
         {
-            throw new AppException("Google token did not contain an email.");
+            throw new BadRequestException("Google token did not contain an email.", ErrorCodes.AuthGoogleEmailMissing);
         }
 
         var existingUsers = await _unitOfWork.Repository<User>().FindAsync(u => u.Email == email);
@@ -265,7 +266,7 @@ public class AuthService : IAuthService
         var refreshToken = GenerateRefreshToken();
 
         user.RefreshToken = refreshToken;
-        var expiryDays = Convert.ToDouble(_config["JwtSettings:RefreshTokenExpiryDays"] ?? "7");
+        var expiryDays = _jwtSettings.RefreshTokenExpiryDays;
         user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(expiryDays);
 
         _unitOfWork.Repository<User>().Update(user);
@@ -279,7 +280,7 @@ public class AuthService : IAuthService
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
         if (user == null)
         {
-            throw new AppException("User not found.");
+            throw new BadRequestException("User not found.", ErrorCodes.AuthUserNotFound);
         }
 
         EnsureUserIsActive(user);
@@ -289,7 +290,7 @@ public class AuthService : IAuthService
         {
             if (string.IsNullOrEmpty(changePasswordDto.OldPassword) || !BCrypt.Net.BCrypt.Verify(changePasswordDto.OldPassword, user.PasswordHash))
             {
-                throw new AppException("Mật khẩu cũ không chính xác.");
+                throw new BadRequestException("Mật khẩu cũ không chính xác.", ErrorCodes.AuthIncorrectOldPassword);
             }
         }
 
@@ -305,7 +306,7 @@ public class AuthService : IAuthService
         var email = dto.Email?.Trim();
         if (string.IsNullOrWhiteSpace(email))
         {
-            throw new AppException("Email không được để trống.");
+            throw new BadRequestException("Email không được để trống.", ErrorCodes.AuthEmailRequired);
         }
 
         var users = await _unitOfWork.Repository<User>().FindAsync(u => u.Email == email);
@@ -355,12 +356,12 @@ public class AuthService : IAuthService
         var otp = dto.Otp?.Trim();
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(otp))
         {
-            throw new AppException("Mã xác thực không hợp lệ hoặc đã hết hạn.");
+            throw new BadRequestException("Mã xác thực không hợp lệ hoặc đã hết hạn.", ErrorCodes.AuthInvalidOrExpiredOtp);
         }
 
         if (string.IsNullOrEmpty(dto.NewPassword) || dto.NewPassword.Length < 6)
         {
-            throw new AppException("Mật khẩu mới phải có ít nhất 6 ký tự.");
+            throw new BadRequestException("Mật khẩu mới phải có ít nhất 6 ký tự.", ErrorCodes.AuthPasswordMinLength);
         }
 
         var users = await _unitOfWork.Repository<User>().FindAsync(u => u.Email == email);
@@ -371,7 +372,7 @@ public class AuthService : IAuthService
             !user.PasswordResetTokenExpiry.HasValue ||
             user.PasswordResetTokenExpiry.Value <= DateTime.UtcNow)
         {
-            throw new AppException("Mã xác thực không hợp lệ hoặc đã hết hạn.");
+            throw new BadRequestException("Mã xác thực không hợp lệ hoặc đã hết hạn.", ErrorCodes.AuthInvalidOrExpiredOtp);
         }
 
         EnsureUserIsActive(user);
@@ -382,7 +383,7 @@ public class AuthService : IAuthService
         if (expectedHashBytes.Length != actualHashBytes.Length ||
             !CryptographicOperations.FixedTimeEquals(expectedHashBytes, actualHashBytes))
         {
-            throw new AppException("Mã xác thực không hợp lệ hoặc đã hết hạn.");
+            throw new BadRequestException("Mã xác thực không hợp lệ hoặc đã hết hạn.", ErrorCodes.AuthInvalidOrExpiredOtp);
         }
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
@@ -400,7 +401,7 @@ public class AuthService : IAuthService
     public async Task<string> RefreshTokenAsync(Guid userId)
     {
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
-        if (user == null) throw new AppException("User not found.");
+        if (user == null) throw new BadRequestException("User not found.", ErrorCodes.AuthUserNotFound);
         EnsureUserIsActive(user, HttpStatusCode.Unauthorized);
         // GenerateJwtTokenAsync sẽ load roles mới nhất từ DB
         return await GenerateJwtTokenAsync(user);
@@ -408,10 +409,9 @@ public class AuthService : IAuthService
 
     private async Task<string> GenerateJwtTokenAsync(User user)
     {
-        var jwtSettings = _config.GetSection("JwtSettings");
-        var secretKey = jwtSettings["SecretKey"];
+        var secretKey = _jwtSettings.SecretKey;
 
-        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!));
+        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
         var claims = new List<Claim>
@@ -439,10 +439,10 @@ public class AuthService : IAuthService
         }
 
         var token = new JwtSecurityToken(
-            issuer: jwtSettings["Issuer"],
-            audience: jwtSettings["Audience"],
+            issuer: _jwtSettings.Issuer,
+            audience: _jwtSettings.Audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(Convert.ToDouble(jwtSettings["ExpiryMinutes"])),
+            expires: DateTime.UtcNow.AddMinutes(_jwtSettings.ExpiryMinutes),
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
@@ -454,13 +454,13 @@ public class AuthService : IAuthService
         var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier);
         if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
         {
-            throw new AppException("Token không hợp lệ.");
+            throw new BadRequestException("Token không hợp lệ.", ErrorCodes.AuthInvalidToken);
         }
 
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
         if (user == null)
         {
-            throw new AppException("Refresh Token không hợp lệ hoặc đã hết hạn.", HttpStatusCode.Unauthorized);
+            throw new UnauthorizedException("Refresh Token không hợp lệ hoặc đã hết hạn.", ErrorCodes.AuthInvalidRefreshToken);
         }
 
         if (!user.Status)
@@ -469,19 +469,19 @@ public class AuthService : IAuthService
             user.RefreshTokenExpiry = null;
             _unitOfWork.Repository<User>().Update(user);
             await _unitOfWork.CompleteAsync();
-            throw new AppException("Tài khoản của bạn đã bị khóa.", HttpStatusCode.Unauthorized);
+            throw new UnauthorizedException("Tài khoản của bạn đã bị khóa.", ErrorCodes.AuthAccountLocked);
         }
 
         if (user.RefreshToken != dto.RefreshToken || user.RefreshTokenExpiry <= DateTime.UtcNow)
         {
-            throw new AppException("Refresh Token không hợp lệ hoặc đã hết hạn.", HttpStatusCode.Unauthorized);
+            throw new UnauthorizedException("Refresh Token không hợp lệ hoặc đã hết hạn.", ErrorCodes.AuthInvalidRefreshToken);
         }
 
         var newAccessToken = await GenerateJwtTokenAsync(user);
         var newRefreshToken = GenerateRefreshToken();
 
         user.RefreshToken = newRefreshToken;
-        var expiryDays = Convert.ToDouble(_config["JwtSettings:RefreshTokenExpiryDays"] ?? "7");
+        var expiryDays = _jwtSettings.RefreshTokenExpiryDays;
         user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(expiryDays);
 
         _unitOfWork.Repository<User>().Update(user);
@@ -498,13 +498,23 @@ public class AuthService : IAuthService
     {
         if (!user.Status)
         {
-            throw new AppException("Tài khoản của bạn đã bị khóa.", statusCode);
+            if (statusCode == HttpStatusCode.Unauthorized)
+            {
+                throw new UnauthorizedException("Tài khoản của bạn đã bị khóa.", ErrorCodes.AuthAccountLocked);
+            }
+
+            if (statusCode == HttpStatusCode.Forbidden)
+            {
+                throw new ForbiddenException("Tài khoản của bạn đã bị khóa.", ErrorCodes.AuthAccountLocked);
+            }
+
+            throw new AppException("Tài khoản của bạn đã bị khóa.", statusCode, ErrorCodes.AuthAccountLocked);
         }
     }
 
     private string ComputeResetTokenHash(Guid userId, string otp)
     {
-        var secretKey = _config["JwtSettings:SecretKey"];
+        var secretKey = _jwtSettings.SecretKey;
         if (string.IsNullOrWhiteSpace(secretKey))
         {
             throw new InvalidOperationException("Missing JwtSettings:SecretKey configuration.");
@@ -526,17 +536,16 @@ public class AuthService : IAuthService
 
     private ClaimsPrincipal GetPrincipalFromExpiredToken(string token)
     {
-        var jwtSettings = _config.GetSection("JwtSettings");
-        var secretKey = jwtSettings["SecretKey"];
+        var secretKey = _jwtSettings.SecretKey;
 
         var tokenValidationParameters = new TokenValidationParameters
         {
             ValidateAudience = true,
             ValidateIssuer = true,
-            ValidIssuer = jwtSettings["Issuer"],
-            ValidAudience = jwtSettings["Audience"],
+            ValidIssuer = _jwtSettings.Issuer,
+            ValidAudience = _jwtSettings.Audience,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!)),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
             ValidateLifetime = false // Cho phép token đã hết hạn
         };
 

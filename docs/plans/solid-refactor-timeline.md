@@ -47,7 +47,7 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 | ID | Wave/Tuần | Vấn đề (ref báo cáo) | Nguyên tắc | Việc cần làm | Ưu tiên | Ước lượng (Review của bạn / Thực thi) | Phụ thuộc | Rủi ro | Definition of Done | Trạng thái |
 |---|---|---|---|---|---|---|---|---|---|---|
 | **T0** | Wave 0 (Nhịp 1) | Tiền đề TDD (`/test` backend) | Nền tảng an toàn | Tạo `Backend/test/SportConnect.UnitTests/`, gắn vào `SportConnect.sln`, viết characterization test cho các vùng sắp sửa | P0 (Bắt buộc) | 15p review / 1 phiên | Không | Thấp | `dotnet test Backend/SportConnect.sln` chạy PASS 100% trên code gốc | Hoàn thành (62/62 PASS) |
-| **T1** | Wave 1 (Nhịp 1) | `D5`, `S6`, `O1`, `L2(b)` | S, O, L, D | `IOptions<T>`, `ILogger<T>`, từ điển `en <-> vi` (`ILocalizationService`), `ForbiddenException`/`UnauthorizedException`, bỏ `new Exception` -> `AppException`, tách avatar migration khỏi `AdminSeeder` | P1 (Cao) | 20p review / 1 phiên | T0 | Thấp–TB | Không còn `new Exception` / `Console.WriteLine` trong service; `GlobalExceptionMiddleware` hết `switch` cứng; toàn bộ test PASS | Chưa làm |
+| **T1** | Wave 1 (Nhịp 1) | `D5`, `S6`, `O1`, `L2(b)` | S, O, L, D | `IOptions<T>`, `ILogger<T>`, từ điển `en <-> vi` (`ILocalizationService`), `ForbiddenException`/`UnauthorizedException`, bỏ `new Exception` -> `AppException`, tách avatar migration khỏi `AdminSeeder` | P1 (Cao) | 20p review / 1 phiên | T0 | Thấp–TB | Không còn `new Exception` / `Console.WriteLine` trong service; `GlobalExceptionMiddleware` hết `switch` cứng; toàn bộ test PASS | Đã xong (chờ commit) |
 | **T2** | Wave 2 (Nhịp 2) | `S3`, `O2`, `D3` (VnPay), `D4` (Payment) | S, O, D | Tách `IPaymentService`, `IPaymentGateway` (nhận `PaymentRequest` đa dịch vụ), `IPaymentGatewayFactory`, `IPaymentOrderHandler` (`BookingPaymentOrderHandler`), `VnPayPaymentGateway`; làm mỏng `PaymentController` | P1 (Cao) | 20p review / 1 phiên | T0, T1 | TB | `PaymentController` chỉ gọi `IPaymentService`; `IPaymentGateway` không phụ thuộc `Booking`; test VNPay IPN/Callback/CreateUrl PASS 100% | Chưa làm |
 | **T3** | Wave 2 (Nhịp 2) | `S5`, `D1`, `D3` (Email), `D4` (Auth) | S, D | Chuyển workflow Admin lên `AdminService` (`IAdminRepository` chỉ giữ query/data), tạo `IActivityLogService`/`IStaffPermissionService`/`IClientInfoProvider`, chuyển `EmailService` sang `Infrastructure`, chuyển check `AdminKey` vào `AuthService` | P1 (Cao) | 20p review / 1 phiên | T0, T1 | TB | `AuthController` bỏ `IConfiguration`; `Program.cs` không đăng ký concrete service; `AdminService` unit test được bằng mock `IAdminRepository` | Chưa làm |
 | **T4** | Wave 2 (Nhịp 3) | `D2`, `L1`, `I3` | D, L, I | Tách `IReadRepository<T>`, `IRepository<T>`, `IKeyedRepository<T, TKey>`; cập nhật `SportCategoryService`; chuyển `NotificationService` & `FavoriteVenueService` về `Application` (dùng repository abstraction thay `MyDbContext`) | P2 (Cao) | 15p review / 1 phiên | T0, T1 | TB | Không còn service nghiệp vụ ở `Infrastructure` inject `MyDbContext`; `SportCategory` không còn phải lách `GetByIdAsync(Guid)`; test PASS | Chưa làm |
@@ -119,11 +119,11 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 **Kế hoạch rollback:** Revert PR #1 hoặc giữ lại `T0` baseline.
 **Cách chia PR:** `PR #1 — refactor(foundation): centralize en-vi localization, AppException hierarchy, IOptions and ILogger`.
 
-- [ ] **Step 1:** Tạo worktree/branch `refactor/t1-error-i18n-options`.
-- [ ] **Step 2:** Viết unit tests cho `JsonLocalizationService` và `ExceptionStatusMappingTests` (TDD Red).
-- [ ] **Step 3:** Implement `ErrorCode` trên `AppException`, `ForbiddenException`, `UnauthorizedException`, file `Localization/messages.json` + `JsonLocalizationService`, và cập nhật `GlobalExceptionMiddleware`.
-- [ ] **Step 4:** Thay `new Exception(...)` ở 6 Application Services bằng exception chuẩn, bind `IOptions<T>` + `ILogger<T>`, tách avatar migration khỏi `AdminSeeder`.
-- [ ] **Step 5:** Chạy `dotnet build` và `dotnet test Backend/SportConnect.sln` xác nhận PASS 100%. Commit & báo cáo kết quả đợt T1.
+- [x] **Step 1:** Chuẩn bị không gian làm việc (sandbox fallback làm trực tiếp trên `review-SOLID` sau commit T0).
+- [x] **Step 2:** Viết unit tests cho `JsonLocalizationService`, `ExceptionStatusMappingTests` và `AdminSeederAndOptionsTests` (TDD Red).
+- [x] **Step 3:** Implement `ErrorCode` & `MessageArgs` trên `AppException`, `ForbiddenException`, `UnauthorizedException`, file `Localization/messages.json` + `JsonLocalizationService`, và cập nhật `GlobalExceptionMiddleware`.
+- [x] **Step 4:** Thay `new Exception(...)` ở các Application Services bằng exception chuẩn kèm `ErrorCodes`, bind `IOptions<T>` + `ILogger<T>`, tách avatar migration khỏi `AdminSeeder`.
+- [ ] **Step 5:** Đã chạy `dotnet build` và `dotnet test` xác nhận PASS 77/77 sau fix review; chờ người dùng chọn phương án commit/hoàn tất nhánh.
 
 ---
 

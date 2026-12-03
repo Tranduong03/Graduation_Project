@@ -8,7 +8,9 @@ using SportConnect.Application.DTOs.Recommendation;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.DTOs.Team;
 using SportConnect.Application.Interfaces;
+using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 
 namespace SportConnect.Application.Services;
 
@@ -34,7 +36,7 @@ public class UserService : IUserService
     public async Task<UserProfileDto> UpdateUserProfileAsync(Guid userId, UpdateProfileDto dto)
     {
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
-        if (user == null) throw new Exception("User not found");
+        if (user == null) throw new NotFoundException("User not found.", ErrorCodes.AuthUserNotFound);
 
         if (dto.FullName != null) user.FullName = dto.FullName;
         if (dto.Phone != null) user.Phone = dto.Phone;
@@ -57,7 +59,7 @@ public class UserService : IUserService
     public async Task<IEnumerable<MatchRecommendationDto>> GetMatchRecommendationsAsync(Guid userId)
     {
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
-        if (user == null) throw new Exception("User not found");
+        if (user == null) throw new NotFoundException("User not found.", ErrorCodes.AuthUserNotFound);
 
         // Get all matches
         var allMatches = (await _matchService.GetAllMatchesAsync("OPEN")).ToList();
@@ -226,7 +228,7 @@ public class UserService : IUserService
     public async Task<IEnumerable<TeamRecommendationDto>> GetTeamRecommendationsAsync(Guid userId)
     {
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
-        if (user == null) throw new Exception("User not found");
+        if (user == null) throw new NotFoundException("User not found.", ErrorCodes.AuthUserNotFound);
 
         var allTeams = (await _unitOfWork.Repository<Team>().FindAsync(t => t.Status == "ACTIVE")).ToList();
         var userMemberships = (await _unitOfWork.Repository<TeamMember>().FindAsync(tm => tm.UserId == userId)).ToList();

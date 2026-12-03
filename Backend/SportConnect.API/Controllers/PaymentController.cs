@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using SportConnect.Application.Interfaces;
+using SportConnect.Application.Options;
 using SportConnect.Core.Entities;
 using System;
 using System.Collections.Generic;
@@ -18,18 +19,18 @@ public class PaymentController : ControllerBase
 {
     private readonly IVnPayService _vnPayService;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IConfiguration _config;
+    private readonly VnPaySettings _vnPaySettings;
     private readonly IWebHostEnvironment _env;
 
     public PaymentController(
         IVnPayService vnPayService,
         IUnitOfWork unitOfWork,
-        IConfiguration config,
+        IOptions<VnPaySettings> vnPayOptions,
         IWebHostEnvironment env)
     {
         _vnPayService = vnPayService;
         _unitOfWork = unitOfWork;
-        _config = config;
+        _vnPaySettings = vnPayOptions.Value;
         _env = env;
     }
 
@@ -89,10 +90,10 @@ public class PaymentController : ControllerBase
     public async Task<IActionResult> VnPayCallback()
     {
         var queryParams = ExtractQueryParams();
-        var allowReturnUrlConfirm = _env.IsDevelopment() || _config.GetValue<bool>("VnPaySettings:AllowReturnUrlConfirm");
+        var allowReturnUrlConfirm = _env.IsDevelopment() || _vnPaySettings.AllowReturnUrlConfirm;
         var result = await ProcessVnPayCallbackAsync(queryParams, allowCommit: allowReturnUrlConfirm);
 
-        var frontendResultUrl = _config["VnPaySettings:FrontendResultUrl"];
+        var frontendResultUrl = _vnPaySettings.FrontendResultUrl;
         if (string.IsNullOrWhiteSpace(frontendResultUrl))
         {
             throw new InvalidOperationException("Missing required configuration: VnPaySettings:FrontendResultUrl");
@@ -125,7 +126,7 @@ public class PaymentController : ControllerBase
             return ("97", "Invalid signature", "fail", orderIdText);
         }
 
-        var expectedTmnCode = _config["VnPaySettings:TmnCode"];
+        var expectedTmnCode = _vnPaySettings.TmnCode;
         if (string.IsNullOrWhiteSpace(expectedTmnCode) ||
             !string.Equals(response.TmnCode, expectedTmnCode, StringComparison.Ordinal))
         {

@@ -5,11 +5,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using SportConnect.API.Middleware;
 using SportConnect.Core.Exceptions;
+using SportConnect.Infrastructure.Services;
 
 namespace SportConnect.UnitTests.Characterization;
 
 public class GlobalExceptionMiddlewareTests
 {
+    private static readonly JsonLocalizationService SharedLocalizer = new();
+
     private static async Task<(int StatusCode, string Message, bool IsSuccess)> InvokeMiddlewareAsync(
         Exception exceptionToThrow,
         string? acceptLanguage = null)
@@ -23,7 +26,8 @@ public class GlobalExceptionMiddlewareTests
 
         var middleware = new GlobalExceptionMiddleware(
             _ => throw exceptionToThrow,
-            NullLogger<GlobalExceptionMiddleware>.Instance);
+            NullLogger<GlobalExceptionMiddleware>.Instance,
+            SharedLocalizer);
 
         await middleware.InvokeAsync(context);
 

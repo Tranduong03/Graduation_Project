@@ -1,0 +1,318 @@
+{
+  "COMMON_UNAUTHORIZED": {
+    "vi": "Bạn không có quyền truy cập.",
+    "en": "You do not have permission to access."
+  },
+  "COMMON_SYSTEM_ERROR": {
+    "vi": "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.",
+    "en": "A system error occurred. Please try again later."
+  },
+  "AUTH_INVALID_CREDENTIALS": {
+    "vi": "Tài khoản hoặc mật khẩu không đúng.",
+    "en": "Invalid username/email or password."
+  },
+  "AUTH_ACCOUNT_LOCKED": {
+    "vi": "Tài khoản của bạn đã bị khóa.",
+    "en": "Your account has been locked."
+  },
+  "AUTH_NO_VALID_PASSWORD": {
+    "vi": "Tài khoản không có mật khẩu hợp lệ.",
+    "en": "Account does not have a valid password."
+  },
+  "AUTH_GOOGLE_LOGIN_REQUIRED": {
+    "vi": "Vui lòng đăng nhập bằng Google hoặc thiết lập mật khẩu qua Quên mật khẩu.",
+    "en": "Please sign in with Google or set a password via Forgot Password."
+  },
+  "AUTH_ADMIN_FORBIDDEN": {
+    "vi": "Bạn không có quyền truy cập trang quản trị.",
+    "en": "You do not have permission to access the admin panel."
+  },
+  "AUTH_EMAIL_OR_PHONE_REQUIRED": {
+    "vi": "Vui lòng nhập Email hoặc Số điện thoại.",
+    "en": "Please enter Email or Phone number."
+  },
+  "AUTH_PROVIDE_EMAIL_OR_PHONE": {
+    "vi": "Vui lòng cung cấp Email hoặc Số điện thoại.",
+    "en": "Please provide Email or Phone number."
+  },
+  "AUTH_DUPLICATE_ACCOUNT": {
+    "vi": "Username, Email hoặc Số điện thoại đã tồn tại.",
+    "en": "Username, Email or Phone number already exists."
+  },
+  "AUTH_INCORRECT_OLD_PASSWORD": {
+    "vi": "Mật khẩu cũ không chính xác.",
+    "en": "Incorrect old password."
+  },
+  "AUTH_PASSWORD_MIN_LENGTH": {
+    "vi": "Mật khẩu mới phải có ít nhất 6 ký tự.",
+    "en": "New password must be at least 6 characters."
+  },
+  "AUTH_EMAIL_REQUIRED": {
+    "vi": "Email không được để trống.",
+    "en": "Email is required."
+  },
+  "AUTH_INVALID_OR_EXPIRED_OTP": {
+    "vi": "Mã xác thực không hợp lệ hoặc đã hết hạn.",
+    "en": "Invalid or expired verification code."
+  },
+  "AUTH_EMAIL_NOT_FOUND": {
+    "vi": "Không tìm thấy tài khoản với email này.",
+    "en": "Account with this email not found."
+  },
+  "AUTH_PHONE_NOT_FOUND": {
+    "vi": "Không tìm thấy tài khoản với số điện thoại này.",
+    "en": "Account with this phone number not found."
+  },
+  "AUTH_USER_NOT_FOUND": {
+    "vi": "Không tìm thấy người dùng.",
+    "en": "User not found."
+  },
+  "AUTH_INVALID_GOOGLE_TOKEN": {
+    "vi": "Token Google không hợp lệ.",
+    "en": "Invalid Google token."
+  },
+  "AUTH_GOOGLE_EMAIL_MISSING": {
+    "vi": "Token Google không chứa email.",
+    "en": "Google token did not contain an email."
+  },
+  "AUTH_INVALID_TOKEN": {
+    "vi": "Token không hợp lệ.",
+    "en": "Invalid token."
+  },
+  "AUTH_INVALID_REFRESH_TOKEN": {
+    "vi": "Refresh Token không hợp lệ hoặc đã hết hạn.",
+    "en": "Invalid or expired refresh token."
+  },
+  "BOOKING_VENUE_NOT_FOUND": {
+    "vi": "Không tìm thấy cơ sở thể thao.",
+    "en": "Venue not found"
+  },
+  "BOOKING_COURT_NOT_FOUND": {
+    "vi": "Không tìm thấy sân con.",
+    "en": "Court not found"
+  },
+  "BOOKING_INVALID_TIME_RANGE": {
+    "vi": "Thời gian kết thúc phải sau thời gian bắt đầu.",
+    "en": "End time must be after start time"
+  },
+  "BOOKING_PAST_TIME": {
+    "vi": "Không thể đặt sân ở thời điểm trong quá khứ.",
+    "en": "Cannot book in the past"
+  },
+  "BOOKING_SLOT_UNAVAILABLE": {
+    "vi": "Khung giờ đã chọn không còn trống.",
+    "en": "The selected time slot is no longer available."
+  },
+  "MATCH_NOT_FOUND": {
+    "vi": "Không tìm thấy kèo đấu.",
+    "en": "Match not found"
+  },
+  "MATCH_BOOKING_NOT_FOUND": {
+    "vi": "Không tìm thấy lịch đặt sân này.",
+    "en": "Booking not found for this match."
+  },
+  "MATCH_ONLY_BOOKER_CAN_CREATE": {
+    "vi": "Chỉ người đặt sân mới có quyền tạo kèo đấu cho lịch này.",
+    "en": "Only the booker can create a match for this booking."
+  },
+  "MATCH_ALREADY_CREATED_FOR_BOOKING": {
+    "vi": "Lịch đặt sân này đã được tạo kèo đấu.",
+    "en": "A match has already been created for this booking."
+  },
+  "MATCH_HOST_CANNOT_JOIN": {
+    "vi": "Chủ kèo không thể tự tham gia kèo của mình.",
+    "en": "Host cannot join their own match"
+  },
+  "MATCH_NOT_OPEN": {
+    "vi": "Kèo đấu không còn mở.",
+    "en": "Match is no longer open"
+  },
+  "MATCH_ALREADY_APPLIED": {
+    "vi": "Bạn đã gửi yêu cầu tham gia kèo này rồi.",
+    "en": "Already applied to join this match"
+  },
+  "MATCH_UNAUTHORIZED": {
+    "vi": "Bạn không có quyền thực hiện thao tác trên kèo đấu này.",
+    "en": "Unauthorized"
+  },
+  "MATCH_REQUEST_NOT_FOUND": {
+    "vi": "Không tìm thấy yêu cầu tham gia.",
+    "en": "Request not found"
+  },
+  "MATCH_HOST_CANNOT_LEAVE": {
+    "vi": "Chủ kèo không thể rời kèo của mình. Hãy sử dụng chức năng hủy kèo.",
+    "en": "Host cannot leave their own match. Use Cancel instead."
+  },
+  "MATCH_PLAYER_NOT_MEMBER": {
+    "vi": "Bạn không thuộc kèo đấu này.",
+    "en": "You are not part of this match"
+  },
+  "MATCH_PLAYER_NOT_FOUND": {
+    "vi": "Không tìm thấy người chơi trong kèo này.",
+    "en": "Player not found in this match"
+  },
+  "MATCH_ONLY_APPROVED_CHECK_IN": {
+    "vi": "Chỉ người chơi đã được duyệt mới có thể điểm danh.",
+    "en": "Only approved players can be checked in"
+  },
+  "MATCH_INVALID_ATTENDANCE_STATUS": {
+    "vi": "Trạng thái điểm danh không hợp lệ.",
+    "en": "Invalid attendance status"
+  },
+  "MATCH_CANCELLED": {
+    "vi": "Kèo đấu đã bị hủy.",
+    "en": "Match is cancelled"
+  },
+  "MATCH_ALREADY_FULL": {
+    "vi": "Kèo đấu đã đủ người.",
+    "en": "Match is already full"
+  },
+  "OWNER_VENUE_NOT_FOUND": {
+    "vi": "Không tìm thấy cơ sở thể thao.",
+    "en": "Venue not found."
+  },
+  "OWNER_VENUE_UNAUTHORIZED": {
+    "vi": "Bạn không có quyền truy cập cơ sở này.",
+    "en": "Unauthorized access to venue."
+  },
+  "OWNER_VENUE_IMAGE_NOT_FOUND": {
+    "vi": "Không tìm thấy hình ảnh trong cơ sở này.",
+    "en": "Image not found in this venue."
+  },
+  "OWNER_VENUE_COURT_NOT_FOUND": {
+    "vi": "Không tìm thấy sân con trong cơ sở này.",
+    "en": "Court not found in this venue."
+  },
+  "OWNER_VENUE_UNSUPPORTED_SPORT_TYPE": {
+    "vi": "Cơ sở thể thao không hỗ trợ môn: {0}.",
+    "en": "Venue does not support the sport type: {0}."
+  },
+  "REVIEW_INVALID_RATING": {
+    "vi": "Số sao đánh giá phải từ 1 đến 5.",
+    "en": "Rating must be between 1 and 5."
+  },
+  "REVIEW_BOOKING_NOT_FOUND": {
+    "vi": "Không tìm thấy đơn đặt sân.",
+    "en": "Booking not found."
+  },
+  "REVIEW_OWN_BOOKING_ONLY": {
+    "vi": "Bạn chỉ có thể đánh giá đơn đặt sân của chính mình.",
+    "en": "You can only review your own bookings."
+  },
+  "REVIEW_CONFIRMED_BOOKING_ONLY": {
+    "vi": "Bạn chỉ có thể đánh giá đơn đặt sân đã xác nhận/hoàn thành.",
+    "en": "You can only review completed/confirmed bookings."
+  },
+  "REVIEW_ALREADY_EXISTS": {
+    "vi": "Bạn đã đánh giá đơn đặt sân này rồi.",
+    "en": "You have already reviewed this booking."
+  },
+  "TEAM_CREATOR_NOT_FOUND": {
+    "vi": "Không tìm thấy tài khoản người tạo đội.",
+    "en": "Creator user not found"
+  },
+  "TEAM_NOT_FOUND": {
+    "vi": "Không tìm thấy đội/nhóm.",
+    "en": "Team not found"
+  },
+  "TEAM_CREATOR_ONLY_UPDATE": {
+    "vi": "Chỉ người tạo mới có quyền cập nhật cài đặt đội/nhóm.",
+    "en": "Only the creator can update the team settings"
+  },
+  "TEAM_CREATOR_ONLY_DELETE": {
+    "vi": "Chỉ người tạo mới có quyền xóa đội/nhóm.",
+    "en": "Only the creator can delete the team"
+  },
+  "TEAM_ALREADY_MEMBER": {
+    "vi": "Bạn đã là thành viên của đội/nhóm này.",
+    "en": "Already a member of this team"
+  },
+  "TEAM_REQUEST_PENDING": {
+    "vi": "Yêu cầu gia nhập đang chờ phê duyệt.",
+    "en": "Join request already pending approval"
+  },
+  "TEAM_CREATOR_CANNOT_LEAVE": {
+    "vi": "Người tạo không thể rời đội. Bạn phải xóa đội hoặc chuyển quyền đội trưởng trước.",
+    "en": "Creator cannot leave the team. You must delete the team or transfer ownership first."
+  },
+  "TEAM_NOT_MEMBER": {
+    "vi": "Bạn không phải là thành viên của đội/nhóm này.",
+    "en": "You are not a member of this team"
+  },
+  "TEAM_CAPTAIN_ONLY": {
+    "vi": "Không có quyền. Chỉ đội trưởng mới được quản lý thành viên.",
+    "en": "Unauthorized. Only captains can manage team members."
+  },
+  "TEAM_MEMBERSHIP_REQUEST_NOT_FOUND": {
+    "vi": "Không tìm thấy yêu cầu gia nhập.",
+    "en": "Membership request not found"
+  },
+  "ADMIN_REQUEST_NOT_FOUND": {
+    "vi": "Không tìm thấy thông tin yêu cầu của người dùng này.",
+    "en": "Owner request for this user was not found."
+  },
+  "ADMIN_OWNER_PROFILE_NOT_FOUND": {
+    "vi": "Không tìm thấy hồ sơ yêu cầu làm chủ sân của người dùng.",
+    "en": "Owner application profile was not found."
+  },
+  "ADMIN_REJECT_REASON_REQUIRED": {
+    "vi": "Vui lòng cung cấp lý do từ chối.",
+    "en": "Please provide a rejection reason."
+  },
+  "SYS_BOOKING_CREATED": {
+    "vi": "Đặt lịch thành công!",
+    "en": "Booking created successfully!"
+  },
+  "SYS_BOOKING_STATUS_UPDATED": {
+    "vi": "Cập nhật thành công",
+    "en": "Updated successfully"
+  },
+  "SYS_MATCH_CREATED": {
+    "vi": "Tạo trận đấu thành công!",
+    "en": "Match created successfully!"
+  },
+  "SYS_MATCH_JOIN_REQUESTED": {
+    "vi": "Đã gửi yêu cầu tham gia trận đấu!",
+    "en": "Join request sent!"
+  },
+  "SYS_MATCH_CANCELLED": {
+    "vi": "Đã hủy trận đấu thành công!",
+    "en": "Match cancelled successfully!"
+  },
+  "SYS_REVIEW_CREATED": {
+    "vi": "Đánh giá thành công!",
+    "en": "Review submitted successfully!"
+  },
+  "SYS_TEAM_CREATED": {
+    "vi": "Tạo đội/nhóm thành công!",
+    "en": "Team created successfully!"
+  },
+  "SYS_PROFILE_UPDATED": {
+    "vi": "Cập nhật hồ sơ thành công!",
+    "en": "Profile updated successfully!"
+  },
+  "EMAIL_RESET_PASSWORD_SUBJECT": {
+    "vi": "Mã xác thực đặt lại mật khẩu - SportConnect",
+    "en": "Password Reset Verification Code - SportConnect"
+  },
+  "NOTIF_MATCH_JOIN_REQUEST_TITLE": {
+    "vi": "Yêu cầu tham gia kèo mới 🏸",
+    "en": "New match join request 🏸"
+  },
+  "NOTIF_MATCH_APPROVED_TITLE": {
+    "vi": "Yêu cầu tham gia được DUYỆT 🎉",
+    "en": "Join request APPROVED 🎉"
+  },
+  "NOTIF_MATCH_REJECTED_TITLE": {
+    "vi": "Yêu cầu tham gia bị TỪ CHỐI ❌",
+    "en": "Join request REJECTED ❌"
+  },
+  "NOTIF_MATCH_LEFT_TITLE": {
+    "vi": "Người chơi rời kèo 🚪",
+    "en": "Player left the match 🚪"
+  },
+  "NOTIF_MATCH_CANCELLED_TITLE": {
+    "vi": "Kèo đấu bị HỦY ⚠️",
+    "en": "Match CANCELLED ⚠️"
+  }
+}

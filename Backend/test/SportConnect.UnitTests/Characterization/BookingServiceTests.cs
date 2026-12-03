@@ -2,6 +2,7 @@ using FluentAssertions;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.Services;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
 
@@ -94,7 +95,7 @@ public class BookingServiceTests
             StartTime = start.AddMinutes(30),
             EndTime = end.AddMinutes(30)
         });
-        await overlapCall.Should().ThrowAsync<Exception>();
+        await overlapCall.Should().ThrowAsync<BadRequestException>();
 
         (await service.GetMyBookingsAsync(userId)).Should().ContainSingle(b => b.Id == dto.Id);
     }

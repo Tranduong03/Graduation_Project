@@ -1,0 +1,12 @@
+namespace SportConnect.Application.Options;
+
+public class JwtSettings
+{
+    public const string SectionName = "JwtSettings";
+
+    public string SecretKey { get; set; } = string.Empty;
+    public string Issuer { get; set; } = string.Empty;
+    public string Audience { get; set; } = string.Empty;
+    public double ExpiryMinutes { get; set; } = 60;
+    public double RefreshTokenExpiryDays { get; set; } = 7;
+}

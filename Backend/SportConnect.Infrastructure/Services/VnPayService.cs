@@ -1,5 +1,6 @@
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using SportConnect.Application.Interfaces;
+using SportConnect.Application.Options;
 using SportConnect.Core.Entities;
 using System;
 using System.Collections.Generic;
@@ -8,16 +9,15 @@ namespace SportConnect.Infrastructure.Services;
 
 public class VnPayService : IVnPayService
 {
-    private readonly IConfiguration _config;
+    private readonly VnPaySettings _settings;
 
-    public VnPayService(IConfiguration config)
+    public VnPayService(IOptions<VnPaySettings> options)
     {
-        _config = config;
+        _settings = options.Value;
     }
 
-    private string GetRequiredSetting(string key)
+    private static string ValidateRequiredSetting(string? value, string key)
     {
-        var value = _config[key];
         if (string.IsNullOrWhiteSpace(value) ||
             value.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase) ||
             value.Equals("GETSECRETKEYHERE", StringComparison.OrdinalIgnoreCase))
@@ -48,14 +48,12 @@ public class VnPayService : IVnPayService
 
     public string CreatePaymentUrl(Booking booking, string ipAddress)
     {
-        var tmnCode = GetRequiredSetting("VnPaySettings:TmnCode");
-        var hashSecret = GetRequiredSetting("VnPaySettings:HashSecret");
-        var baseUrl = GetRequiredSetting("VnPaySettings:BaseUrl");
-        var returnUrl = GetRequiredSetting("VnPaySettings:ReturnUrl");
+        var tmnCode = ValidateRequiredSetting(_settings.TmnCode, "VnPaySettings:TmnCode");
+        var hashSecret = ValidateRequiredSetting(_settings.HashSecret, "VnPaySettings:HashSecret");
+        var baseUrl = ValidateRequiredSetting(_settings.BaseUrl, "VnPaySettings:BaseUrl");
+        var returnUrl = ValidateRequiredSetting(_settings.ReturnUrl, "VnPaySettings:ReturnUrl");
 
         var vnpay = new VnPayLibrary();
-
-        // Tính tiền theo VND (VNPay yêu cầu nhân 100)
         var amount = (long)Math.Round(booking.TotalPrice * 100, MidpointRounding.AwayFromZero);
 
         vnpay.AddRequestData("vnp_Version", "2.1.0");
@@ -76,7 +74,7 @@ public class VnPayService : IVnPayService
 
     public VnPayPaymentResponse ExecutePayment(Dictionary<string, string> queryParameters)
     {
-        var hashSecret = GetRequiredSetting("VnPaySettings:HashSecret");
+        var hashSecret = ValidateRequiredSetting(_settings.HashSecret, "VnPaySettings:HashSecret");
         var vnpay = new VnPayLibrary();
 
         foreach (var (key, value) in queryParameters)

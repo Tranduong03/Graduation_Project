@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using SportConnect.Infrastructure.Persistence.Context;
 using SportConnect.Application.Interfaces;
+using SportConnect.Application.Options;
 using SportConnect.Application.Services;
 using SportConnect.Infrastructure.Services;
 using SportConnect.Infrastructure.Persistence.Repositories;
@@ -11,6 +13,7 @@ using Microsoft.OpenApi.Models;
 using SportConnect.API.Middleware;
 using SportConnect.API.Services;
 using SportConnect.API.Hubs;
+using SportConnect.API.Seeders;
 using System.IO;
 
 // Load env configuration from .env file
@@ -45,6 +48,16 @@ if (File.Exists(envFilePath))
 var builder = WebApplication.CreateBuilder(args);
 
 // ==================== SERVICES ====================
+
+// Options
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+builder.Services.Configure<VnPaySettings>(builder.Configuration.GetSection(VnPaySettings.SectionName));
+builder.Services.Configure<AdminSettings>(builder.Configuration.GetSection(AdminSettings.SectionName));
+
+// Localization
+builder.Services.AddSingleton<ILocalizationService>(_ =>
+    new JsonLocalizationService(Path.Combine(builder.Environment.ContentRootPath, "Localization", "messages.json")));
 
 // Database
 builder.Services.AddDbContext<MyDbContext>(options =>
@@ -198,7 +211,15 @@ using (var scope = app.Services.CreateScope())
     var services = scope.ServiceProvider;
     try
     {
-        await SportConnect.API.Seeders.AdminSeeder.SeedAsync(services, app.Configuration);
+        var adminOptions = services.GetRequiredService<IOptions<AdminSettings>>();
+        await AdminSeeder.SeedAsync(services, adminOptions);
+
+        if (adminOptions.Value.RunAvatarMigration)
+        {
+            var db = services.GetRequiredService<MyDbContext>();
+            var logger = services.GetRequiredService<ILogger<Program>>();
+            await UserAvatarMigrationTask.MigrateAsync(db, logger);
+        }
     }
     catch (Exception ex)
     {

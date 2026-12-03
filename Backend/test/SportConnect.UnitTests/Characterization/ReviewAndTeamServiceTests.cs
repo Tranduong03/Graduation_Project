@@ -3,6 +3,7 @@ using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.DTOs.Team;
 using SportConnect.Application.Services;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
 
@@ -31,15 +32,15 @@ public class ReviewAndTeamServiceTests
         using var uow = new UnitOfWork(db);
         var service = new ReviewService(uow);
 
-        await Assert.ThrowsAsync<Exception>(() => service.CreateReviewAsync(userId, new CreateReviewDto { BookingId = pendingBookingId, Rating = 5 }));
-        await Assert.ThrowsAsync<Exception>(() => service.CreateReviewAsync(userId, new CreateReviewDto { BookingId = confirmedBookingId, Rating = 6 }));
+        await Assert.ThrowsAsync<BadRequestException>(() => service.CreateReviewAsync(userId, new CreateReviewDto { BookingId = pendingBookingId, Rating = 5 }));
+        await Assert.ThrowsAsync<BadRequestException>(() => service.CreateReviewAsync(userId, new CreateReviewDto { BookingId = confirmedBookingId, Rating = 6 }));
 
         var review = await service.CreateReviewAsync(userId, new CreateReviewDto { BookingId = confirmedBookingId, Rating = 4, Comment = "Tốt" });
         review.Rating.Should().Be(4);
         db.Venues.Single(v => v.Id == venueId).ReviewCount.Should().Be(1);
         db.Venues.Single(v => v.Id == venueId).AverageRating.Should().Be(4.0);
 
-        await Assert.ThrowsAsync<Exception>(() => service.CreateReviewAsync(userId, new CreateReviewDto { BookingId = confirmedBookingId, Rating = 5 }));
+        await Assert.ThrowsAsync<BadRequestException>(() => service.CreateReviewAsync(userId, new CreateReviewDto { BookingId = confirmedBookingId, Rating = 5 }));
     }
 
     [Fact]
@@ -60,12 +61,12 @@ public class ReviewAndTeamServiceTests
         team.MemberCount.Should().Be(1);
 
         await service.JoinTeamAsync(team.Id, memberId);
-        await Assert.ThrowsAsync<Exception>(() => service.ApproveMemberAsync(team.Id, memberId, memberId));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.ApproveMemberAsync(team.Id, memberId, memberId));
 
         await service.ApproveMemberAsync(team.Id, captainId, memberId);
         (await service.GetTeamByIdAsync(team.Id))!.MemberCount.Should().Be(2);
 
-        await Assert.ThrowsAsync<Exception>(() => service.LeaveTeamAsync(team.Id, captainId));
+        await Assert.ThrowsAsync<BadRequestException>(() => service.LeaveTeamAsync(team.Id, captainId));
         (await service.LeaveTeamAsync(team.Id, memberId)).Should().BeTrue();
         (await service.GetTeamByIdAsync(team.Id))!.MemberCount.Should().Be(1);
     }

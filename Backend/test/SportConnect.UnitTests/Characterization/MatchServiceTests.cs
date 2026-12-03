@@ -1,5 +1,6 @@
 using System.Net;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.Interfaces;
@@ -30,7 +31,7 @@ public class MatchServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new MatchService(uow, Mock.Of<INotificationService>());
+        var service = new MatchService(uow, Mock.Of<INotificationService>(), NullLogger<MatchService>.Instance);
 
         Func<Task> forbiddenCall = () => service.CreateMatchAsync(otherId, new CreateMatchDto { BookingId = bookingId, Title = "T", MaxPlayers = 4 });
         (await forbiddenCall.Should().ThrowAsync<AppException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -63,7 +64,7 @@ public class MatchServiceTests
 
         var notifMock = new Mock<INotificationService>();
         using var uow = new UnitOfWork(db);
-        var service = new MatchService(uow, notifMock.Object);
+        var service = new MatchService(uow, notifMock.Object, NullLogger<MatchService>.Instance);
 
         var match = await service.CreateMatchAsync(hostId, new CreateMatchDto
         {
@@ -107,7 +108,7 @@ public class MatchServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new MatchService(uow, Mock.Of<INotificationService>());
+        var service = new MatchService(uow, Mock.Of<INotificationService>(), NullLogger<MatchService>.Instance);
         var match = await service.CreateMatchAsync(hostId, new CreateMatchDto { Title = "Cancel Test", MaxPlayers = 4 });
         await service.JoinMatchAsync(match.Id, playerId);
         await service.ApproveJoinRequestAsync(match.Id, hostId, playerId);

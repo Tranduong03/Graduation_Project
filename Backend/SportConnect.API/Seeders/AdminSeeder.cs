@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using SportConnect.Application.Options;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Context;
@@ -7,20 +9,21 @@ namespace SportConnect.API.Seeders;
 
 public static class AdminSeeder
 {
-    public static async Task SeedAsync(IServiceProvider services, IConfiguration config)
+    public static async Task SeedAsync(IServiceProvider services, IOptions<AdminSettings> adminOptions)
     {
         using var scope = services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<MyDbContext>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-        var adminSettings = config.GetSection("AdminSettings");
-        var username = adminSettings["DefaultAdminUsername"] ?? "admin";
-        var email = adminSettings["DefaultAdminEmail"] ?? "admin@sportconnect.local";
-        var password = adminSettings["DefaultAdminPassword"] ?? "admin";
+        var settings = adminOptions.Value;
+        var username = string.IsNullOrWhiteSpace(settings.DefaultAdminUsername) ? "admin" : settings.DefaultAdminUsername;
+        var email = string.IsNullOrWhiteSpace(settings.DefaultAdminEmail) ? "admin@sportconnect.local" : settings.DefaultAdminEmail;
+        var rawPassword = settings.DefaultAdminPassword;
+        var hasValidPassword = !string.IsNullOrWhiteSpace(rawPassword) &&
+                               !rawPassword.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase);
 
         try
         {
-            // 1. Đảm bảo Role "Admin" tồn tại
             var adminRole = await context.Roles
                 .FirstOrDefaultAsync(r => r.RoleName == AppRoles.Admin);
 
@@ -33,31 +36,34 @@ public static class AdminSeeder
                 };
                 context.Roles.Add(adminRole);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✅ Đã tạo Role 'Admin'");
+                logger.LogInformation("Đã tạo Role 'Admin'");
             }
 
-            // 2. Kiểm tra tài khoản admin đã tồn tại chưa
             var adminUser = await context.Users
-                .Include(u => u.UserRoles)
                 .FirstOrDefaultAsync(u => u.Username == username);
 
             if (adminUser == null)
             {
+                if (!hasValidPassword)
+                {
+                    logger.LogWarning("AdminSettings:DefaultAdminPassword chưa được cấu hình hoặc đang dùng giá trị placeholder; bỏ qua tạo tài khoản Admin mặc định.");
+                    return;
+                }
+
                 adminUser = new User
                 {
                     Username = username,
                     Email = email,
                     FullName = "System Administrator",
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(rawPassword),
                     Status = true,
-                    AvatarUrl = "/src/assets/icon/avata_boy_1.avif"
+                    AvatarUrl = "/icon/avata_boy_1.avif"
                 };
                 context.Users.Add(adminUser);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✅ Đã tạo tài khoản Admin: {Username}", username);
+                logger.LogInformation("Đã tạo tài khoản Admin: {Username}", username);
             }
 
-            // 3. Gán Role Admin nếu chưa có
             var hasAdminRole = await context.UserRoles
                 .AnyAsync(ur => ur.UserId == adminUser.Id && ur.RoleId == adminRole.Id);
 
@@ -69,33 +75,7 @@ public static class AdminSeeder
                     RoleId = adminRole.Id
                 });
                 await context.SaveChangesAsync();
-                logger.LogInformation("✅ Đã gán Role 'Admin' cho user '{Username}'", username);
-            }
-
-            // 4. Đồng bộ avatar mẫu cho các tài khoản cũ chưa có avatar hoặc sử dụng đường dẫn cũ
-            var usersWithoutAvatar = await context.Users
-                .Where(u => string.IsNullOrEmpty(u.AvatarUrl) || u.AvatarUrl.StartsWith("/src/assets/icon/"))
-                .ToListAsync();
-
-            if (usersWithoutAvatar.Any())
-            {
-                var defaultAvatars = new[]
-                {
-                    "/icon/avata_boy_1.avif",
-                    "/icon/avata_boy_2.jpg",
-                    "/icon/avata_girl_1.jpg",
-                    "/icon/avata_girl_2.avif"
-                };
-
-                foreach (var user in usersWithoutAvatar)
-                {
-                    var charSum = 0;
-                    foreach (var c in (user.Username ?? "a")) charSum += c;
-                    user.AvatarUrl = defaultAvatars[charSum % defaultAvatars.Length];
-                }
-
-                await context.SaveChangesAsync();
-                logger.LogInformation("Đã tự động cập nhật hoặc chuyển đổi avatar sang đường dẫn tĩnh mới cho {Count} tài khoản", usersWithoutAvatar.Count);
+                logger.LogInformation("Đã gán Role 'Admin' cho user '{Username}'", username);
             }
         }
         catch (Exception ex)

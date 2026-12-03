@@ -21,4 +21,10 @@
     <ProjectReference Include="..\SportConnect.Infrastructure\SportConnect.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Update="Localization\messages.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

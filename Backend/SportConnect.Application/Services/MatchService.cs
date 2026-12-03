@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.Interfaces;
+using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 
@@ -14,11 +15,16 @@ public class MatchService : IMatchService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly INotificationService _notificationService;
+    private readonly ILogger<MatchService> _logger;
 
-    public MatchService(IUnitOfWork unitOfWork, INotificationService notificationService)
+    public MatchService(
+        IUnitOfWork unitOfWork,
+        INotificationService notificationService,
+        ILogger<MatchService> logger)
     {
         _unitOfWork = unitOfWork;
         _notificationService = notificationService;
+        _logger = logger;
     }
 
     public async Task<IEnumerable<MatchDto>> GetAllMatchesAsync(string? status)
@@ -180,13 +186,13 @@ public class MatchService : IMatchService
         if (dto.BookingId.HasValue && dto.BookingId.Value != Guid.Empty)
         {
             var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(dto.BookingId.Value);
-            if (booking == null) throw new AppException("Không tìm thấy lịch đặt sân này.", HttpStatusCode.NotFound);
-            if (booking.BookerId != userId) throw new AppException("Chỉ người đặt sân mới có quyền tạo kèo đấu cho lịch này.", HttpStatusCode.Forbidden);
+            if (booking == null) throw new NotFoundException("Không tìm thấy lịch đặt sân này.", ErrorCodes.MatchBookingNotFound);
+            if (booking.BookerId != userId) throw new ForbiddenException("Chỉ người đặt sân mới có quyền tạo kèo đấu cho lịch này.", ErrorCodes.MatchOnlyBookerCanCreate);
 
             var existingMatch = (await _unitOfWork.Repository<Match>().FindAsync(m => m.BookingId == dto.BookingId.Value)).FirstOrDefault();
             if (existingMatch != null)
             {
-                throw new AppException("Lịch đặt sân này đã được tạo kèo đấu.", HttpStatusCode.BadRequest);
+                throw new BadRequestException("Lịch đặt sân này đã được tạo kèo đấu.", ErrorCodes.MatchAlreadyCreatedForBooking);
             }
         }
 
@@ -222,18 +228,18 @@ public class MatchService : IMatchService
         await _unitOfWork.Repository<Match>().AddAsync(match);
         await _unitOfWork.CompleteAsync();
 
-        return await GetMatchByIdAsync(match.Id) ?? throw new Exception("Failed to retrieve created match");
+        return await GetMatchByIdAsync(match.Id) ?? throw new InvalidOperationException("Failed to retrieve created match");
     }
 
     public async Task<bool> JoinMatchAsync(Guid matchId, Guid userId)
     {
         var match = await _unitOfWork.Repository<Match>().GetByIdAsync(matchId);
-        if (match == null) throw new Exception("Match not found");
-        if (match.HostId == userId) throw new Exception("Host cannot join their own match");
-        if (match.Status != "OPEN") throw new Exception("Match is no longer open");
+        if (match == null) throw new NotFoundException("Match not found", ErrorCodes.MatchNotFound);
+        if (match.HostId == userId) throw new BadRequestException("Host cannot join their own match", ErrorCodes.MatchHostCannotJoin);
+        if (match.Status != "OPEN") throw new BadRequestException("Match is no longer open", ErrorCodes.MatchNotOpen);
 
         var existing = await _unitOfWork.Repository<MatchPlayer>().FindAsync(mp => mp.MatchId == matchId && mp.UserId == userId);
-        if (existing.Any()) throw new Exception("Already applied to join this match");
+        if (existing.Any()) throw new BadRequestException("Already applied to join this match", ErrorCodes.MatchAlreadyApplied);
 
         var matchPlayer = new MatchPlayer
         {
@@ -259,7 +265,7 @@ public class MatchService : IMatchService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error sending notification: {ex.Message}");
+            _logger.LogError(ex, "Error sending notification for match {MatchId}", matchId);
         }
 
         return true;
@@ -268,12 +274,12 @@ public class MatchService : IMatchService
     public async Task<bool> ApproveJoinRequestAsync(Guid matchId, Guid hostId, Guid joinUserId)
     {
         var match = await _unitOfWork.Repository<Match>().GetByIdAsync(matchId);
-        if (match == null) throw new Exception("Match not found");
-        if (match.HostId != hostId) throw new Exception("Unauthorized");
+        if (match == null) throw new NotFoundException("Match not found", ErrorCodes.MatchNotFound);
+        if (match.HostId != hostId) throw new ForbiddenException("Unauthorized", ErrorCodes.MatchUnauthorized);
 
         var existing = await _unitOfWork.Repository<MatchPlayer>().FindAsync(mp => mp.MatchId == matchId && mp.UserId == joinUserId);
         var matchPlayer = existing.FirstOrDefault();
-        if (matchPlayer == null) throw new Exception("Request not found");
+        if (matchPlayer == null) throw new NotFoundException("Request not found", ErrorCodes.MatchRequestNotFound);
 
         matchPlayer.Status = "APPROVED";
         _unitOfWork.Repository<MatchPlayer>().Update(matchPlayer);
@@ -299,7 +305,7 @@ public class MatchService : IMatchService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error sending notification: {ex.Message}");
+            _logger.LogError(ex, "Error sending notification for match {MatchId}", matchId);
         }
 
         return true;
@@ -308,12 +314,12 @@ public class MatchService : IMatchService
     public async Task<bool> RejectJoinRequestAsync(Guid matchId, Guid hostId, Guid joinUserId)
     {
         var match = await _unitOfWork.Repository<Match>().GetByIdAsync(matchId);
-        if (match == null) throw new Exception("Match not found");
-        if (match.HostId != hostId) throw new Exception("Unauthorized");
+        if (match == null) throw new NotFoundException("Match not found", ErrorCodes.MatchNotFound);
+        if (match.HostId != hostId) throw new ForbiddenException("Unauthorized", ErrorCodes.MatchUnauthorized);
 
         var existing = await _unitOfWork.Repository<MatchPlayer>().FindAsync(mp => mp.MatchId == matchId && mp.UserId == joinUserId);
         var matchPlayer = existing.FirstOrDefault();
-        if (matchPlayer == null) throw new Exception("Request not found");
+        if (matchPlayer == null) throw new NotFoundException("Request not found", ErrorCodes.MatchRequestNotFound);
 
         matchPlayer.Status = "REJECTED";
         _unitOfWork.Repository<MatchPlayer>().Update(matchPlayer);
@@ -330,7 +336,7 @@ public class MatchService : IMatchService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error sending notification: {ex.Message}");
+            _logger.LogError(ex, "Error sending notification for match {MatchId}", matchId);
         }
 
         return true;
@@ -339,12 +345,12 @@ public class MatchService : IMatchService
     public async Task<bool> LeaveMatchAsync(Guid matchId, Guid userId)
     {
         var match = await _unitOfWork.Repository<Match>().GetByIdAsync(matchId);
-        if (match == null) throw new Exception("Match not found");
-        if (match.HostId == userId) throw new Exception("Host cannot leave their own match. Use Cancel instead.");
+        if (match == null) throw new NotFoundException("Match not found", ErrorCodes.MatchNotFound);
+        if (match.HostId == userId) throw new BadRequestException("Host cannot leave their own match. Use Cancel instead.", ErrorCodes.MatchHostCannotLeave);
 
         var existing = await _unitOfWork.Repository<MatchPlayer>().FindAsync(mp => mp.MatchId == matchId && mp.UserId == userId);
         var matchPlayer = existing.FirstOrDefault();
-        if (matchPlayer == null) throw new Exception("You are not part of this match");
+        if (matchPlayer == null) throw new NotFoundException("You are not part of this match", ErrorCodes.MatchPlayerNotMember);
 
         var wasApproved = matchPlayer.Status == "APPROVED" || matchPlayer.Status == "ATTENDED" || matchPlayer.Status == "NO_SHOW";
 
@@ -371,7 +377,7 @@ public class MatchService : IMatchService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error sending notification: {ex.Message}");
+            _logger.LogError(ex, "Error sending notification for match {MatchId}", matchId);
         }
 
         return true;
@@ -380,8 +386,8 @@ public class MatchService : IMatchService
     public async Task<bool> CancelMatchAsync(Guid matchId, Guid hostId)
     {
         var match = await _unitOfWork.Repository<Match>().GetByIdAsync(matchId);
-        if (match == null) throw new Exception("Match not found");
-        if (match.HostId != hostId) throw new Exception("Unauthorized");
+        if (match == null) throw new NotFoundException("Match not found", ErrorCodes.MatchNotFound);
+        if (match.HostId != hostId) throw new ForbiddenException("Unauthorized", ErrorCodes.MatchUnauthorized);
 
         match.Status = "CANCELLED";
         _unitOfWork.Repository<Match>().Update(match);
@@ -410,7 +416,7 @@ public class MatchService : IMatchService
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error sending notification: {ex.Message}");
+                    _logger.LogError(ex, "Error sending notification for match {MatchId}", matchId);
                 }
             }
         }
@@ -421,21 +427,21 @@ public class MatchService : IMatchService
     public async Task<bool> UpdateAttendanceAsync(Guid matchId, Guid hostId, Guid playerUserId, string status)
     {
         var match = await _unitOfWork.Repository<Match>().GetByIdAsync(matchId);
-        if (match == null) throw new Exception("Match not found");
-        if (match.HostId != hostId) throw new Exception("Unauthorized");
+        if (match == null) throw new NotFoundException("Match not found", ErrorCodes.MatchNotFound);
+        if (match.HostId != hostId) throw new ForbiddenException("Unauthorized", ErrorCodes.MatchUnauthorized);
 
         var existing = await _unitOfWork.Repository<MatchPlayer>().FindAsync(mp => mp.MatchId == matchId && mp.UserId == playerUserId);
         var matchPlayer = existing.FirstOrDefault();
-        if (matchPlayer == null) throw new Exception("Player not found in this match");
+        if (matchPlayer == null) throw new NotFoundException("Player not found in this match", ErrorCodes.MatchPlayerNotFound);
 
         if (matchPlayer.Status != "APPROVED" && matchPlayer.Status != "ATTENDED" && matchPlayer.Status != "NO_SHOW")
         {
-            throw new Exception("Only approved players can be checked in");
+            throw new BadRequestException("Only approved players can be checked in", ErrorCodes.MatchOnlyApprovedCheckIn);
         }
 
         if (status != "ATTENDED" && status != "NO_SHOW" && status != "APPROVED")
         {
-            throw new Exception("Invalid attendance status");
+            throw new BadRequestException("Invalid attendance status", ErrorCodes.MatchInvalidAttendanceStatus);
         }
 
         matchPlayer.Status = status;
@@ -447,15 +453,15 @@ public class MatchService : IMatchService
     public async Task<MatchPlayerDto> AddExternalPlayerAsync(Guid matchId, Guid hostId, string playerName)
     {
         var match = await _unitOfWork.Repository<Match>().GetByIdAsync(matchId);
-        if (match == null) throw new Exception("Match not found");
-        if (match.HostId != hostId) throw new Exception("Unauthorized");
-        if (match.Status == "CANCELLED") throw new Exception("Match is cancelled");
+        if (match == null) throw new NotFoundException("Match not found", ErrorCodes.MatchNotFound);
+        if (match.HostId != hostId) throw new ForbiddenException("Unauthorized", ErrorCodes.MatchUnauthorized);
+        if (match.Status == "CANCELLED") throw new BadRequestException("Match is cancelled", ErrorCodes.MatchCancelled);
 
         // Check if match is full
         var playersCount = (await _unitOfWork.Repository<MatchPlayer>().FindAsync(mp => mp.MatchId == matchId && (mp.Status == "APPROVED" || mp.Status == "ATTENDED" || mp.Status == "NO_SHOW"))).Count();
         if (playersCount + 1 >= match.MaxPlayers)
         {
-            throw new Exception("Match is already full");
+            throw new BadRequestException("Match is already full", ErrorCodes.MatchAlreadyFull);
         }
 
         // Create guest user

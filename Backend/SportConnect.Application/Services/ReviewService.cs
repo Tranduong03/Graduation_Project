@@ -1,6 +1,8 @@
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.Interfaces;
+using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 
 namespace SportConnect.Application.Services;
 
@@ -41,27 +43,27 @@ public class ReviewService : IReviewService
     public async Task<ReviewDto> CreateReviewAsync(Guid userId, CreateReviewDto dto)
     {
         if (dto.Rating < 1 || dto.Rating > 5)
-            throw new Exception("Rating must be between 1 and 5.");
+            throw new BadRequestException("Rating must be between 1 and 5.", ErrorCodes.ReviewInvalidRating);
 
         var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(dto.BookingId);
         if (booking == null)
-            throw new Exception("Booking not found.");
+            throw new NotFoundException("Booking not found.", ErrorCodes.ReviewBookingNotFound);
             
         if (booking.BookerId != userId)
-            throw new Exception("You can only review your own bookings.");
+            throw new ForbiddenException("You can only review your own bookings.", ErrorCodes.ReviewOwnBookingOnly);
             
         if (booking.Status != "CONFIRMED") // Meaning completed/played
-            throw new Exception("You can only review completed/confirmed bookings.");
+            throw new BadRequestException("You can only review completed/confirmed bookings.", ErrorCodes.ReviewConfirmedBookingOnly);
 
         var existingReview = await _unitOfWork.Repository<Review>().FindAsync(r => r.BookingId == dto.BookingId);
         if (existingReview.Any())
-            throw new Exception("You have already reviewed this booking.");
+            throw new BadRequestException("You have already reviewed this booking.", ErrorCodes.ReviewAlreadyExists);
 
         var court = await _unitOfWork.Repository<Court>().GetByIdAsync(booking.CourtId);
-        if (court == null) throw new Exception("Court not found.");
+        if (court == null) throw new NotFoundException("Court not found.", ErrorCodes.BookingCourtNotFound);
 
         var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(court.VenueId);
-        if (venue == null) throw new Exception("Venue not found.");
+        if (venue == null) throw new NotFoundException("Venue not found.", ErrorCodes.BookingVenueNotFound);
 
         var review = new Review
         {

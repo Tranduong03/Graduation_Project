@@ -6,11 +6,13 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
 using SportConnect.API.Controllers;
 using SportConnect.Application.DTOs.Auth;
 using SportConnect.Application.Interfaces;
+using SportConnect.Application.Options;
 using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
@@ -24,20 +26,23 @@ public class AuthServiceTests
 {
     private const string TestSecret = "ThisIsAVeryLongSecretKeyForSportConnectUnitTests12345!";
 
-    private static IConfiguration BuildJwtConfig()
-    {
-        return new ConfigurationBuilder()
+    private static IOptions<JwtSettings> BuildJwtOptions() =>
+        Options.Create(new JwtSettings
+        {
+            SecretKey = TestSecret,
+            Issuer = "SportConnect.Test",
+            Audience = "SportConnect.Client",
+            ExpiryMinutes = 60,
+            RefreshTokenExpiryDays = 7
+        });
+
+    private static IConfiguration BuildAdminConfig() =>
+        new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["JwtSettings:SecretKey"] = TestSecret,
-                ["JwtSettings:Issuer"] = "SportConnect.Test",
-                ["JwtSettings:Audience"] = "SportConnect.Client",
-                ["JwtSettings:ExpiryMinutes"] = "60",
-                ["JwtSettings:RefreshTokenExpiryDays"] = "7",
                 ["AdminSettings:SecretKey"] = "SUPER_SECRET_ADMIN_KEY"
             })
             .Build();
-    }
 
     private static string BuildExpiredJwt(Guid userId)
     {
@@ -59,7 +64,7 @@ public class AuthServiceTests
         using var db = TestDbContextFactory.CreateInMemoryContext();
         using var uow = new UnitOfWork(db);
         var emailMock = new Mock<IEmailService>();
-        var authService = new AuthService(uow, BuildJwtConfig(), emailMock.Object);
+        var authService = new AuthService(uow, BuildJwtOptions(), emailMock.Object);
 
         var regResult = await authService.RegisterAsync(new RegisterDto
         {
@@ -112,9 +117,9 @@ public class AuthServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtConfig(), Mock.Of<IEmailService>());
+        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>());
 
-        await Assert.ThrowsAsync<AppException>(() =>
+        await Assert.ThrowsAsync<BadRequestException>(() =>
             authService.LoginAsync(new LoginDto { UsernameOrEmail = "active", Password = "Wrong" }));
 
         Func<Task> lockedCall = () => authService.LoginAsync(new LoginDto { UsernameOrEmail = "locked", Password = "RightPass!" });
@@ -138,7 +143,7 @@ public class AuthServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtConfig(), Mock.Of<IEmailService>());
+        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>());
 
         Func<Task> nonAdminCall = () => authService.AdminLoginAsync(new LoginDto { UsernameOrEmail = "normal", Password = "Pass123!" });
         await nonAdminCall.Should().ThrowAsync<AppException>()
@@ -152,7 +157,7 @@ public class AuthServiceTests
     public async Task AuthController_AdminLogin_RejectsInvalidAdminKeyWith401()
     {
         var authMock = new Mock<IAuthService>();
-        var controller = new AuthController(authMock.Object, BuildJwtConfig());
+        var controller = new AuthController(authMock.Object, BuildAdminConfig());
 
         var result = await controller.AdminLogin(new AdminLoginDto
         {
@@ -187,7 +192,7 @@ public class AuthServiceTests
             .Returns(Task.CompletedTask);
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtConfig(), emailMock.Object);
+        var authService = new AuthService(uow, BuildJwtOptions(), emailMock.Object);
 
         // 1. SMTP throws -> must roll back PasswordResetTokenHash
         Func<Task> failSend = () => authService.ForgotPasswordAsync(new ForgotPasswordDto { Email = "bob@test.com" });
@@ -205,7 +210,7 @@ public class AuthServiceTests
         var otp = Regex.Match(capturedBody!, @">(\d{6})<").Groups[1].Value;
 
         // Wrong OTP -> throws
-        await Assert.ThrowsAsync<AppException>(() => authService.ResetPasswordAsync(new ResetPasswordDto
+        await Assert.ThrowsAsync<BadRequestException>(() => authService.ResetPasswordAsync(new ResetPasswordDto
         {
             Email = "bob@test.com",
             Otp = "000000",
@@ -230,7 +235,7 @@ public class AuthServiceTests
     {
         using var db = TestDbContextFactory.CreateInMemoryContext();
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtConfig(), Mock.Of<IEmailService>());
+        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>());
 
         var initial = await authService.RegisterAsync(new RegisterDto
         {

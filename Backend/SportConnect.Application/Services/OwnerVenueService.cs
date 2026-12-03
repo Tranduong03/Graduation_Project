@@ -4,7 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.Interfaces;
+using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 
 namespace SportConnect.Application.Services;
 
@@ -17,10 +19,26 @@ public class OwnerVenueService : IOwnerVenueService
         _unitOfWork = unitOfWork;
     }
 
-    private async Task<bool> IsOwnerOfVenue(Guid venueId, Guid ownerId)
+    private async Task<Venue> EnsureVenueOwnershipAsync(Guid venueId, Guid ownerId)
     {
         var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(venueId);
-        return venue != null && venue.OwnerId == ownerId;
+        if (venue == null)
+            throw new NotFoundException("Venue not found.", ErrorCodes.OwnerVenueNotFound);
+        if (venue.OwnerId != ownerId)
+            throw new ForbiddenException("Unauthorized access to venue.", ErrorCodes.OwnerVenueUnauthorized);
+        return venue;
+    }
+
+    private static void EnsureSportTypeSupported(Venue venue, string sportType)
+    {
+        var isValidSport = venue.SportTypes.Any(s => s.Equals(sportType, StringComparison.OrdinalIgnoreCase));
+        if (!isValidSport)
+        {
+            throw new BadRequestException(
+                $"Venue does not support the sport type: {sportType}",
+                ErrorCodes.OwnerVenueUnsupportedSportType,
+                sportType);
+        }
     }
 
     public async Task<IEnumerable<VenueDto>> GetMyVenuesAsync(Guid ownerId)
@@ -89,9 +107,7 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<VenueDto?> UpdateVenueAsync(Guid venueId, Guid ownerId, UpdateVenueDto dto)
     {
-        var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(venueId);
-        if (venue == null || venue.OwnerId != ownerId)
-            throw new Exception("Venue not found or unauthorized access.");
+        var venue = await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         venue.Name = dto.Name;
         venue.Address = dto.Address;
@@ -111,8 +127,7 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<VenueImageDto> AddVenueImageAsync(Guid venueId, Guid ownerId, AddVenueImageDto dto)
     {
-        if (!await IsOwnerOfVenue(venueId, ownerId))
-            throw new Exception("Unauthorized access to venue.");
+        await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         var venueImage = new VenueImage
         {
@@ -134,12 +149,11 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<bool> DeleteVenueImageAsync(Guid venueId, Guid ownerId, Guid imageId)
     {
-        if (!await IsOwnerOfVenue(venueId, ownerId))
-            throw new Exception("Unauthorized access to venue.");
+        await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         var image = await _unitOfWork.Repository<VenueImage>().GetByIdAsync(imageId);
         if (image == null || image.VenueId != venueId)
-            throw new Exception("Image not found in this venue.");
+            throw new NotFoundException("Image not found in this venue.", ErrorCodes.OwnerVenueImageNotFound);
 
         _unitOfWork.Repository<VenueImage>().Remove(image);
         await _unitOfWork.CompleteAsync();
@@ -149,8 +163,7 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<IEnumerable<CourtDto>> GetCourtsAsync(Guid venueId, Guid ownerId)
     {
-        if (!await IsOwnerOfVenue(venueId, ownerId))
-            throw new Exception("Unauthorized access to venue.");
+        await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         var courts = await _unitOfWork.Repository<Court>().FindAsync(c => c.VenueId == venueId);
         return courts.Select(c => new CourtDto
@@ -165,9 +178,7 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<CourtDto> AddCourtAsync(Guid venueId, Guid ownerId, CreateCourtDto dto)
     {
-        var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(venueId);
-        if (venue == null || venue.OwnerId != ownerId)
-            throw new Exception("Venue not found or unauthorized access.");
+        var venue = await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         var sportType = dto.SportType;
         if (string.IsNullOrWhiteSpace(sportType))
@@ -176,11 +187,7 @@ public class OwnerVenueService : IOwnerVenueService
         }
         else
         {
-            var isValidSport = venue.SportTypes.Any(s => s.Equals(sportType, StringComparison.OrdinalIgnoreCase));
-            if (!isValidSport)
-            {
-                throw new Exception($"Venue does not support the sport type: {sportType}");
-            }
+            EnsureSportTypeSupported(venue, sportType);
         }
 
         var court = new Court
@@ -207,22 +214,16 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<CourtDto> UpdateCourtAsync(Guid venueId, Guid courtId, Guid ownerId, UpdateCourtDto dto)
     {
-        var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(venueId);
-        if (venue == null || venue.OwnerId != ownerId)
-            throw new Exception("Venue not found or unauthorized access.");
+        var venue = await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         var court = await _unitOfWork.Repository<Court>().GetByIdAsync(courtId);
         if (court == null || court.VenueId != venueId)
-            throw new Exception("Court not found in this venue.");
+            throw new NotFoundException("Court not found in this venue.", ErrorCodes.OwnerVenueCourtNotFound);
 
         var sportType = dto.SportType;
         if (!string.IsNullOrWhiteSpace(sportType))
         {
-            var isValidSport = venue.SportTypes.Any(s => s.Equals(sportType, StringComparison.OrdinalIgnoreCase));
-            if (!isValidSport)
-            {
-                throw new Exception($"Venue does not support the sport type: {sportType}");
-            }
+            EnsureSportTypeSupported(venue, sportType);
             court.SportType = sportType;
         }
 
@@ -244,13 +245,11 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<bool> DeleteCourtAsync(Guid venueId, Guid courtId, Guid ownerId)
     {
-        var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(venueId);
-        if (venue == null || venue.OwnerId != ownerId)
-            throw new Exception("Venue not found or unauthorized access.");
+        await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         var court = await _unitOfWork.Repository<Court>().GetByIdAsync(courtId);
         if (court == null || court.VenueId != venueId)
-            throw new Exception("Court not found in this venue.");
+            throw new NotFoundException("Court not found in this venue.", ErrorCodes.OwnerVenueCourtNotFound);
 
         _unitOfWork.Repository<Court>().Remove(court);
         await _unitOfWork.CompleteAsync();
@@ -259,8 +258,7 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<IEnumerable<PriceRuleDto>> GetPriceRulesAsync(Guid venueId, Guid ownerId)
     {
-        if (!await IsOwnerOfVenue(venueId, ownerId))
-            throw new Exception("Unauthorized access to venue.");
+        await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         var rules = await _unitOfWork.Repository<PriceRule>().FindAsync(p => p.VenueId == venueId);
         return rules.Select(p => new PriceRuleDto
@@ -277,8 +275,7 @@ public class OwnerVenueService : IOwnerVenueService
 
     public async Task<bool> UpsertPriceRulesAsync(Guid venueId, Guid ownerId, List<UpsertPriceRuleDto> dtos)
     {
-        if (!await IsOwnerOfVenue(venueId, ownerId))
-            throw new Exception("Unauthorized access to venue.");
+        await EnsureVenueOwnershipAsync(venueId, ownerId);
 
         // For simplicity, we can replace all existing rules or update them.
         // Option 1: Remove all current rules and insert new ones (safest for bulk updates)

@@ -1,61 +1,49 @@
 using System.Net;
 using System.Net.Mail;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SportConnect.Application.Interfaces;
+using SportConnect.Application.Options;
 
 namespace SportConnect.Application.Services;
 
 public class EmailService : IEmailService
 {
-    private readonly IConfiguration _config;
+    private readonly EmailSettings _settings;
+    private readonly ILogger<EmailService> _logger;
 
-    public EmailService(IConfiguration config)
+    public EmailService(IOptions<EmailSettings> options, ILogger<EmailService> logger)
     {
-        _config = config;
+        _settings = options.Value;
+        _logger = logger;
     }
 
     public async Task SendEmailAsync(string toEmail, string subject, string body)
     {
-        var emailSettings = _config.GetSection("EmailSettings");
-        var host = emailSettings["Host"];
-        var portStr = emailSettings["Port"];
-        var username = emailSettings["Username"];
-        var password = emailSettings["Password"];
-        var fromEmail = emailSettings["FromEmail"];
-        var enableSslStr = emailSettings["EnableSsl"];
-
-        // Nếu chưa cấu hình EmailSettings, sẽ in ra console để test
-        if (string.IsNullOrEmpty(host) || string.IsNullOrEmpty(username)) 
+        if (string.IsNullOrWhiteSpace(_settings.Host) || string.IsNullOrWhiteSpace(_settings.Username))
         {
-            Console.WriteLine("--------------------------------------------------");
-            Console.WriteLine($"[EMAIL MOCK] To: {toEmail}");
-            Console.WriteLine($"[EMAIL MOCK] Subject: {subject}");
-            Console.WriteLine($"[EMAIL MOCK] Body: {body}");
-            Console.WriteLine("--------------------------------------------------");
+            _logger.LogInformation("[EMAIL MOCK] To: {ToEmail}, Subject: {Subject}, Body: {Body}", toEmail, subject, body);
             return;
         }
 
-        int port = int.TryParse(portStr, out int p) ? p : 587;
-        bool enableSsl = bool.TryParse(enableSslStr, out bool b) ? b : true;
-
-        var client = new SmtpClient(host, port)
+        var port = _settings.Port > 0 ? _settings.Port : 587;
+        using var client = new SmtpClient(_settings.Host, port)
         {
             UseDefaultCredentials = false,
-            Credentials = new NetworkCredential(username, password),
-            EnableSsl = enableSsl
+            Credentials = new NetworkCredential(_settings.Username, _settings.Password),
+            EnableSsl = _settings.EnableSsl
         };
 
-        var mailMessage = new MailMessage
+        using var mailMessage = new MailMessage
         {
-            From = new MailAddress(fromEmail ?? username, "SportConnect"),
+            From = new MailAddress(string.IsNullOrWhiteSpace(_settings.FromEmail) ? _settings.Username : _settings.FromEmail, "SportConnect"),
             Subject = subject,
             Body = body,
             IsBodyHtml = true
         };
-        
+
         mailMessage.To.Add(toEmail);
 
         await client.SendMailAsync(mailMessage);
-
     }
 }

@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.Interfaces;
+using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 
 namespace SportConnect.Application.Services;
 
@@ -54,7 +56,7 @@ public class BookingService : IBookingService
 
         var venues = await _unitOfWork.Repository<Venue>().FindAsync(v => v.Id == venueId);
         var venue = venues.FirstOrDefault();
-        if (venue == null) throw new Exception("Venue not found");
+        if (venue == null) throw new NotFoundException("Venue not found", ErrorCodes.BookingVenueNotFound);
 
         var courts = await _unitOfWork.Repository<Court>().FindAsync(c => c.VenueId == venueId && c.Status == "AVAILABLE");
         var priceRules = (await _unitOfWork.Repository<PriceRule>().FindAsync(p => p.VenueId == venueId)).ToList();
@@ -120,11 +122,11 @@ public class BookingService : IBookingService
     public async Task<BookingDto> CreateBookingAsync(Guid userId, CreateBookingDto dto)
     {
         var court = await _unitOfWork.Repository<Court>().GetByIdAsync(dto.CourtId);
-        if (court == null) throw new Exception("Court not found");
+        if (court == null) throw new NotFoundException("Court not found", ErrorCodes.BookingCourtNotFound);
 
         // Validate time
-        if (dto.EndTime <= dto.StartTime) throw new Exception("End time must be after start time");
-        if (dto.StartTime < DateTime.UtcNow) throw new Exception("Cannot book in the past");
+        if (dto.EndTime <= dto.StartTime) throw new BadRequestException("End time must be after start time", ErrorCodes.BookingInvalidTimeRange);
+        if (dto.StartTime < DateTime.UtcNow) throw new BadRequestException("Cannot book in the past", ErrorCodes.BookingPastTime);
 
         // Validate overlap
         var existingBookings = await _unitOfWork.Repository<Booking>().FindAsync(b => 
@@ -135,7 +137,7 @@ public class BookingService : IBookingService
 
         if (existingBookings.Any())
         {
-            throw new Exception("The selected time slot is no longer available.");
+            throw new BadRequestException("The selected time slot is no longer available.", ErrorCodes.BookingSlotUnavailable);
         }
 
         // Calculate price

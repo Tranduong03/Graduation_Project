@@ -6,9 +6,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Moq;
 using SportConnect.API.Controllers;
 using SportConnect.Application.Interfaces;
+using SportConnect.Application.Options;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Services;
 
@@ -16,20 +18,16 @@ namespace SportConnect.UnitTests.Characterization;
 
 public class VnPayAndPaymentControllerTests
 {
-    private static IConfiguration BuildVnPayConfig(bool allowReturnConfirm = false)
-    {
-        return new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["VnPaySettings:TmnCode"] = "TESTTMN01",
-                ["VnPaySettings:HashSecret"] = "TEST_SECRET_KEY_1234567890ABCDEF",
-                ["VnPaySettings:BaseUrl"] = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-                ["VnPaySettings:ReturnUrl"] = "https://localhost:5001/api/payment/vnpay-callback",
-                ["VnPaySettings:FrontendResultUrl"] = "http://localhost:5173/payment-result",
-                ["VnPaySettings:AllowReturnUrlConfirm"] = allowReturnConfirm.ToString()
-            })
-            .Build();
-    }
+    private static IOptions<VnPaySettings> BuildVnPayOptions(bool allowReturnConfirm = false) =>
+        Options.Create(new VnPaySettings
+        {
+            TmnCode = "TESTTMN01",
+            HashSecret = "TEST_SECRET_KEY_1234567890ABCDEF",
+            BaseUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+            ReturnUrl = "https://localhost:5001/api/payment/vnpay-callback",
+            FrontendResultUrl = "http://localhost:5173/payment-result",
+            AllowReturnUrlConfirm = allowReturnConfirm
+        });
 
     private static ClaimsPrincipal CreateUserPrincipal(Guid userId) =>
         new(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, userId.ToString()) }, "Test"));
@@ -43,8 +41,8 @@ public class VnPayAndPaymentControllerTests
     [Fact]
     public void VnPayService_CreatePaymentUrl_FormatsAmountTimes100AndProducesVerifiableSignature()
     {
-        var config = BuildVnPayConfig();
-        var service = new VnPayService(config);
+        var options = BuildVnPayOptions();
+        var service = new VnPayService(options);
         var booking = new Booking
         {
             Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
@@ -71,9 +69,9 @@ public class VnPayAndPaymentControllerTests
     [Fact]
     public void VnPayService_ExecutePayment_ValidatesHmacSha512SignatureAndResponseCodes()
     {
-        var config = BuildVnPayConfig();
-        var secret = config["VnPaySettings:HashSecret"]!;
-        var service = new VnPayService(config);
+        var options = BuildVnPayOptions();
+        var secret = options.Value.HashSecret;
+        var service = new VnPayService(options);
 
         var lib = new VnPayLibrary();
         lib.AddRequestData("vnp_Amount", "15000000");
@@ -122,7 +120,7 @@ public class VnPayAndPaymentControllerTests
         var vnPay = new Mock<IVnPayService>();
         vnPay.Setup(v => v.CreatePaymentUrl(It.IsAny<Booking>(), It.IsAny<string>())).Returns("https://vnpay.test/pay");
 
-        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayConfig(), Mock.Of<IWebHostEnvironment>())
+        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayOptions(), Mock.Of<IWebHostEnvironment>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = CreateUserPrincipal(otherUserId) } }
         };
@@ -175,7 +173,7 @@ public class VnPayAndPaymentControllerTests
                 VnPayResponseCode = paymentSuccess ? "00" : "24"
             });
 
-        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayConfig(), Mock.Of<IWebHostEnvironment>())
+        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayOptions(), Mock.Of<IWebHostEnvironment>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -208,7 +206,7 @@ public class VnPayAndPaymentControllerTests
                 Amount = 20000000
             });
 
-        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayConfig(), Mock.Of<IWebHostEnvironment>())
+        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayOptions(), Mock.Of<IWebHostEnvironment>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -243,7 +241,7 @@ public class VnPayAndPaymentControllerTests
                 VnPayResponseCode = "00"
             });
 
-        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayConfig(), Mock.Of<IWebHostEnvironment>())
+        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayOptions(), Mock.Of<IWebHostEnvironment>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -293,7 +291,7 @@ public class VnPayAndPaymentControllerTests
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.EnvironmentName).Returns(envName);
 
-        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayConfig(allowReturnConfirm), env.Object)
+        var controller = new PaymentController(vnPay.Object, uow.Object, BuildVnPayOptions(allowReturnConfirm), env.Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
