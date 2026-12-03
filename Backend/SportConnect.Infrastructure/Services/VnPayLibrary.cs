@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -16,7 +17,7 @@ public class VnPayLibrary
     {
         if (!string.IsNullOrEmpty(value))
         {
-            _requestData.Add(key, value);
+            _requestData[key] = value;
         }
     }
 
@@ -24,7 +25,7 @@ public class VnPayLibrary
     {
         if (!string.IsNullOrEmpty(value))
         {
-            _responseData.Add(key, value);
+            _responseData[key] = value;
         }
     }
 
@@ -38,29 +39,37 @@ public class VnPayLibrary
         var queryString = new StringBuilder();
         foreach (var kv in _requestData)
         {
-            if (queryString.Length > 0)
-            {
-                queryString.Append("&");
-            }
-            queryString.Append(Uri.EscapeDataString(kv.Key) + "=" + Uri.EscapeDataString(kv.Value));
+            if (string.IsNullOrEmpty(kv.Value)) continue;
+            queryString.Append(WebUtility.UrlEncode(kv.Key) + "=" + WebUtility.UrlEncode(kv.Value) + "&");
         }
 
-        var rawData = string.Join("&", _requestData.Select(kv => kv.Key + "=" + kv.Value));
-        var secureHash = HmacSha512(vnpHashSecret, rawData);
-        var paymentUrl = baseUrl + "?" + queryString + "&vnp_SecureHash=" + secureHash;
-        return paymentUrl;
+        var encodedQuery = queryString.ToString();
+        var signData = encodedQuery.Length > 0 ? encodedQuery[..^1] : string.Empty;
+        var secureHash = HmacSha512(vnpHashSecret, signData);
+        return $"{baseUrl}?{encodedQuery}vnp_SecureHash={secureHash}";
     }
 
     public bool ValidateSignature(string inputHash, string secretKey)
     {
+        if (string.IsNullOrWhiteSpace(inputHash) || string.IsNullOrWhiteSpace(secretKey))
+            return false;
+
         var rawData = string.Join("&", _responseData
-            .Where(kv => !kv.Key.StartsWith("vnp_SecureHash"))
-            .Select(kv => kv.Key + "=" + kv.Value));
+            .Where(kv =>
+                !string.IsNullOrEmpty(kv.Value) &&
+                !kv.Key.Equals("vnp_SecureHash", StringComparison.OrdinalIgnoreCase) &&
+                !kv.Key.Equals("vnp_SecureHashType", StringComparison.OrdinalIgnoreCase))
+            .Select(kv => WebUtility.UrlEncode(kv.Key) + "=" + WebUtility.UrlEncode(kv.Value)));
+
         var checkHash = HmacSha512(secretKey, rawData);
-        return checkHash.Equals(inputHash, StringComparison.InvariantCultureIgnoreCase);
+        var checkBytes = Encoding.UTF8.GetBytes(checkHash.ToLowerInvariant());
+        var inputBytes = Encoding.UTF8.GetBytes(inputHash.Trim().ToLowerInvariant());
+
+        return checkBytes.Length == inputBytes.Length &&
+               CryptographicOperations.FixedTimeEquals(checkBytes, inputBytes);
     }
 
-    private static string HmacSha512(string key, string inputData)
+    public static string HmacSha512(string key, string inputData)
     {
         var keyBytes = Encoding.UTF8.GetBytes(key);
         var inputBytes = Encoding.UTF8.GetBytes(inputData);

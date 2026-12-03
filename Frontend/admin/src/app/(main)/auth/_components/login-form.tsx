@@ -1,16 +1,18 @@
 "use client";
 
 import * as React from "react";
+
+import { useRouter } from "next/navigation";
+
 import { zodResolver } from "@hookform/resolvers/zod";
+import axios from "axios";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import apiClient from "@/lib/api-client";
 
 const formSchema = z.object({
   username: z.string().min(2, { message: "Tên đăng nhập phải có ít nhất 2 ký tự." }),
@@ -34,27 +36,26 @@ export function LoginForm() {
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     try {
-      const res: any = await apiClient.post("/api/auth/admin-login", {
+      const res = await axios.post("/api/auth/login", {
         username: data.username,
         password: data.password,
         adminKey: data.adminKey,
       });
 
-      if (res && res.token) {
-        localStorage.setItem("adminToken", res.token);
-        localStorage.setItem("adminRefreshToken", res.refreshToken);
+      if (res.data?.isSuccess) {
         toast.success("Đăng nhập thành công!", {
           description: "Chào mừng bạn quay trở lại trang quản trị SportConnect.",
         });
         router.push("/dashboard/default");
+        router.refresh();
       } else {
         toast.error("Đăng nhập thất bại", {
-          description: "Không thể lấy mã Token xác thực từ máy chủ.",
+          description: res.data?.message || "Không thể xác thực tài khoản quản trị.",
         });
       }
-    } catch (error: any) {
-      console.error("Login failed:", error);
-      const errMsg = error.response?.data?.message || "Thông tin đăng nhập hoặc Admin Key không chính xác.";
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      const errMsg = err.response?.data?.message || "Thông tin đăng nhập hoặc Admin Key không chính xác.";
       toast.error("Lỗi đăng nhập", {
         description: errMsg,
       });

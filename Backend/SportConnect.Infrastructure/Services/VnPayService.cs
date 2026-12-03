@@ -15,23 +15,54 @@ public class VnPayService : IVnPayService
         _config = config;
     }
 
+    private string GetRequiredSetting(string key)
+    {
+        var value = _config[key];
+        if (string.IsNullOrWhiteSpace(value) ||
+            value.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("GETSECRETKEYHERE", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"Missing or unconfigured VNPay setting: {key}");
+        }
+        return value;
+    }
+
+    private static DateTime GetVietnamNow()
+    {
+        try
+        {
+            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time"));
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            try
+            {
+                return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh"));
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                return DateTime.UtcNow.AddHours(7);
+            }
+        }
+    }
+
     public string CreatePaymentUrl(Booking booking, string ipAddress)
     {
-        var tmnCode = _config["VnPaySettings:TmnCode"] ?? "2QXUI4J4";
-        var hashSecret = _config["VnPaySettings:HashSecret"] ?? "GETSECRETKEYHERE";
-        var baseUrl = _config["VnPaySettings:BaseUrl"] ?? "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-        var returnUrl = _config["VnPaySettings:ReturnUrl"] ?? "http://localhost:5173/payment-result";
+        var tmnCode = GetRequiredSetting("VnPaySettings:TmnCode");
+        var hashSecret = GetRequiredSetting("VnPaySettings:HashSecret");
+        var baseUrl = GetRequiredSetting("VnPaySettings:BaseUrl");
+        var returnUrl = GetRequiredSetting("VnPaySettings:ReturnUrl");
 
         var vnpay = new VnPayLibrary();
 
         // Tính tiền theo VND (VNPay yêu cầu nhân 100)
-        var amount = (long)(booking.TotalPrice * 100);
+        var amount = (long)Math.Round(booking.TotalPrice * 100, MidpointRounding.AwayFromZero);
 
         vnpay.AddRequestData("vnp_Version", "2.1.0");
         vnpay.AddRequestData("vnp_Command", "pay");
         vnpay.AddRequestData("vnp_TmnCode", tmnCode);
         vnpay.AddRequestData("vnp_Amount", amount.ToString());
-        vnpay.AddRequestData("vnp_CreateDate", DateTime.Now.ToString("yyyyMMddHHmmss"));
+        vnpay.AddRequestData("vnp_CreateDate", GetVietnamNow().ToString("yyyyMMddHHmmss"));
         vnpay.AddRequestData("vnp_CurrCode", "VND");
         vnpay.AddRequestData("vnp_IpAddr", ipAddress);
         vnpay.AddRequestData("vnp_Locale", "vn");
@@ -40,47 +71,59 @@ public class VnPayService : IVnPayService
         vnpay.AddRequestData("vnp_ReturnUrl", returnUrl);
         vnpay.AddRequestData("vnp_TxnRef", booking.Id.ToString());
 
-        var paymentUrl = vnpay.CreateRequestUrl(baseUrl, hashSecret);
-        return paymentUrl;
+        return vnpay.CreateRequestUrl(baseUrl, hashSecret);
     }
 
     public VnPayPaymentResponse ExecutePayment(Dictionary<string, string> queryParameters)
     {
-        var hashSecret = _config["VnPaySettings:HashSecret"] ?? "GETSECRETKEYHERE";
+        var hashSecret = GetRequiredSetting("VnPaySettings:HashSecret");
         var vnpay = new VnPayLibrary();
 
         foreach (var (key, value) in queryParameters)
         {
-            if (!string.IsNullOrEmpty(key) && key.StartsWith("vnp_"))
+            if (!string.IsNullOrEmpty(key) && key.StartsWith("vnp_", StringComparison.OrdinalIgnoreCase))
             {
                 vnpay.AddResponseData(key, value);
             }
         }
 
-        vnpay.GetResponseData("vnp_SecureHash");
-        var vnp_SecureHash = queryParameters.GetValueOrDefault("vnp_SecureHash") ?? string.Empty;
-        var vnp_ResponseCode = queryParameters.GetValueOrDefault("vnp_ResponseCode") ?? string.Empty;
-        var vnp_TxnRef = queryParameters.GetValueOrDefault("vnp_TxnRef") ?? string.Empty;
-        var vnp_TransactionNo = queryParameters.GetValueOrDefault("vnp_TransactionNo") ?? string.Empty;
-        var vnp_OrderInfo = queryParameters.GetValueOrDefault("vnp_OrderInfo") ?? string.Empty;
+        var vnpSecureHash = queryParameters.GetValueOrDefault("vnp_SecureHash") ?? string.Empty;
+        var vnpResponseCode = queryParameters.GetValueOrDefault("vnp_ResponseCode") ?? string.Empty;
+        var vnpTransactionStatus = queryParameters.GetValueOrDefault("vnp_TransactionStatus") ?? string.Empty;
+        var vnpTxnRef = queryParameters.GetValueOrDefault("vnp_TxnRef") ?? string.Empty;
+        var vnpTransactionNo = queryParameters.GetValueOrDefault("vnp_TransactionNo") ?? string.Empty;
+        var vnpOrderInfo = queryParameters.GetValueOrDefault("vnp_OrderInfo") ?? string.Empty;
+        var vnpTmnCode = queryParameters.GetValueOrDefault("vnp_TmnCode") ?? string.Empty;
+        long.TryParse(queryParameters.GetValueOrDefault("vnp_Amount"), out var vnpAmount);
 
-        var checkSignature = vnpay.ValidateSignature(vnp_SecureHash, hashSecret);
+        var checkSignature = vnpay.ValidateSignature(vnpSecureHash, hashSecret);
 
         if (!checkSignature)
         {
             return new VnPayPaymentResponse
             {
-                Success = false
+                Success = false,
+                IsValidSignature = false,
+                OrderId = vnpTxnRef,
+                TmnCode = vnpTmnCode,
+                Amount = vnpAmount,
+                VnPayResponseCode = vnpResponseCode
             };
         }
 
+        var isSuccess = vnpResponseCode == "00" &&
+                        (string.IsNullOrEmpty(vnpTransactionStatus) || vnpTransactionStatus == "00");
+
         return new VnPayPaymentResponse
         {
-            Success = vnp_ResponseCode == "00",
-            OrderId = vnp_TxnRef,
-            TransactionId = vnp_TransactionNo,
-            OrderDescription = vnp_OrderInfo,
-            VnPayResponseCode = vnp_ResponseCode
+            Success = isSuccess,
+            IsValidSignature = true,
+            OrderId = vnpTxnRef,
+            TransactionId = vnpTransactionNo,
+            OrderDescription = vnpOrderInfo,
+            VnPayResponseCode = vnpResponseCode,
+            TmnCode = vnpTmnCode,
+            Amount = vnpAmount
         };
     }
 }

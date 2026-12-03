@@ -12,6 +12,7 @@ public interface IVnPayService
 public class VnPayPaymentResponse
 {
     public bool Success { get; set; }
+    public bool IsValidSignature { get; set; }
     public string PaymentMethod { get; set; } = "VNPay";
     public string OrderDescription { get; set; } = string.Empty;
     public string OrderId { get; set; } = string.Empty;
@@ -19,4 +20,6 @@ public class VnPayPaymentResponse
     public string TransactionId { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;
     public string VnPayResponseCode { get; set; } = string.Empty;
+    public string TmnCode { get; set; } = string.Empty;
+    public long Amount { get; set; }
 }

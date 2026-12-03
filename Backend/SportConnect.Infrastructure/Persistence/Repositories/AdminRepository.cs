@@ -226,6 +226,11 @@ public class AdminRepository : IAdminRepository
         if (user == null) return false;
 
         user.Status = !user.Status;
+        if (!user.Status)
+        {
+            user.RefreshToken = null;
+            user.RefreshTokenExpiry = null;
+        }
         await _context.SaveChangesAsync();
         return true;
     }

@@ -304,8 +304,8 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnName("province");
 
                     b.Property<string>("SkillLevel")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
                         .HasColumnName("skill_level");
 
                     b.Property<string>("SportType")
@@ -853,6 +853,15 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("password_hash");
+
+                    b.Property<DateTime?>("PasswordResetTokenExpiry")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("password_reset_token_expiry");
+
+                    b.Property<string>("PasswordResetTokenHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("password_reset_token_hash");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(50)

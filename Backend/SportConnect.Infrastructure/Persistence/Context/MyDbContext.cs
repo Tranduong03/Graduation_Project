@@ -98,6 +98,15 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .HasColumnName("refresh_token_expiry")
                 .IsRequired(false);
 
+            entity.Property(e => e.PasswordResetTokenHash)
+                .HasColumnName("password_reset_token_hash")
+                .HasMaxLength(128)
+                .IsRequired(false);
+
+            entity.Property(e => e.PasswordResetTokenExpiry)
+                .HasColumnName("password_reset_token_expiry")
+                .IsRequired(false);
+
             entity.Property(e => e.Height)
                 .HasColumnName("height")
                 .IsRequired(false);

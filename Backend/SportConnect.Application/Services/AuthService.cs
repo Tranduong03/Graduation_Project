@@ -1,5 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -48,6 +50,8 @@ public class AuthService : IAuthService
             throw new AppException("Invalid username/email or password.");
         }
 
+        EnsureUserIsActive(user);
+
         var token = await GenerateJwtTokenAsync(user);
         var refreshToken = GenerateRefreshToken();
 
@@ -82,6 +86,8 @@ public class AuthService : IAuthService
         {
             throw new AppException("Tài khoản hoặc mật khẩu không đúng.");
         }
+
+        EnsureUserIsActive(user);
 
         // Kiểm tra Role Admin
         var userRoles = await _unitOfWork.Repository<UserRole>().FindAsync(ur => ur.UserId == user.Id);
@@ -244,6 +250,8 @@ public class AuthService : IAuthService
         }
         else
         {
+            EnsureUserIsActive(user);
+
             // If user already exists but has no googleId, link the account
             if (string.IsNullOrEmpty(user.GoogleId))
             {
@@ -274,6 +282,8 @@ public class AuthService : IAuthService
             throw new AppException("User not found.");
         }
 
+        EnsureUserIsActive(user);
+
         // If user does not have a password (e.g. Google Login only), allow them to set one without OldPassword
         if (!string.IsNullOrEmpty(user.PasswordHash))
         {
@@ -292,76 +302,106 @@ public class AuthService : IAuthService
 
     public async Task<bool> ForgotPasswordAsync(ForgotPasswordDto dto)
     {
-        User? user = null;
-        if (!string.IsNullOrEmpty(dto.Email))
+        var email = dto.Email?.Trim();
+        if (string.IsNullOrWhiteSpace(email))
         {
-            var users = await _unitOfWork.Repository<User>().FindAsync(u => u.Email == dto.Email);
-            user = users.FirstOrDefault();
-            if (user == null)
-            {
-                throw new AppException("Không tìm thấy tài khoản với email này.");
-            }
-        }
-        else if (!string.IsNullOrEmpty(dto.Phone))
-        {
-            var users = await _unitOfWork.Repository<User>().FindAsync(u => u.Phone == dto.Phone);
-            user = users.FirstOrDefault();
-            if (user == null)
-            {
-                throw new AppException("Không tìm thấy tài khoản với số điện thoại này.");
-            }
-        }
-        else
-        {
-            throw new AppException("Vui lòng cung cấp Email hoặc Số điện thoại.");
+            throw new AppException("Email không được để trống.");
         }
 
-        // Generate a random 8-character password
-        var newPassword = GenerateRandomPassword(8);
+        var users = await _unitOfWork.Repository<User>().FindAsync(u => u.Email == email);
+        var user = users.FirstOrDefault();
 
-        if (!string.IsNullOrEmpty(dto.Email))
+        // Không tiết lộ sự tồn tại hay trạng thái tài khoản; chỉ gửi OTP khi tài khoản hợp lệ và đang hoạt động.
+        if (user == null || !user.Status)
         {
-            // Send email FIRST
-            string subject = "Cấp lại mật khẩu - SportConnect";
-            string body = $@"
-                <h3>Xin chào {user.FullName ?? user.Username},</h3>
-                <p>Bạn đã yêu cầu cấp lại mật khẩu. Dưới đây là mật khẩu mới của bạn:</p>
-                <p><strong>{newPassword}</strong></p>
-                <p>Vui lòng đăng nhập và đổi mật khẩu ngay sau khi nhận được email này.</p>
-                <p>Trân trọng,<br>Đội ngũ SportConnect</p>";
+            return true;
+        }
 
+        var otp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString("D6");
+        user.PasswordResetTokenHash = ComputeResetTokenHash(user.Id, otp);
+        user.PasswordResetTokenExpiry = DateTime.UtcNow.AddMinutes(15);
+
+        _unitOfWork.Repository<User>().Update(user);
+        await _unitOfWork.CompleteAsync();
+
+        string subject = "Mã xác thực đặt lại mật khẩu - SportConnect";
+        string body = $@"
+            <h3>Xin chào {user.FullName ?? user.Username},</h3>
+            <p>Bạn đã yêu cầu đặt lại mật khẩu. Mã xác thực (OTP) của bạn là:</p>
+            <p style=""font-size:24px;font-weight:bold;letter-spacing:4px;"">{otp}</p>
+            <p>Mã có hiệu lực trong <strong>15 phút</strong>. Mật khẩu hiện tại của bạn sẽ chỉ thay đổi sau khi bạn nhập mã xác thực này.</p>
+            <p>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email.</p>
+            <p>Trân trọng,<br>Đội ngũ SportConnect</p>";
+
+        try
+        {
             await _emailService.SendEmailAsync(user.Email, subject, body);
         }
-        else if (!string.IsNullOrEmpty(dto.Phone))
+        catch
         {
-            // Do not use SMS, print to console as requested by the user
-            Console.WriteLine("==================================================");
-            Console.WriteLine($"[SMS MOCK] Reset Password for Phone: {dto.Phone}");
-            Console.WriteLine($"[SMS MOCK] User: {user.Username} ({user.FullName})");
-            Console.WriteLine($"[SMS MOCK] New Password: {newPassword}");
-            Console.WriteLine("==================================================");
+            user.PasswordResetTokenHash = null;
+            user.PasswordResetTokenExpiry = null;
+            _unitOfWork.Repository<User>().Update(user);
+            await _unitOfWork.CompleteAsync();
+            throw;
         }
 
-        // Update database only if email/sms mock succeeds
-        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+        return true;
+    }
+
+    public async Task<bool> ResetPasswordAsync(ResetPasswordDto dto)
+    {
+        var email = dto.Email?.Trim();
+        var otp = dto.Otp?.Trim();
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(otp))
+        {
+            throw new AppException("Mã xác thực không hợp lệ hoặc đã hết hạn.");
+        }
+
+        if (string.IsNullOrEmpty(dto.NewPassword) || dto.NewPassword.Length < 6)
+        {
+            throw new AppException("Mật khẩu mới phải có ít nhất 6 ký tự.");
+        }
+
+        var users = await _unitOfWork.Repository<User>().FindAsync(u => u.Email == email);
+        var user = users.FirstOrDefault();
+
+        if (user == null ||
+            string.IsNullOrEmpty(user.PasswordResetTokenHash) ||
+            !user.PasswordResetTokenExpiry.HasValue ||
+            user.PasswordResetTokenExpiry.Value <= DateTime.UtcNow)
+        {
+            throw new AppException("Mã xác thực không hợp lệ hoặc đã hết hạn.");
+        }
+
+        EnsureUserIsActive(user);
+
+        var expectedHashBytes = Encoding.UTF8.GetBytes(user.PasswordResetTokenHash);
+        var actualHashBytes = Encoding.UTF8.GetBytes(ComputeResetTokenHash(user.Id, otp));
+
+        if (expectedHashBytes.Length != actualHashBytes.Length ||
+            !CryptographicOperations.FixedTimeEquals(expectedHashBytes, actualHashBytes))
+        {
+            throw new AppException("Mã xác thực không hợp lệ hoặc đã hết hạn.");
+        }
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+        user.PasswordResetTokenHash = null;
+        user.PasswordResetTokenExpiry = null;
+        user.RefreshToken = null;
+        user.RefreshTokenExpiry = null;
+
         _unitOfWork.Repository<User>().Update(user);
         await _unitOfWork.CompleteAsync();
 
         return true;
     }
 
-    private string GenerateRandomPassword(int length)
-    {
-        const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        var random = new Random();
-        return new string(Enumerable.Repeat(chars, length)
-            .Select(s => s[random.Next(s.Length)]).ToArray());
-    }
-
     public async Task<string> RefreshTokenAsync(Guid userId)
     {
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
         if (user == null) throw new AppException("User not found.");
+        EnsureUserIsActive(user, HttpStatusCode.Unauthorized);
         // GenerateJwtTokenAsync sẽ load roles mới nhất từ DB
         return await GenerateJwtTokenAsync(user);
     }
@@ -418,9 +458,23 @@ public class AuthService : IAuthService
         }
 
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
-        if (user == null || user.RefreshToken != dto.RefreshToken || user.RefreshTokenExpiry <= DateTime.UtcNow)
+        if (user == null)
         {
-            throw new AppException("Refresh Token không hợp lệ hoặc đã hết hạn.", System.Net.HttpStatusCode.Unauthorized);
+            throw new AppException("Refresh Token không hợp lệ hoặc đã hết hạn.", HttpStatusCode.Unauthorized);
+        }
+
+        if (!user.Status)
+        {
+            user.RefreshToken = null;
+            user.RefreshTokenExpiry = null;
+            _unitOfWork.Repository<User>().Update(user);
+            await _unitOfWork.CompleteAsync();
+            throw new AppException("Tài khoản của bạn đã bị khóa.", HttpStatusCode.Unauthorized);
+        }
+
+        if (user.RefreshToken != dto.RefreshToken || user.RefreshTokenExpiry <= DateTime.UtcNow)
+        {
+            throw new AppException("Refresh Token không hợp lệ hoặc đã hết hạn.", HttpStatusCode.Unauthorized);
         }
 
         var newAccessToken = await GenerateJwtTokenAsync(user);
@@ -438,6 +492,28 @@ public class AuthService : IAuthService
             Token = newAccessToken,
             RefreshToken = newRefreshToken
         };
+    }
+
+    private static void EnsureUserIsActive(User user, HttpStatusCode statusCode = HttpStatusCode.Forbidden)
+    {
+        if (!user.Status)
+        {
+            throw new AppException("Tài khoản của bạn đã bị khóa.", statusCode);
+        }
+    }
+
+    private string ComputeResetTokenHash(Guid userId, string otp)
+    {
+        var secretKey = _config["JwtSettings:SecretKey"];
+        if (string.IsNullOrWhiteSpace(secretKey))
+        {
+            throw new InvalidOperationException("Missing JwtSettings:SecretKey configuration.");
+        }
+
+        var keyBytes = Encoding.UTF8.GetBytes(secretKey);
+        var payloadBytes = Encoding.UTF8.GetBytes($"{userId:N}:{otp}");
+        using var hmac = new HMACSHA256(keyBytes);
+        return Convert.ToHexString(hmac.ComputeHash(payloadBytes));
     }
 
     private string GenerateRefreshToken()

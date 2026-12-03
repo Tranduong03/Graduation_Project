@@ -16,6 +16,8 @@ public class User
     public bool Status { get; set; } = true;
     public string? RefreshToken { get; set; }
     public DateTime? RefreshTokenExpiry { get; set; }
+    public string? PasswordResetTokenHash { get; set; }
+    public DateTime? PasswordResetTokenExpiry { get; set; }
 
     // Physical metrics & Personalization profile
     public double? Height { get; set; }

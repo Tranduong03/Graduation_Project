@@ -21,7 +21,13 @@ export const useGoogleAuth = () => {
 
 export const useForgotPassword = () => {
   return useMutation({
-    mutationFn: (data: { email?: string; phone?: string }) => authService.forgotPassword(data),
+    mutationFn: (data: { email: string }) => authService.forgotPassword(data),
+  });
+};
+
+export const useResetPassword = () => {
+  return useMutation({
+    mutationFn: (data: { email: string; otp: string; newPassword: string }) => authService.resetPassword(data),
   });
 };
 

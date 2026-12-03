@@ -31,13 +31,15 @@ axiosClient.interceptors.response.use(
     const originalRequest = error.config;
     const isRetry = originalRequest._retry || originalRequest.headers?.['X-Retry'] === 'true';
 
-    // Tránh vòng lặp vô tận nếu api refresh hoặc login trả về 401/403
+    // Tránh vòng lặp vô tận nếu api auth trả về 401; không refresh/đăng xuất khi lỗi 403 (thiếu quyền / tài khoản bị khóa)
+    const reqUrl = (originalRequest.url || '').toLowerCase();
     if (
       error.response &&
-      (error.response.status === 401 || error.response.status === 403) &&
+      error.response.status === 401 &&
       !isRetry &&
-      !originalRequest.url?.includes('/auth/refresh') &&
-      !originalRequest.url?.includes('/auth/login')
+      !reqUrl.includes('/auth/refresh') &&
+      !reqUrl.includes('/auth/login') &&
+      !reqUrl.includes('/auth/google-login')
     ) {
       originalRequest._retry = true;
       if (originalRequest.headers) {

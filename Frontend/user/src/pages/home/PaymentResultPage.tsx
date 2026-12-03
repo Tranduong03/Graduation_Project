@@ -1,5 +1,5 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { CheckCircle2, XCircle, Calendar, ArrowRight, Home } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Calendar, ArrowRight, Home } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 
 export default function PaymentResultPage() {
@@ -9,6 +9,7 @@ export default function PaymentResultPage() {
   const status = searchParams.get('status');
   const bookingId = searchParams.get('bookingId');
   const isSuccess = status === 'success';
+  const isPending = status === 'pending';
 
   return (
     <MainLayout>
@@ -58,6 +59,30 @@ export default function PaymentResultPage() {
               </h2>
               <p style={{ fontSize: '15px', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
                 Đơn đặt sân của bạn đã được xác nhận. Chúc bạn có những giây phút thể thao vui vẻ!
+              </p>
+            </div>
+          ) : isPending ? (
+            <div style={{ marginBottom: '24px' }}>
+              <div 
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '80px',
+                  height: '80px',
+                  borderRadius: '50%',
+                  backgroundColor: '#fef3c7',
+                  color: '#d97706',
+                  marginBottom: '16px'
+                }}
+              >
+                <Clock size={48} />
+              </div>
+              <h2 style={{ fontSize: '24px', fontWeight: '800', color: '#1e293b', margin: '0 0 8px 0' }}>
+                Đang chờ xác nhận thanh toán
+              </h2>
+              <p style={{ fontSize: '15px', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
+                Giao dịch của bạn đang được hệ thống đối soát với VNPay. Vui lòng kiểm tra lại trong Lịch sử đặt sân sau vài phút.
               </p>
             </div>
           ) : (

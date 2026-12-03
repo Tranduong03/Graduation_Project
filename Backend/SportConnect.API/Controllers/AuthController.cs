@@ -111,9 +111,16 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Email))
-            return BadRequest(new { Message = "Email không được để trống." });
+            return BadRequest(new { isSuccess = false, message = "Email không được để trống." });
 
         await _authService.ForgotPasswordAsync(dto);
-        return Ok(new { Message = "Mật khẩu mới đã được gửi vào email của bạn." });
+        return Ok(new { isSuccess = true, message = "Nếu email tồn tại trong hệ thống, mã xác thực đã được gửi vào email của bạn." });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+    {
+        await _authService.ResetPasswordAsync(dto);
+        return Ok(new { isSuccess = true, message = "Đặt lại mật khẩu thành công!" });
     }
 }

@@ -158,14 +158,13 @@ function AppRoutes() {
           <Route path="/login" element={withTransition(LoginPage)} />
           <Route path="/forgot-password" element={withTransition(ForgotPasswordPage)} />
           <Route path="/account" element={withTransition(AccountPage)} />
-
-          <Route path="/reservedBooking" element={withTransition(MyBookingsPage)} />
           <Route path="/teams" element={withTransition(TeamListPage)} />
           <Route path="/teams/:id" element={withTransition(TeamDetailPage)} />
 
           {/* User Protected Routes */}
           <Route element={<AuthGuard />}>
             <Route path="/me" element={withTransition(MePage)} />
+            <Route path="/reservedBooking" element={withTransition(MyBookingsPage)} />
             <Route path="/UserProfile" element={withTransition(UserProfile)} />
             <Route path="/member" element={withTransition(MemberPage)} />
             <Route path="/notifications" element={withTransition(NotificationsPage)} />

@@ -57,11 +57,15 @@ public class GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExcep
         return message switch
         {
             "Tài khoản hoặc mật khẩu không đúng." => "Invalid username/email or password.",
+            "Tài khoản của bạn đã bị khóa." => "Your account has been locked.",
             "Tài khoản không có mật khẩu hợp lệ." => "Account does not have a valid password.",
             "Bạn không có quyền truy cập trang quản trị." => "You do not have permission to access the admin panel.",
             "Vui lòng nhập Email hoặc Số điện thoại." => "Please enter Email or Phone number.",
             "Username, Email hoặc Số điện thoại đã tồn tại." => "Username, Email or Phone number already exists.",
             "Mật khẩu cũ không chính xác." => "Incorrect old password.",
+            "Mật khẩu mới phải có ít nhất 6 ký tự." => "New password must be at least 6 characters.",
+            "Email không được để trống." => "Email is required.",
+            "Mã xác thực không hợp lệ hoặc đã hết hạn." => "Invalid or expired verification code.",
             "Không tìm thấy tài khoản với email này." => "Account with this email not found.",
             "Không tìm thấy tài khoản với số điện thoại này." => "Account with this phone number not found.",
             "Vui lòng cung cấp Email hoặc Số điện thoại." => "Please provide Email or Phone number.",

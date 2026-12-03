@@ -13,8 +13,12 @@ export const authService = {
     return axiosClient.post('/Auth/google-login', { token });
   },
 
-  forgotPassword: (data: { email?: string; phone?: string }) => {
+  forgotPassword: (data: { email: string }) => {
     return axiosClient.post('/Auth/forgot-password', data);
+  },
+
+  resetPassword: (data: { email: string; otp: string; newPassword: string }) => {
+    return axiosClient.post('/Auth/reset-password', data);
   },
 
   changePassword: (data: any) => {
