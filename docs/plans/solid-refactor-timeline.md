@@ -48,7 +48,7 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 |---|---|---|---|---|---|---|---|---|---|---|
 | **T0** | Wave 0 (Nhịp 1) | Tiền đề TDD (`/test` backend) | Nền tảng an toàn | Tạo `Backend/test/SportConnect.UnitTests/`, gắn vào `SportConnect.sln`, viết characterization test cho các vùng sắp sửa | P0 (Bắt buộc) | 15p review / 1 phiên | Không | Thấp | `dotnet test Backend/SportConnect.sln` chạy PASS 100% trên code gốc | Hoàn thành (62/62 PASS) |
 | **T1** | Wave 1 (Nhịp 1) | `D5`, `S6`, `O1`, `L2(b)` | S, O, L, D | `IOptions<T>`, `ILogger<T>`, từ điển `en <-> vi` (`ILocalizationService`), `ForbiddenException`/`UnauthorizedException`, bỏ `new Exception` -> `AppException`, tách avatar migration khỏi `AdminSeeder` | P1 (Cao) | 20p review / 1 phiên | T0 | Thấp–TB | Không còn `new Exception` / `Console.WriteLine` trong service; `GlobalExceptionMiddleware` hết `switch` cứng; toàn bộ test PASS | Đã xong (chờ commit) |
-| **T2** | Wave 2 (Nhịp 2) | `S3`, `O2`, `D3` (VnPay), `D4` (Payment) | S, O, D | Tách `IPaymentService`, `IPaymentGateway` (nhận `PaymentRequest` đa dịch vụ), `IPaymentGatewayFactory`, `IPaymentOrderHandler` (`BookingPaymentOrderHandler`), `VnPayPaymentGateway`; làm mỏng `PaymentController` | P1 (Cao) | 20p review / 1 phiên | T0, T1 | TB | `PaymentController` chỉ gọi `IPaymentService`; `IPaymentGateway` không phụ thuộc `Booking`; test VNPay IPN/Callback/CreateUrl PASS 100% | Chưa làm |
+| **T2** | Wave 2 (Nhịp 2) | `S3`, `O2`, `D3` (VnPay), `D4` (Payment) | S, O, D | Tách `IPaymentService`, `IPaymentGateway` (nhận `PaymentRequest` đa dịch vụ), `IPaymentGatewayFactory`, `IPaymentOrderHandler` (`BookingPaymentOrderHandler`), `VnPayPaymentGateway`; làm mỏng `PaymentController` | P1 (Cao) | 20p review / 1 phiên | T0, T1 | TB | `PaymentController` chỉ gọi `IPaymentService`; `IPaymentGateway` không phụ thuộc `Booking`; test VNPay IPN/Callback/CreateUrl PASS 100% | Đã xong (chờ commit) |
 | **T3** | Wave 2 (Nhịp 2) | `S5`, `D1`, `D3` (Email), `D4` (Auth) | S, D | Chuyển workflow Admin lên `AdminService` (`IAdminRepository` chỉ giữ query/data), tạo `IActivityLogService`/`IStaffPermissionService`/`IClientInfoProvider`, chuyển `EmailService` sang `Infrastructure`, chuyển check `AdminKey` vào `AuthService` | P1 (Cao) | 20p review / 1 phiên | T0, T1 | TB | `AuthController` bỏ `IConfiguration`; `Program.cs` không đăng ký concrete service; `AdminService` unit test được bằng mock `IAdminRepository` | Chưa làm |
 | **T4** | Wave 2 (Nhịp 3) | `D2`, `L1`, `I3` | D, L, I | Tách `IReadRepository<T>`, `IRepository<T>`, `IKeyedRepository<T, TKey>`; cập nhật `SportCategoryService`; chuyển `NotificationService` & `FavoriteVenueService` về `Application` (dùng repository abstraction thay `MyDbContext`) | P2 (Cao) | 15p review / 1 phiên | T0, T1 | TB | Không còn service nghiệp vụ ở `Infrastructure` inject `MyDbContext`; `SportCategory` không còn phải lách `GetByIdAsync(Guid)`; test PASS | Chưa làm |
 | **T5** | Wave 2 (Nhịp 3) | `S1`, `O5`, `D3` (HttpClient) | S, O, D | Tách `AuthService` (551L) thành `IJwtTokenService`, `IPasswordResetService`, `IExternalAuthProvider` (`GoogleAuthProvider` ở `Infrastructure` dùng `IHttpClientFactory`), gom helper cấp user + role `Default` | P1 (Cao) | 20p review / 1 phiên | T0, T1, T3 | TB | `AuthService` < 200 dòng; không còn `new HttpClient()`; Google login/OTP/JWT/Refresh đều có unit test mock độc lập PASS | Chưa làm |
@@ -157,11 +157,11 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 **Kế hoạch rollback:** Revert PR #2.
 **Cách chia PR:** `PR #2 — refactor(payment): extract IPaymentService and multi-service IPaymentGateway strategy`.
 
-- [ ] **Step 1:** Tạo worktree/branch `refactor/t2-payment-strategy`.
-- [ ] **Step 2:** Viết unit tests cho `PaymentService`, `BookingPaymentOrderHandler`, `VnPayPaymentGateway` (TDD Red).
-- [ ] **Step 3:** Tạo interfaces `IPaymentService`, `IPaymentGateway`, `IPaymentGatewayFactory`, `IPaymentOrderHandler` và DTO tổng quát `PaymentRequest`.
-- [ ] **Step 4:** Implement `VnPayPaymentGateway`, `BookingPaymentOrderHandler`, `PaymentService`, cập nhật `PaymentController` & `Program.cs`.
-- [ ] **Step 5:** Chạy `dotnet build` & `dotnet test`, kiểm tra tất cả test PASS. Commit & báo cáo đợt T2.
+- [x] **Step 1:** Làm tiếp trên nhánh `review-SOLID` theo xác nhận (sau khi giữ T1 ở working tree).
+- [x] **Step 2:** Viết unit tests cho `PaymentService`, `BookingPaymentOrderHandler`, `VnPayPaymentGateway` (TDD Red).
+- [x] **Step 3:** Tạo interfaces `IPaymentService`, `IPaymentGateway`, `IPaymentGatewayFactory`, `IPaymentOrderHandler`, `IPaymentOrderHandlerFactory` và DTO tổng quát `PaymentRequest`.
+- [x] **Step 4:** Implement `VnPayPaymentGateway`, `PaymentGatewayFactory`, `BookingPaymentOrderHandler`, `PaymentOrderHandlerFactory`, `PaymentService`, làm mỏng `PaymentController`, cập nhật `Program.cs` & xóa `IVnPayService`/`VnPayService` cũ.
+- [ ] **Step 5:** Đã chạy `dotnet build` & `dotnet test` (103/103 PASS) sau fix review; chờ người dùng chọn phương án commit trước khi sang T3.
 
 ---
 

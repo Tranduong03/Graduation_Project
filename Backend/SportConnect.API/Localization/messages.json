@@ -259,6 +259,26 @@
     "vi": "Vui lòng cung cấp lý do từ chối.",
     "en": "Please provide a rejection reason."
   },
+  "PAYMENT_ORDER_NOT_FOUND": {
+    "vi": "Không tìm thấy đơn đặt sân.",
+    "en": "Booking order not found."
+  },
+  "PAYMENT_FORBIDDEN": {
+    "vi": "Bạn không có quyền thanh toán đơn này.",
+    "en": "You do not have permission to pay for this order."
+  },
+  "PAYMENT_INVALID_ORDER_STATUS": {
+    "vi": "Đơn đặt sân này không ở trạng thái chờ thanh toán.",
+    "en": "This booking is not in pending payment status."
+  },
+  "PAYMENT_UNSUPPORTED_PROVIDER": {
+    "vi": "Cổng thanh toán không được hỗ trợ: {0}.",
+    "en": "Unsupported payment provider: {0}."
+  },
+  "PAYMENT_UNSUPPORTED_SERVICE_TYPE": {
+    "vi": "Loại dịch vụ thanh toán không được hỗ trợ: {0}.",
+    "en": "Unsupported payment service type: {0}."
+  },
   "SYS_BOOKING_CREATED": {
     "vi": "Đặt lịch thành công!",
     "en": "Booking created successfully!"

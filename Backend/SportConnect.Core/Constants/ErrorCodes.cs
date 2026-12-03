@@ -82,4 +82,11 @@ public static class ErrorCodes
     public const string AdminRequestNotFound = "ADMIN_REQUEST_NOT_FOUND";
     public const string AdminOwnerProfileNotFound = "ADMIN_OWNER_PROFILE_NOT_FOUND";
     public const string AdminRejectReasonRequired = "ADMIN_REJECT_REASON_REQUIRED";
+
+    // Payment
+    public const string PaymentOrderNotFound = "PAYMENT_ORDER_NOT_FOUND";
+    public const string PaymentForbidden = "PAYMENT_FORBIDDEN";
+    public const string PaymentInvalidOrderStatus = "PAYMENT_INVALID_ORDER_STATUS";
+    public const string PaymentUnsupportedProvider = "PAYMENT_UNSUPPORTED_PROVIDER";
+    public const string PaymentUnsupportedServiceType = "PAYMENT_UNSUPPORTED_SERVICE_TYPE";
 }
