@@ -5,20 +5,15 @@ using SportConnect.Infrastructure.Persistence.Context;
 
 namespace SportConnect.Infrastructure.Persistence.Repositories;
 
-public class GenericRepository<T> : IGenericRepository<T> where T : class
+public class ReadWriteRepository<T> : IReadRepository<T>, IWriteRepository<T> where T : class
 {
     protected readonly MyDbContext _context;
     protected readonly DbSet<T> _dbSet;
 
-    public GenericRepository(MyDbContext context)
+    public ReadWriteRepository(MyDbContext context)
     {
         _context = context;
         _dbSet = context.Set<T>();
-    }
-
-    public async Task<T?> GetByIdAsync(Guid id)
-    {
-        return await _dbSet.FindAsync(id);
     }
 
     public async Task<IEnumerable<T>> GetAllAsync()
@@ -29,6 +24,11 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
     public async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate)
     {
         return await _dbSet.Where(predicate).ToListAsync();
+    }
+
+    public async Task<int> CountAsync(Expression<Func<T, bool>> predicate)
+    {
+        return await _dbSet.CountAsync(predicate);
     }
 
     public async Task AddAsync(T entity)
@@ -54,5 +54,26 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
     public void RemoveRange(IEnumerable<T> entities)
     {
         _dbSet.RemoveRange(entities);
+    }
+}
+
+public class GenericRepository<T, TKey> : ReadWriteRepository<T>, IKeyedRepository<T, TKey>
+    where T : class
+    where TKey : notnull
+{
+    public GenericRepository(MyDbContext context) : base(context)
+    {
+    }
+
+    public virtual async Task<T?> GetByIdAsync(TKey id)
+    {
+        return await _dbSet.FindAsync(id);
+    }
+}
+
+public class GenericRepository<T> : GenericRepository<T, Guid>, IGenericRepository<T> where T : class
+{
+    public GenericRepository(MyDbContext context) : base(context)
+    {
     }
 }

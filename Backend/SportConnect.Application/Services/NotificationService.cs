@@ -1,26 +1,26 @@
-using Microsoft.EntityFrameworkCore;
 using SportConnect.Application.DTOs;
 using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
-using SportConnect.Infrastructure.Persistence.Context;
 
-namespace SportConnect.Infrastructure.Services;
+namespace SportConnect.Application.Services;
 
 public class NotificationService : INotificationService
 {
-    private readonly MyDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly INotificationPublisher _publisher;
 
-    public NotificationService(MyDbContext context, INotificationPublisher publisher)
+    public NotificationService(IUnitOfWork unitOfWork, INotificationPublisher publisher)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
         _publisher = publisher;
     }
 
     public async Task<IEnumerable<NotificationDto>> GetUserNotificationsAsync(Guid userId)
     {
-        return await _context.Notifications
-            .Where(n => n.UserId == userId)
+        var notifications = await _unitOfWork.Repository<Notification>()
+            .FindAsync(n => n.UserId == userId);
+
+        return notifications
             .OrderByDescending(n => n.CreatedAt)
             .Select(n => new NotificationDto
             {
@@ -30,47 +30,51 @@ public class NotificationService : INotificationService
                 IsRead = n.IsRead,
                 CreatedAt = n.CreatedAt
             })
-            .ToListAsync();
+            .ToList();
     }
 
     public async Task<int> GetUnreadCountAsync(Guid userId)
     {
-        return await _context.Notifications
-            .Where(n => n.UserId == userId && !n.IsRead)
-            .CountAsync();
+        return await _unitOfWork.Repository<Notification>()
+            .CountAsync(n => n.UserId == userId && !n.IsRead);
     }
 
     public async Task MarkAsReadAsync(Guid notificationId, Guid userId)
     {
-        var notif = await _context.Notifications
-            .FirstOrDefaultAsync(n => n.Id == notificationId && n.UserId == userId);
-        
-        if (notif != null && !notif.IsRead)
+        var notif = await _unitOfWork.Repository<Notification>().GetByIdAsync(notificationId);
+        if (notif != null && notif.UserId == userId && !notif.IsRead)
         {
             notif.IsRead = true;
-            await _context.SaveChangesAsync();
+            _unitOfWork.Repository<Notification>().Update(notif);
+            await _unitOfWork.CompleteAsync();
         }
     }
 
     public async Task MarkAllAsReadAsync(Guid userId)
     {
-        var unread = await _context.Notifications
-            .Where(n => n.UserId == userId && !n.IsRead)
-            .ToListAsync();
+        var unread = (await _unitOfWork.Repository<Notification>()
+            .FindAsync(n => n.UserId == userId && !n.IsRead))
+            .ToList();
 
-        foreach (var n in unread)
+        if (unread.Count == 0)
         {
-            n.IsRead = true;
+            return;
         }
 
-        if (unread.Any())
+        foreach (var notif in unread)
         {
-            await _context.SaveChangesAsync();
+            notif.IsRead = true;
+            _unitOfWork.Repository<Notification>().Update(notif);
         }
+
+        await _unitOfWork.CompleteAsync();
     }
 
     public async Task CreateNotificationAsync(Guid userId, string title, string message)
     {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(message);
+
         var notif = new Notification
         {
             UserId = userId,
@@ -80,9 +84,9 @@ public class NotificationService : INotificationService
             CreatedAt = DateTime.UtcNow
         };
 
-        _context.Notifications.Add(notif);
-        await _context.SaveChangesAsync();
-        
+        await _unitOfWork.Repository<Notification>().AddAsync(notif);
+        await _unitOfWork.CompleteAsync();
+
         // Push notification in real-time
         await _publisher.SendNotificationToUserAsync(userId, title);
     }

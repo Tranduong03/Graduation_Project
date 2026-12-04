@@ -4,13 +4,13 @@ using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Context;
 
-namespace SportConnect.Infrastructure.Services;
+namespace SportConnect.Infrastructure.Persistence.Repositories;
 
-public class FavoriteVenueService : IFavoriteVenueService
+public class FavoriteVenueRepository : IFavoriteVenueRepository
 {
     private readonly MyDbContext _context;
 
-    public FavoriteVenueService(MyDbContext context)
+    public FavoriteVenueRepository(MyDbContext context)
     {
         _context = context;
     }
@@ -18,7 +18,7 @@ public class FavoriteVenueService : IFavoriteVenueService
     public async Task<IEnumerable<FavoriteVenueDto>> GetFavoriteVenuesAsync(Guid userId)
     {
         return await _context.FavoriteVenues
-            .Include(f => f.Venue)
+            .AsNoTracking()
             .Where(f => f.UserId == userId)
             .OrderByDescending(f => f.CreatedAt)
             .Select(f => new FavoriteVenueDto
@@ -34,33 +34,16 @@ public class FavoriteVenueService : IFavoriteVenueService
             .ToListAsync();
     }
 
-    public async Task<bool> ToggleFavoriteAsync(Guid userId, Guid venueId)
+    public async Task<FavoriteVenue?> GetByUserAndVenueAsync(Guid userId, Guid venueId)
     {
-        var existing = await _context.FavoriteVenues
+        return await _context.FavoriteVenues
             .FirstOrDefaultAsync(f => f.UserId == userId && f.VenueId == venueId);
-
-        if (existing != null)
-        {
-            _context.FavoriteVenues.Remove(existing);
-            await _context.SaveChangesAsync();
-            return false; // Trạng thái mới: Không còn yêu thích
-        }
-        else
-        {
-            _context.FavoriteVenues.Add(new FavoriteVenue
-            {
-                UserId = userId,
-                VenueId = venueId,
-                CreatedAt = DateTime.UtcNow
-            });
-            await _context.SaveChangesAsync();
-            return true; // Trạng thái mới: Đã yêu thích
-        }
     }
 
     public async Task<bool> IsFavoriteAsync(Guid userId, Guid venueId)
     {
         return await _context.FavoriteVenues
+            .AsNoTracking()
             .AnyAsync(f => f.UserId == userId && f.VenueId == venueId);
     }
 }

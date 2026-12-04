@@ -1,4 +1,3 @@
-using System.Collections;
 using SportConnect.Application.Interfaces;
 using SportConnect.Infrastructure.Persistence.Context;
 
@@ -7,31 +6,61 @@ namespace SportConnect.Infrastructure.Persistence.Repositories;
 public class UnitOfWork : IUnitOfWork
 {
     private readonly MyDbContext _context;
-    private Hashtable _repositories;
-
+    private readonly Dictionary<(Type EntityType, Type? KeyType), object> _repositories = new();
     private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _transaction;
 
     public UnitOfWork(MyDbContext context)
     {
         _context = context;
-        _repositories = new Hashtable();
     }
 
     public IGenericRepository<TEntity> Repository<TEntity>() where TEntity : class
     {
-        if (_repositories == null)
-            _repositories = new Hashtable();
-
-        var type = typeof(TEntity).Name;
-
-        if (!_repositories.ContainsKey(type))
+        var key = (typeof(TEntity), typeof(Guid));
+        if (!_repositories.TryGetValue(key, out var instance))
         {
-            var repositoryType = typeof(GenericRepository<>);
-            var repositoryInstance = Activator.CreateInstance(repositoryType.MakeGenericType(typeof(TEntity)), _context);
-            _repositories.Add(type, repositoryInstance);
+            instance = new GenericRepository<TEntity>(_context);
+            _repositories[key] = instance;
         }
 
-        return (IGenericRepository<TEntity>)_repositories[type]!;
+        return (IGenericRepository<TEntity>)instance;
+    }
+
+    public IKeyedRepository<TEntity, TKey> KeyedRepository<TEntity, TKey>()
+        where TEntity : class
+        where TKey : notnull
+    {
+        if (typeof(TKey) == typeof(Guid))
+        {
+            return (IKeyedRepository<TEntity, TKey>)Repository<TEntity>();
+        }
+
+        var key = (typeof(TEntity), typeof(TKey));
+        if (!_repositories.TryGetValue(key, out var instance))
+        {
+            instance = new GenericRepository<TEntity, TKey>(_context);
+            _repositories[key] = instance;
+        }
+
+        return (IKeyedRepository<TEntity, TKey>)instance;
+    }
+
+    public IReadRepository<TEntity> ReadRepository<TEntity>() where TEntity : class =>
+        GetOrCreateReadWriteRepository<TEntity>();
+
+    public IWriteRepository<TEntity> WriteRepository<TEntity>() where TEntity : class =>
+        GetOrCreateReadWriteRepository<TEntity>();
+
+    private ReadWriteRepository<TEntity> GetOrCreateReadWriteRepository<TEntity>() where TEntity : class
+    {
+        var key = (typeof(TEntity), (Type?)null);
+        if (!_repositories.TryGetValue(key, out var instance))
+        {
+            instance = new ReadWriteRepository<TEntity>(_context);
+            _repositories[key] = instance;
+        }
+
+        return (ReadWriteRepository<TEntity>)instance;
     }
 
     public async Task<int> CompleteAsync()

@@ -64,9 +64,13 @@ builder.Services.AddDbContext<MyDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Repositories & UnitOfWork
+builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadWriteRepository<>));
+builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(ReadWriteRepository<>));
+builder.Services.AddScoped(typeof(IKeyedRepository<,>), typeof(GenericRepository<,>));
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+builder.Services.AddScoped<IFavoriteVenueRepository, FavoriteVenueRepository>();
 
 // Application Services
 builder.Services.AddScoped<IAuthService, AuthService>();
