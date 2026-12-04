@@ -13,11 +13,15 @@ namespace SportConnect.API.Controllers;
 [ApiController]
 public class UserController : ControllerBase
 {
-    private readonly IUserService _userService;
+    private readonly IUserProfileService _userProfileService;
+    private readonly IRecommendationService _recommendationService;
 
-    public UserController(IUserService userService)
+    public UserController(
+        IUserProfileService userProfileService,
+        IRecommendationService recommendationService)
     {
-        _userService = userService;
+        _userProfileService = userProfileService;
+        _recommendationService = recommendationService;
     }
 
     private Guid GetUserId()
@@ -29,7 +33,7 @@ public class UserController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetProfile()
     {
-        var profile = await _userService.GetUserProfileAsync(GetUserId());
+        var profile = await _userProfileService.GetUserProfileAsync(GetUserId());
         if (profile == null) return NotFound(new { isSuccess = false, message = "Profile not found" });
         return Ok(new { isSuccess = true, data = profile });
     }
@@ -38,7 +42,7 @@ public class UserController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
     {
-        var profile = await _userService.UpdateUserProfileAsync(GetUserId(), dto);
+        var profile = await _userProfileService.UpdateUserProfileAsync(GetUserId(), dto);
         return Ok(new { isSuccess = true, message = "Cập nhật hồ sơ thành công!", data = profile });
     }
 
@@ -46,7 +50,7 @@ public class UserController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetMatchRecommendations()
     {
-        var matches = await _userService.GetMatchRecommendationsAsync(GetUserId());
+        var matches = await _recommendationService.GetMatchRecommendationsAsync(GetUserId());
         return Ok(new { isSuccess = true, data = matches });
     }
 
@@ -54,7 +58,7 @@ public class UserController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetTeamRecommendations()
     {
-        var teams = await _userService.GetTeamRecommendationsAsync(GetUserId());
+        var teams = await _recommendationService.GetTeamRecommendationsAsync(GetUserId());
         return Ok(new { isSuccess = true, data = teams });
     }
 
@@ -62,7 +66,7 @@ public class UserController : ControllerBase
     [Authorize]
     public async Task<IActionResult> QuickMatch([FromBody] QuickMatchRequestDto dto)
     {
-        var match = await _userService.QuickMatchAsync(GetUserId(), dto);
+        var match = await _recommendationService.QuickMatchAsync(GetUserId(), dto);
         if (match == null) return Ok(new { isSuccess = true, message = "Không tìm thấy kèo đấu phù hợp theo yêu cầu.", data = (object?)null });
         return Ok(new { isSuccess = true, message = "Đã tìm thấy kèo đấu phù hợp!", data = match });
     }

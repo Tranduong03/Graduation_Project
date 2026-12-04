@@ -1,0 +1,71 @@
+using SportConnect.Application.DTOs.User;
+using SportConnect.Application.Interfaces;
+using SportConnect.Core.Constants;
+using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
+
+namespace SportConnect.Application.Services;
+
+public class UserProfileService : IUserProfileService
+{
+    private readonly IUnitOfWork _unitOfWork;
+
+    public UserProfileService(IUnitOfWork unitOfWork)
+    {
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<UserProfileDto?> GetUserProfileAsync(Guid userId)
+    {
+        var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
+        return user == null ? null : MapToProfileDto(user);
+    }
+
+    public async Task<UserProfileDto> UpdateUserProfileAsync(Guid userId, UpdateProfileDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId)
+            ?? throw new NotFoundException("User not found.", ErrorCodes.AuthUserNotFound);
+
+        if (dto.FullName != null) user.FullName = dto.FullName;
+        if (dto.Phone != null) user.Phone = dto.Phone;
+        if (dto.Height != null) user.Height = dto.Height;
+        if (dto.Weight != null) user.Weight = dto.Weight;
+        if (dto.SpecialNotes != null) user.SpecialNotes = dto.SpecialNotes;
+        if (dto.FavPosition != null) user.FavPosition = dto.FavPosition;
+        if (dto.SportsLevel != null) user.SportsLevel = dto.SportsLevel;
+        if (dto.Goals != null) user.Goals = dto.Goals;
+        if (dto.Frequency != null) user.Frequency = dto.Frequency;
+        if (dto.PreferredSports != null) user.PreferredSports = dto.PreferredSports;
+        if (dto.PreferredLocations != null) user.PreferredLocations = dto.PreferredLocations;
+
+        _unitOfWork.Repository<User>().Update(user);
+        await _unitOfWork.CompleteAsync();
+
+        return MapToProfileDto(user);
+    }
+
+    private static UserProfileDto MapToProfileDto(User user)
+    {
+        return new UserProfileDto
+        {
+            Id = user.Id,
+            Username = user.Username,
+            Email = user.Email,
+            FullName = user.FullName,
+            Phone = user.Phone,
+            AvatarUrl = user.AvatarUrl,
+            Height = user.Height,
+            Weight = user.Weight,
+            SpecialNotes = user.SpecialNotes,
+            FavPosition = user.FavPosition,
+            SportsLevel = user.SportsLevel,
+            Goals = user.Goals,
+            Frequency = user.Frequency,
+            PreferredSports = user.PreferredSports,
+            PreferredLocations = user.PreferredLocations
+        };
+    }
+}

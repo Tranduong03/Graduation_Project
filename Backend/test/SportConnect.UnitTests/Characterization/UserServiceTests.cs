@@ -5,6 +5,7 @@ using SportConnect.Application.DTOs.Recommendation;
 using SportConnect.Application.DTOs.User;
 using SportConnect.Application.Interfaces;
 using SportConnect.Application.Services;
+using SportConnect.Application.Services.Scoring;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
@@ -13,6 +14,23 @@ namespace SportConnect.UnitTests.Characterization;
 
 public class UserServiceTests
 {
+    private static RecommendationService CreateRecommendationService(UnitOfWork uow, IMatchService matchService) =>
+        new(
+            uow,
+            matchService,
+            new IMatchScoringRule[]
+            {
+                new MatchSportScoringRule(),
+                new MatchSkillScoringRule(),
+                new MatchLocationScoringRule(),
+                new MatchHostTrustScoringRule()
+            },
+            new ITeamScoringRule[]
+            {
+                new TeamSportScoringRule(),
+                new TeamSkillScoringRule(),
+                new TeamLocationScoringRule()
+            });
     [Fact]
     public async Task GetAndUpdateUserProfile_PersistsAndMapsFieldsCorrectly()
     {
@@ -22,7 +40,7 @@ public class UserServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new UserService(uow, Mock.Of<IMatchService>());
+        var service = new UserProfileService(uow);
 
         var updated = await service.UpdateUserProfileAsync(user.Id, new UpdateProfileDto
         {
@@ -89,7 +107,7 @@ public class UserServiceTests
         matchServiceMock.Setup(m => m.GetAllMatchesAsync("OPEN")).ReturnsAsync(new[] { matchTitleFallback, joinedMatch, ownMatch, match1 });
 
         using var uow = new UnitOfWork(db);
-        var service = new UserService(uow, matchServiceMock.Object);
+        var service = CreateRecommendationService(uow, matchServiceMock.Object);
 
         var recs = (await service.GetMatchRecommendationsAsync(currentUserId)).ToList();
 
@@ -150,7 +168,7 @@ public class UserServiceTests
         });
 
         using var uow = new UnitOfWork(db);
-        var service = new UserService(uow, matchServiceMock.Object);
+        var service = CreateRecommendationService(uow, matchServiceMock.Object);
 
         var teamRecs = (await service.GetTeamRecommendationsAsync(userId)).ToList();
         teamRecs.Should().HaveCount(1);

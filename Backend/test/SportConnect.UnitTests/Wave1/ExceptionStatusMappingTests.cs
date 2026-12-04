@@ -105,7 +105,7 @@ public class ExceptionStatusMappingTests
         using var uow = new UnitOfWork(db);
         var reviewService = new ReviewService(uow);
         var teamService = new TeamService(uow);
-        var userService = new UserService(uow, Mock.Of<IMatchService>());
+        var userProfileService = new UserProfileService(uow);
 
         await Assert.ThrowsAsync<BadRequestException>(() => reviewService.CreateReviewAsync(userId, new CreateReviewDto { BookingId = bookingId, Rating = 0 }));
         await Assert.ThrowsAsync<ForbiddenException>(() => reviewService.CreateReviewAsync(otherId, new CreateReviewDto { BookingId = bookingId, Rating = 5 }));
@@ -113,7 +113,7 @@ public class ExceptionStatusMappingTests
         var team = await teamService.CreateTeamAsync(userId, new CreateTeamDto { Name = "T" });
         await Assert.ThrowsAsync<ForbiddenException>(() => teamService.DeleteTeamAsync(team.Id, otherId));
 
-        await Assert.ThrowsAsync<NotFoundException>(() => userService.UpdateUserProfileAsync(Guid.NewGuid(), new UpdateProfileDto { FullName = "X" }));
+        await Assert.ThrowsAsync<NotFoundException>(() => userProfileService.UpdateUserProfileAsync(Guid.NewGuid(), new UpdateProfileDto { FullName = "X" }));
     }
 
     [Fact]

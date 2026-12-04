@@ -33,26 +33,13 @@ public class TeamService : ITeamService
             teams = teams.Where(t => t.SkillLevel != null && t.SkillLevel.Equals(skillLevel, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
-        var teamDtos = new List<TeamDto>();
-
-        foreach (var team in teams)
-        {
-            var dto = await MapToTeamDtoAsync(team);
-            if (dto != null)
-            {
-                teamDtos.Add(dto);
-            }
-        }
-
-        return teamDtos;
+        return await TeamMapper.MapToDtosAsync(_unitOfWork, teams);
     }
 
     public async Task<TeamDto?> GetTeamByIdAsync(Guid teamId)
     {
         var team = await _unitOfWork.Repository<Team>().GetByIdAsync(teamId);
-        if (team == null) return null;
-
-        return await MapToTeamDtoAsync(team);
+        return await TeamMapper.MapToDtoAsync(_unitOfWork, team);
     }
 
     public async Task<TeamDto> CreateTeamAsync(Guid userId, CreateTeamDto dto)
@@ -210,55 +197,6 @@ public class TeamService : ITeamService
 
         var teams = (await _unitOfWork.Repository<Team>().FindAsync(t => teamIds.Contains(t.Id) || t.CreatorId == userId)).ToList();
 
-        var teamDtos = new List<TeamDto>();
-        foreach (var team in teams)
-        {
-            var dto = await MapToTeamDtoAsync(team);
-            if (dto != null)
-            {
-                teamDtos.Add(dto);
-            }
-        }
-
-        return teamDtos;
-    }
-
-    private async Task<TeamDto?> MapToTeamDtoAsync(Team team)
-    {
-        var creator = await _unitOfWork.Repository<User>().GetByIdAsync(team.CreatorId);
-        var members = (await _unitOfWork.Repository<TeamMember>().FindAsync(tm => tm.TeamId == team.Id)).ToList();
-        var memberUserIds = members.Select(m => m.UserId).ToHashSet();
-        var users = (await _unitOfWork.Repository<User>().FindAsync(u => memberUserIds.Contains(u.Id))).ToDictionary(u => u.Id);
-
-        var memberDtos = members.Select(m =>
-        {
-            users.TryGetValue(m.UserId, out var user);
-            return new TeamMemberDto
-            {
-                UserId = m.UserId,
-                UserName = user?.FullName ?? user?.Username ?? "Unknown Member",
-                UserAvatarUrl = user?.AvatarUrl,
-                Role = m.Role,
-                Status = m.Status,
-                JoinedAt = m.JoinedAt
-            };
-        }).ToList();
-
-        return new TeamDto
-        {
-            Id = team.Id,
-            Name = team.Name,
-            Description = team.Description,
-            SportType = team.SportType,
-            AvatarUrl = team.AvatarUrl,
-            CreatorId = team.CreatorId,
-            CreatorName = creator?.FullName ?? creator?.Username ?? "Unknown Creator",
-            CreatedAt = team.CreatedAt,
-            SkillLevel = team.SkillLevel,
-            Location = team.Location,
-            Status = team.Status,
-            MemberCount = memberDtos.Count(m => m.Status == "APPROVED"),
-            Members = memberDtos
-        };
+        return await TeamMapper.MapToDtosAsync(_unitOfWork, teams);
     }
 }
