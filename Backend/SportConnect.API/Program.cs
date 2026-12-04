@@ -1,22 +1,15 @@
+using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using SportConnect.Infrastructure.Persistence.Context;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Options;
-using SportConnect.Application.Services;
-using SportConnect.Application.Services.Owner;
-using SportConnect.Application.Services.Scoring;
-using SportConnect.Infrastructure.Services;
-using SportConnect.Infrastructure.Persistence.Repositories;
-using System.Text;
 using Microsoft.OpenApi.Models;
-using SportConnect.API.Middleware;
-using SportConnect.API.Services;
+using SportConnect.API.Extensions;
 using SportConnect.API.Hubs;
+using SportConnect.API.Middleware;
 using SportConnect.API.Seeders;
-using System.IO;
+using SportConnect.Application.Options;
+using SportConnect.Infrastructure.Persistence.Context;
 
 // Load env configuration from .env file
 var currentDirectory = Directory.GetCurrentDirectory();
@@ -51,77 +44,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ==================== SERVICES ====================
 
-// Options
-builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
-builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
-builder.Services.Configure<VnPaySettings>(builder.Configuration.GetSection(VnPaySettings.SectionName));
-builder.Services.Configure<AdminSettings>(builder.Configuration.GetSection(AdminSettings.SectionName));
-
-// Localization
-builder.Services.AddSingleton<ILocalizationService>(_ =>
-    new JsonLocalizationService(Path.Combine(builder.Environment.ContentRootPath, "Localization", "messages.json")));
-
 // Database
 builder.Services.AddDbContext<MyDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Repositories & UnitOfWork
-builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadWriteRepository<>));
-builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(ReadWriteRepository<>));
-builder.Services.AddScoped(typeof(IKeyedRepository<,>), typeof(GenericRepository<,>));
-builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-builder.Services.AddScoped<IAdminRepository, AdminRepository>();
-builder.Services.AddScoped<IFavoriteVenueRepository, FavoriteVenueRepository>();
-
-// Application Services
-builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
-builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
-builder.Services.AddHttpClient<IExternalAuthProvider, GoogleAuthProvider>(client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(10);
-});
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddScoped<IOwnerOnboardingService, OwnerOnboardingService>();
-builder.Services.AddScoped<IAdminService, AdminService>();
-builder.Services.AddScoped<IVenueManagementService, VenueManagementService>();
-builder.Services.AddScoped<IVenueImageService, VenueImageService>();
-builder.Services.AddScoped<ICourtManagementService, CourtManagementService>();
-builder.Services.AddScoped<IVenuePricingService, VenuePricingService>();
-builder.Services.AddScoped<IPublicVenueService, PublicVenueService>();
-builder.Services.AddScoped<IPricingRuleSelector, PricingRuleSelector>();
-builder.Services.AddScoped<IBookingService, BookingService>();
-builder.Services.AddScoped<IOwnerBookingService, OwnerBookingService>();
-builder.Services.AddScoped<ISportCategoryService, SportCategoryService>();
-builder.Services.AddScoped<IMatchGuestService, MatchGuestService>();
-builder.Services.AddScoped<IMatchService, MatchService>();
-builder.Services.AddScoped<ITeamService, TeamService>();
-builder.Services.AddScoped<IUserProfileService, UserProfileService>();
-builder.Services.AddScoped<IMatchScoringRule, MatchSportScoringRule>();
-builder.Services.AddScoped<IMatchScoringRule, MatchSkillScoringRule>();
-builder.Services.AddScoped<IMatchScoringRule, MatchLocationScoringRule>();
-builder.Services.AddScoped<IMatchScoringRule, MatchHostTrustScoringRule>();
-builder.Services.AddScoped<ITeamScoringRule, TeamSportScoringRule>();
-builder.Services.AddScoped<ITeamScoringRule, TeamSkillScoringRule>();
-builder.Services.AddScoped<ITeamScoringRule, TeamLocationScoringRule>();
-builder.Services.AddScoped<IRecommendationService, RecommendationService>();
-builder.Services.AddScoped<IClientInfoProvider, HttpClientInfoProvider>();
-builder.Services.AddScoped<IStaffPermissionService, StaffPermissionService>();
-builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
-builder.Services.AddScoped<IPaymentGateway, VnPayPaymentGateway>();
-builder.Services.AddScoped<IPaymentGatewayFactory, PaymentGatewayFactory>();
-builder.Services.AddScoped<IPaymentOrderHandler, BookingPaymentOrderHandler>();
-builder.Services.AddScoped<IPaymentOrderHandlerFactory, PaymentOrderHandlerFactory>();
-builder.Services.AddScoped<IPaymentService, PaymentService>();
-builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddScoped<IFavoriteVenueService, FavoriteVenueService>();
-builder.Services.AddScoped<IReviewService, ReviewService>();
-builder.Services.AddSingleton<INotificationPublisher, SignalRNotificationPublisher>();
-builder.Services.AddHttpContextAccessor();
-
-// SignalR
-builder.Services.AddSignalR();
+// Options, Localization, Repositories, Services & SignalR
+builder.Services.AddSportConnectServices(
+    builder.Configuration,
+    Path.Combine(builder.Environment.ContentRootPath, "Localization", "messages.json"));
 
 // Controllers & Swagger
 builder.Services.AddControllers();
