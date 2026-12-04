@@ -33,6 +33,18 @@ public class AuthControllerAndAdminLoginTests
             RefreshTokenExpiryDays = 7
         });
 
+    private static AuthService CreateAuthService(IUnitOfWork uow, IOptions<AdminSettings> adminOptions)
+    {
+        var jwtOptions = BuildJwtOptions();
+        return new AuthService(
+            uow,
+            jwtOptions,
+            adminOptions,
+            new JwtTokenService(uow, jwtOptions),
+            new PasswordResetService(uow, Mock.Of<IEmailService>(), jwtOptions),
+            Array.Empty<IExternalAuthProvider>());
+    }
+
     [Fact]
     public void AuthController_DoesNotDependOnIConfiguration()
     {
@@ -58,7 +70,7 @@ public class AuthControllerAndAdminLoginTests
         using var db = TestDbContextFactory.CreateInMemoryContext();
         using var uow = new UnitOfWork(db);
         var adminOptions = Options.Create(new AdminSettings { SecretKey = configuredKey });
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), adminOptions);
+        var authService = CreateAuthService(uow, adminOptions);
 
         var ex = await Assert.ThrowsAsync<UnauthorizedException>(() =>
             authService.AdminLoginAsync(new AdminLoginDto
@@ -122,7 +134,7 @@ public class AuthControllerAndAdminLoginTests
 
         using var uow = new UnitOfWork(db);
         var adminOptions = Options.Create(new AdminSettings { SecretKey = "REAL_ADMIN_SECRET" });
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), adminOptions);
+        var authService = CreateAuthService(uow, adminOptions);
 
         // Null DTO throws UnauthorizedException (not NullReferenceException)
         var nullEx = await Assert.ThrowsAsync<UnauthorizedException>(() => authService.AdminLoginAsync(null!));
@@ -157,5 +169,40 @@ public class AuthControllerAndAdminLoginTests
             AdminKey = "REAL_ADMIN_SECRET"
         });
         loginResult.Token.Should().NotBeNullOrWhiteSpace();
+
+        // Locked admin & no-password admin rejected cleanly
+        var lockedAdmin = new User
+        {
+            Username = "lockedadmin",
+            Email = "lockedadmin@test.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Pass123!"),
+            Status = false
+        };
+        var googleOnlyAdmin = new User
+        {
+            Username = "googleadmin",
+            Email = "googleadmin@test.com",
+            PasswordHash = null,
+            Status = true
+        };
+        db.Users.AddRange(lockedAdmin, googleOnlyAdmin);
+        db.UserRoles.AddRange(
+            new UserRole { UserId = lockedAdmin.Id, RoleId = adminRole.Id },
+            new UserRole { UserId = googleOnlyAdmin.Id, RoleId = adminRole.Id });
+        await db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => authService.AdminLoginAsync(new AdminLoginDto
+        {
+            Username = "lockedadmin",
+            Password = "Pass123!",
+            AdminKey = "REAL_ADMIN_SECRET"
+        }));
+
+        (await Assert.ThrowsAsync<BadRequestException>(() => authService.AdminLoginAsync(new AdminLoginDto
+        {
+            Username = "googleadmin",
+            Password = "Pass123!",
+            AdminKey = "REAL_ADMIN_SECRET"
+        }))).ErrorCode.Should().Be(ErrorCodes.AuthNoValidPassword);
     }
 }

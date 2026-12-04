@@ -41,6 +41,18 @@ public class AuthServiceTests
             SecretKey = "SUPER_SECRET_ADMIN_KEY"
         });
 
+    private static AuthService CreateAuthService(IUnitOfWork uow, IEmailService? emailService = null)
+    {
+        var jwtOptions = BuildJwtOptions();
+        return new AuthService(
+            uow,
+            jwtOptions,
+            BuildAdminOptions(),
+            new JwtTokenService(uow, jwtOptions),
+            new PasswordResetService(uow, emailService ?? Mock.Of<IEmailService>(), jwtOptions),
+            Array.Empty<IExternalAuthProvider>());
+    }
+
     private static string BuildExpiredJwt(Guid userId)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestSecret));
@@ -61,7 +73,7 @@ public class AuthServiceTests
         using var db = TestDbContextFactory.CreateInMemoryContext();
         using var uow = new UnitOfWork(db);
         var emailMock = new Mock<IEmailService>();
-        var authService = new AuthService(uow, BuildJwtOptions(), emailMock.Object, BuildAdminOptions());
+        var authService = CreateAuthService(uow, emailMock.Object);
 
         var regResult = await authService.RegisterAsync(new RegisterDto
         {
@@ -114,7 +126,7 @@ public class AuthServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), BuildAdminOptions());
+        var authService = CreateAuthService(uow);
 
         await Assert.ThrowsAsync<BadRequestException>(() =>
             authService.LoginAsync(new LoginDto { UsernameOrEmail = "active", Password = "Wrong" }));
@@ -140,7 +152,7 @@ public class AuthServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), BuildAdminOptions());
+        var authService = CreateAuthService(uow);
 
         Func<Task> nonAdminCall = () => authService.AdminLoginAsync(new AdminLoginDto
         {
@@ -165,7 +177,7 @@ public class AuthServiceTests
     {
         using var db = TestDbContextFactory.CreateInMemoryContext();
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), BuildAdminOptions());
+        var authService = CreateAuthService(uow);
 
         var ex = await Assert.ThrowsAsync<UnauthorizedException>(() => authService.AdminLoginAsync(new AdminLoginDto
         {
@@ -206,7 +218,7 @@ public class AuthServiceTests
             .Returns(Task.CompletedTask);
 
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), emailMock.Object, BuildAdminOptions());
+        var authService = CreateAuthService(uow, emailMock.Object);
 
         // 1. SMTP throws -> must roll back PasswordResetTokenHash
         Func<Task> failSend = () => authService.ForgotPasswordAsync(new ForgotPasswordDto { Email = "bob@test.com" });
@@ -249,7 +261,7 @@ public class AuthServiceTests
     {
         using var db = TestDbContextFactory.CreateInMemoryContext();
         using var uow = new UnitOfWork(db);
-        var authService = new AuthService(uow, BuildJwtOptions(), Mock.Of<IEmailService>(), BuildAdminOptions());
+        var authService = CreateAuthService(uow);
 
         var initial = await authService.RegisterAsync(new RegisterDto
         {
