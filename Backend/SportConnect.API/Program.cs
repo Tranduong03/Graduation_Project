@@ -88,6 +88,7 @@ builder.Services.AddScoped<IOwnerVenueService, OwnerVenueService>();
 builder.Services.AddScoped<IPublicVenueService, PublicVenueService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<ISportCategoryService, SportCategoryService>();
+builder.Services.AddScoped<IMatchGuestService, MatchGuestService>();
 builder.Services.AddScoped<IMatchService, MatchService>();
 builder.Services.AddScoped<ITeamService, TeamService>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();

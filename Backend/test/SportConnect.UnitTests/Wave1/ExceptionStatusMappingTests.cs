@@ -54,7 +54,7 @@ public class ExceptionStatusMappingTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new MatchService(uow, Mock.Of<INotificationService>(), NullLogger<MatchService>.Instance);
+        var service = new MatchService(uow, Mock.Of<INotificationService>(), new MatchGuestService(uow), NullLogger<MatchService>.Instance);
 
         await Assert.ThrowsAsync<NotFoundException>(() => service.JoinMatchAsync(Guid.NewGuid(), otherId));
 
@@ -132,7 +132,7 @@ public class ExceptionStatusMappingTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new MatchService(uow, Mock.Of<INotificationService>(), NullLogger<MatchService>.Instance);
+        var service = new MatchService(uow, Mock.Of<INotificationService>(), new MatchGuestService(uow), NullLogger<MatchService>.Instance);
 
         var notFound = await Assert.ThrowsAsync<NotFoundException>(() => service.CreateMatchAsync(bookerId, new CreateMatchDto { BookingId = Guid.NewGuid(), Title = "M", MaxPlayers = 4 }));
         notFound.ErrorCode.Should().Be(SportConnect.Core.Constants.ErrorCodes.MatchBookingNotFound);

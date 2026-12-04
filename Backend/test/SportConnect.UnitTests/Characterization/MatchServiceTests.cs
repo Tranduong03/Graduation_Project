@@ -14,6 +14,13 @@ namespace SportConnect.UnitTests.Characterization;
 
 public class MatchServiceTests
 {
+    private static MatchService CreateMatchService(UnitOfWork uow, INotificationService? notificationService = null) =>
+        new(
+            uow,
+            notificationService ?? Mock.Of<INotificationService>(),
+            new MatchGuestService(uow),
+            NullLogger<MatchService>.Instance);
+
     [Fact]
     public async Task CreateMatchAsync_And_GetAllMatchesAsync_FilterAndMapCorrectly()
     {
@@ -31,7 +38,7 @@ public class MatchServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new MatchService(uow, Mock.Of<INotificationService>(), NullLogger<MatchService>.Instance);
+        var service = CreateMatchService(uow);
 
         Func<Task> forbiddenCall = () => service.CreateMatchAsync(otherId, new CreateMatchDto { BookingId = bookingId, Title = "T", MaxPlayers = 4 });
         (await forbiddenCall.Should().ThrowAsync<AppException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -64,7 +71,7 @@ public class MatchServiceTests
 
         var notifMock = new Mock<INotificationService>();
         using var uow = new UnitOfWork(db);
-        var service = new MatchService(uow, notifMock.Object, NullLogger<MatchService>.Instance);
+        var service = CreateMatchService(uow, notifMock.Object);
 
         var match = await service.CreateMatchAsync(hostId, new CreateMatchDto
         {
@@ -108,7 +115,7 @@ public class MatchServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new MatchService(uow, Mock.Of<INotificationService>(), NullLogger<MatchService>.Instance);
+        var service = CreateMatchService(uow);
         var match = await service.CreateMatchAsync(hostId, new CreateMatchDto { Title = "Cancel Test", MaxPlayers = 4 });
         await service.JoinMatchAsync(match.Id, playerId);
         await service.ApproveJoinRequestAsync(match.Id, hostId, playerId);
