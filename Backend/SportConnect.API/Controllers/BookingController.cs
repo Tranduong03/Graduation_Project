@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.Interfaces;
+using SportConnect.Core.Constants;
 
 namespace SportConnect.API.Controllers;
 
@@ -11,10 +12,12 @@ namespace SportConnect.API.Controllers;
 public class BookingController : ControllerBase
 {
     private readonly IBookingService _bookingService;
+    private readonly IOwnerBookingService _ownerBookingService;
 
-    public BookingController(IBookingService bookingService)
+    public BookingController(IBookingService bookingService, IOwnerBookingService ownerBookingService)
     {
         _bookingService = bookingService;
+        _ownerBookingService = ownerBookingService;
     }
 
     private Guid GetUserId()
@@ -48,27 +51,27 @@ public class BookingController : ControllerBase
 
     // Owner endpoints
     [HttpGet("owner")]
-    [Authorize(Roles = "Owner")]
+    [Authorize(Roles = AppRoles.Owner)]
     public async Task<IActionResult> GetOwnerBookings()
     {
-        var bookings = await _bookingService.GetOwnerBookingsAsync(GetUserId());
+        var bookings = await _ownerBookingService.GetOwnerBookingsAsync(GetUserId());
         return Ok(new { isSuccess = true, data = bookings });
     }
 
     [HttpPut("owner/{id}/status")]
-    [Authorize(Roles = "Owner")]
+    [Authorize(Roles = AppRoles.Owner)]
     public async Task<IActionResult> UpdateBookingStatus(Guid id, [FromBody] UpdateBookingStatusRequest req)
     {
-        var success = await _bookingService.UpdateBookingStatusAsync(id, GetUserId(), req.Status);
+        var success = await _ownerBookingService.UpdateBookingStatusAsync(id, GetUserId(), req.Status);
         if (!success) return BadRequest(new { isSuccess = false, message = "Không thể cập nhật trạng thái đơn đặt sân" });
         return Ok(new { isSuccess = true, message = "Cập nhật thành công" });
     }
 
     [HttpGet("owner/stats")]
-    [Authorize(Roles = "Owner")]
+    [Authorize(Roles = AppRoles.Owner)]
     public async Task<IActionResult> GetOwnerStats()
     {
-        var stats = await _bookingService.GetOwnerDashboardStatsAsync(GetUserId());
+        var stats = await _ownerBookingService.GetOwnerDashboardStatsAsync(GetUserId());
         return Ok(new { isSuccess = true, data = stats });
     }
 }

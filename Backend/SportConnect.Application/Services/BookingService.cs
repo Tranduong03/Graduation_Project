@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using SportConnect.Application.DTOs.Public;
-using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.Interfaces;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
@@ -13,65 +8,62 @@ namespace SportConnect.Application.Services;
 
 public class BookingService : IBookingService
 {
+    private static readonly TimeSpan AvailabilitySlotDuration = TimeSpan.FromMinutes(30);
+
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IPricingRuleSelector _pricingRuleSelector;
 
-    public BookingService(IUnitOfWork unitOfWork)
+    public BookingService(IUnitOfWork unitOfWork, IPricingRuleSelector pricingRuleSelector)
     {
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(pricingRuleSelector);
+
         _unitOfWork = unitOfWork;
-    }
-
-    private decimal CalculatePriceForBlock(TimeSpan blockStart, TimeSpan blockEnd, List<PriceRule> rules, int dayOfWeek)
-    {
-        // Sort rules by duration so smaller ranges (specific hours) override larger ranges (all day)
-        var sortedRules = rules.OrderBy(r => r.EndHour - r.StartHour).ToList();
-
-        // 1. Find exact match for the day
-        var applicableRule = sortedRules.FirstOrDefault(r => 
-            r.DayOfWeek == dayOfWeek && 
-            r.StartHour <= blockStart && 
-            r.EndHour >= blockEnd);
-
-        // 2. If no exact day, find "all days" rule (DayOfWeek == null)
-        if (applicableRule == null)
-        {
-            applicableRule = sortedRules.FirstOrDefault(r => 
-                r.DayOfWeek == null && 
-                r.StartHour <= blockStart && 
-                r.EndHour >= blockEnd);
-        }
-
-        // If no rule matches, default to 0
-        if (applicableRule == null) return 0;
-
-        // The price in PriceRule is usually Per Hour.
-        // So for a 30-minute block, it is Price / 2.
-        var durationHours = (decimal)(blockEnd - blockStart).TotalHours;
-        return applicableRule.Price * durationHours;
+        _pricingRuleSelector = pricingRuleSelector;
     }
 
     public async Task<List<CourtAvailabilityDto>> GetAvailabilityAsync(Guid venueId, DateTime date)
     {
-        var targetDate = date.Date; // Ensure time is 00:00:00
-        int dayOfWeekIndex = (int)targetDate.DayOfWeek; // 0 = Sunday, 1 = Monday...
+        var targetDate = date.Date;
+        var dayOfWeekIndex = (int)targetDate.DayOfWeek;
 
-        var venues = await _unitOfWork.Repository<Venue>().FindAsync(v => v.Id == venueId);
-        var venue = venues.FirstOrDefault();
-        if (venue == null) throw new NotFoundException("Venue not found", ErrorCodes.BookingVenueNotFound);
+        var venue = (await _unitOfWork.ReadRepository<Venue>().FindAsync(v => v.Id == venueId)).FirstOrDefault()
+            ?? throw new NotFoundException("Venue not found", ErrorCodes.BookingVenueNotFound);
 
-        var courts = await _unitOfWork.Repository<Court>().FindAsync(c => c.VenueId == venueId && c.Status == "AVAILABLE");
-        var priceRules = (await _unitOfWork.Repository<PriceRule>().FindAsync(p => p.VenueId == venueId)).ToList();
-        
-        // Find bookings for the date
-        var bookings = await _unitOfWork.Repository<Booking>().FindAsync(b => 
-            b.Court.VenueId == venueId && 
-            b.Status != "CANCELLED" && 
-            b.StartTime.Date == targetDate);
+        var courts = (await _unitOfWork.ReadRepository<Court>()
+            .FindAsync(c => c.VenueId == venueId && c.Status == "AVAILABLE"))
+            .ToList();
 
-        var result = new List<CourtAvailabilityDto>();
+        if (courts.Count == 0)
+        {
+            return new List<CourtAvailabilityDto>();
+        }
+
+        var priceRules = (await _unitOfWork.ReadRepository<PriceRule>()
+            .FindAsync(p => p.VenueId == venueId))
+            .ToList();
+
+        // Lọc theo courtIds thay cho navigation property b.Court.VenueId và kiểm tra overlap trong ngày (kể cả booking qua 00:00)
+        var dayEnd = targetDate.AddDays(1);
+        var courtIds = courts.Select(c => c.Id).Distinct().ToList();
+        var bookings = (await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
+            courtIds.Contains(b.CourtId) &&
+            b.Status != "CANCELLED" &&
+            b.StartTime < dayEnd &&
+            b.EndTime > targetDate))
+            .ToList();
+
+        var bookingsByCourtId = bookings
+            .GroupBy(b => b.CourtId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var result = new List<CourtAvailabilityDto>(courts.Count);
 
         foreach (var court in courts)
         {
-            var courtBookings = bookings.Where(b => b.CourtId == court.Id).ToList();
+            var courtBookings = bookingsByCourtId.TryGetValue(court.Id, out var list)
+                ? list
+                : new List<Booking>();
             var timeSlots = new List<TimeSlotDto>();
 
             var currentSlotStart = venue.OperatingStartHour;
@@ -79,22 +71,23 @@ public class BookingService : IBookingService
 
             while (currentSlotStart < endOfDay)
             {
-                var currentSlotEnd = currentSlotStart.Add(TimeSpan.FromMinutes(30));
-                
-                // If the end exceeds operating hour, cap it
+                var currentSlotEnd = currentSlotStart.Add(AvailabilitySlotDuration);
                 if (currentSlotEnd > endOfDay)
                 {
                     currentSlotEnd = endOfDay;
                 }
 
-                // Check availability
                 var slotStartDateTime = targetDate.Add(currentSlotStart);
                 var slotEndDateTime = targetDate.Add(currentSlotEnd);
 
-                bool isAvailable = !courtBookings.Any(b => 
+                var isAvailable = !courtBookings.Any(b =>
                     b.StartTime < slotEndDateTime && b.EndTime > slotStartDateTime);
 
-                decimal slotPrice = CalculatePriceForBlock(currentSlotStart, currentSlotEnd, priceRules, dayOfWeekIndex);
+                var slotPrice = _pricingRuleSelector.CalculateBlockPrice(
+                    currentSlotStart,
+                    currentSlotEnd,
+                    priceRules,
+                    dayOfWeekIndex);
 
                 timeSlots.Add(new TimeSlotDto
                 {
@@ -121,18 +114,25 @@ public class BookingService : IBookingService
 
     public async Task<BookingDto> CreateBookingAsync(Guid userId, CreateBookingDto dto)
     {
-        var court = await _unitOfWork.Repository<Court>().GetByIdAsync(dto.CourtId);
-        if (court == null) throw new NotFoundException("Court not found", ErrorCodes.BookingCourtNotFound);
+        ArgumentNullException.ThrowIfNull(dto);
 
-        // Validate time
-        if (dto.EndTime <= dto.StartTime) throw new BadRequestException("End time must be after start time", ErrorCodes.BookingInvalidTimeRange);
-        if (dto.StartTime < DateTime.UtcNow) throw new BadRequestException("Cannot book in the past", ErrorCodes.BookingPastTime);
+        var court = await _unitOfWork.Repository<Court>().GetByIdAsync(dto.CourtId)
+            ?? throw new NotFoundException("Court not found", ErrorCodes.BookingCourtNotFound);
 
-        // Validate overlap
-        var existingBookings = await _unitOfWork.Repository<Booking>().FindAsync(b => 
-            b.CourtId == dto.CourtId && 
-            b.Status != "CANCELLED" && 
-            b.StartTime < dto.EndTime && 
+        if (dto.EndTime <= dto.StartTime)
+        {
+            throw new BadRequestException("End time must be after start time", ErrorCodes.BookingInvalidTimeRange);
+        }
+
+        if (dto.StartTime < DateTime.UtcNow)
+        {
+            throw new BadRequestException("Cannot book in the past", ErrorCodes.BookingPastTime);
+        }
+
+        var existingBookings = await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
+            b.CourtId == dto.CourtId &&
+            b.Status != "CANCELLED" &&
+            b.StartTime < dto.EndTime &&
             b.EndTime > dto.StartTime);
 
         if (existingBookings.Any())
@@ -140,25 +140,11 @@ public class BookingService : IBookingService
             throw new BadRequestException("The selected time slot is no longer available.", ErrorCodes.BookingSlotUnavailable);
         }
 
-        // Calculate price
-        var targetDate = dto.StartTime.Date;
-        int dayOfWeekIndex = (int)targetDate.DayOfWeek;
-        var priceRules = (await _unitOfWork.Repository<PriceRule>().FindAsync(p => p.VenueId == court.VenueId)).ToList();
-        
-        decimal totalPrice = 0;
-        var currentCursor = dto.StartTime.TimeOfDay;
-        var endCursor = dto.EndTime.TimeOfDay;
+        var priceRules = (await _unitOfWork.ReadRepository<PriceRule>()
+            .FindAsync(p => p.VenueId == court.VenueId))
+            .ToList();
 
-        // Iterate through 30-min blocks to calculate exactly
-        while (currentCursor < endCursor)
-        {
-            var nextCursor = currentCursor.Add(TimeSpan.FromMinutes(30));
-            if (nextCursor > endCursor) nextCursor = endCursor;
-
-            totalPrice += CalculatePriceForBlock(currentCursor, nextCursor, priceRules, dayOfWeekIndex);
-            
-            currentCursor = nextCursor;
-        }
+        var totalPrice = _pricingRuleSelector.CalculateTotalPrice(dto.StartTime, dto.EndTime, priceRules);
 
         var booking = new Booking
         {
@@ -171,19 +157,17 @@ public class BookingService : IBookingService
             CreatedAt = DateTime.UtcNow
         };
 
-        await _unitOfWork.Repository<Booking>().AddAsync(booking);
+        await _unitOfWork.WriteRepository<Booking>().AddAsync(booking);
         await _unitOfWork.CompleteAsync();
 
-        // For response, we need venue info
-        var venues = await _unitOfWork.Repository<Venue>().FindAsync(v => v.Id == court.VenueId);
-        var venue = venues.FirstOrDefault();
+        var venue = (await _unitOfWork.ReadRepository<Venue>().FindAsync(v => v.Id == court.VenueId)).FirstOrDefault();
 
         return new BookingDto
         {
             Id = booking.Id,
             VenueId = court.VenueId,
-            VenueName = venue?.Name ?? "",
-            VenueAddress = venue?.Address ?? "",
+            VenueName = venue?.Name ?? string.Empty,
+            VenueAddress = venue?.Address ?? string.Empty,
             CourtId = court.Id,
             CourtName = court.CourtName,
             StartTime = booking.StartTime,
@@ -197,148 +181,10 @@ public class BookingService : IBookingService
 
     public async Task<IEnumerable<BookingDto>> GetMyBookingsAsync(Guid userId)
     {
-        var bookings = (await _unitOfWork.Repository<Booking>().FindAsync(b => b.BookerId == userId))
-            .OrderByDescending(x => x.CreatedAt).ToList();
+        var bookings = (await _unitOfWork.ReadRepository<Booking>().FindAsync(b => b.BookerId == userId))
+            .OrderByDescending(x => x.CreatedAt)
+            .ToList();
 
-        if (!bookings.Any()) return new List<BookingDto>();
-
-        // Fix N+1: batch load courts and venues in 2 queries instead of 2*N
-        var courtIds = bookings.Select(b => b.CourtId).ToHashSet();
-        var courts = (await _unitOfWork.Repository<Court>().FindAsync(c => courtIds.Contains(c.Id)))
-            .ToDictionary(c => c.Id);
-
-        var venueIds = courts.Values.Select(c => c.VenueId).ToHashSet();
-        var venues = (await _unitOfWork.Repository<Venue>().FindAsync(v => venueIds.Contains(v.Id)))
-            .ToDictionary(v => v.Id);
-
-        var bookingIds = bookings.Select(b => b.Id).ToList();
-        var matches = (await _unitOfWork.Repository<Match>().FindAsync(m => m.BookingId.HasValue && bookingIds.Contains(m.BookingId.Value)))
-            .ToDictionary(m => m.BookingId!.Value);
-
-        return bookings.Select(b =>
-        {
-            courts.TryGetValue(b.CourtId, out var court);
-            var venue = court != null && venues.TryGetValue(court.VenueId, out var v) ? v : null;
-            return new BookingDto
-            {
-                Id = b.Id,
-                VenueId = venue?.Id ?? Guid.Empty,
-                VenueName = venue?.Name ?? "N/A",
-                VenueAddress = venue?.Address ?? "N/A",
-                CourtId = court?.Id ?? Guid.Empty,
-                CourtName = court?.CourtName ?? "N/A",
-                StartTime = b.StartTime,
-                EndTime = b.EndTime,
-                TotalPrice = b.TotalPrice,
-                Status = b.Status,
-                CreatedAt = b.CreatedAt,
-                OrderNumber = b.OrderNumber,
-                HasMatch = matches.ContainsKey(b.Id)
-            };
-        }).ToList();
-    }
-
-    public async Task<IEnumerable<BookingDto>> GetOwnerBookingsAsync(Guid ownerId)
-    {
-        // Get all venues owned by this owner
-        var venues = (await _unitOfWork.Repository<Venue>().FindAsync(v => v.OwnerId == ownerId)).ToList();
-        var venueIds = venues.Select(v => v.Id).ToHashSet();
-
-        if (!venueIds.Any()) return new List<BookingDto>();
-
-        var courts = (await _unitOfWork.Repository<Court>().FindAsync(c => venueIds.Contains(c.VenueId))).ToList();
-        var courtIds = courts.Select(c => c.Id).ToHashSet();
-
-        var bookings = (await _unitOfWork.Repository<Booking>().FindAsync(b => courtIds.Contains(b.CourtId)))
-            .OrderByDescending(x => x.CreatedAt).ToList();
-
-        if (!bookings.Any()) return new List<BookingDto>();
-
-        var bookerIds = bookings.Select(b => b.BookerId).ToHashSet();
-        var bookers = (await _unitOfWork.Repository<User>().FindAsync(u => bookerIds.Contains(u.Id)))
-            .ToDictionary(u => u.Id);
-
-        var courtsDict = courts.ToDictionary(c => c.Id);
-        var venuesDict = venues.ToDictionary(v => v.Id);
-
-        var bookingIds = bookings.Select(b => b.Id).ToList();
-        var matches = (await _unitOfWork.Repository<Match>().FindAsync(m => m.BookingId.HasValue && bookingIds.Contains(m.BookingId.Value)))
-            .ToDictionary(m => m.BookingId!.Value);
-
-        return bookings.Select(b =>
-        {
-            courtsDict.TryGetValue(b.CourtId, out var court);
-            var venue = court != null && venuesDict.TryGetValue(court.VenueId, out var v) ? v : null;
-            bookers.TryGetValue(b.BookerId, out var booker);
-            
-            return new BookingDto
-            {
-                Id = b.Id,
-                VenueId = venue?.Id ?? Guid.Empty,
-                VenueName = venue?.Name ?? "N/A",
-                VenueAddress = venue?.Address ?? "N/A",
-                CourtId = court?.Id ?? Guid.Empty,
-                CourtName = court?.CourtName ?? "N/A",
-                StartTime = b.StartTime,
-                EndTime = b.EndTime,
-                TotalPrice = b.TotalPrice,
-                Status = b.Status,
-                CreatedAt = b.CreatedAt,
-                BookerName = booker?.FullName ?? booker?.Username ?? "Unknown",
-                BookerPhone = booker?.Phone ?? "",
-                OrderNumber = b.OrderNumber,
-                HasMatch = matches.ContainsKey(b.Id)
-            };
-        }).ToList();
-    }
-
-    public async Task<bool> UpdateBookingStatusAsync(Guid bookingId, Guid ownerId, string status)
-    {
-        var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(bookingId);
-        if (booking == null) return false;
-
-        var court = await _unitOfWork.Repository<Court>().GetByIdAsync(booking.CourtId);
-        if (court == null) return false;
-
-        var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(court.VenueId);
-        if (venue == null || venue.OwnerId != ownerId) return false; // Unauthorized
-
-        booking.Status = status;
-        // Entity is tracked by DbContext, EF Core will auto-detect changes and update only the status column.
-        await _unitOfWork.CompleteAsync();
-        return true;
-    }
-
-    public async Task<OwnerDashboardStatsDto> GetOwnerDashboardStatsAsync(Guid ownerId)
-    {
-        var venues = (await _unitOfWork.Repository<Venue>().FindAsync(v => v.OwnerId == ownerId)).ToList();
-        var venueIds = venues.Select(v => v.Id).ToHashSet();
-
-        if (!venueIds.Any()) return new OwnerDashboardStatsDto();
-
-        var courts = (await _unitOfWork.Repository<Court>().FindAsync(c => venueIds.Contains(c.VenueId))).ToList();
-        var courtIds = courts.Select(c => c.Id).ToHashSet();
-
-        var now = DateTime.UtcNow;
-        var startOfDay = now.Date;
-        var endOfDay = startOfDay.AddDays(1).AddTicks(-1);
-        
-        var startOfWeek = now.Date.AddDays(-(int)now.DayOfWeek + (int)DayOfWeek.Monday); // Assuming Monday is start of week
-        var endOfWeek = startOfWeek.AddDays(7).AddTicks(-1);
-
-        var allBookings = (await _unitOfWork.Repository<Booking>().FindAsync(b => courtIds.Contains(b.CourtId) && b.Status != "CANCELLED")).ToList();
-
-        var todayBookingsCount = allBookings.Count(b => b.StartTime >= startOfDay && b.StartTime <= endOfDay);
-        var weeklyRevenue = allBookings.Where(b => b.StartTime >= startOfWeek && b.StartTime <= endOfWeek && b.Status == "CONFIRMED").Sum(b => b.TotalPrice);
-        
-        var allReviews = (await _unitOfWork.Repository<Review>().FindAsync(r => venueIds.Contains(r.VenueId))).ToList();
-        var newReviews = allReviews.Count(r => r.CreatedAt >= startOfWeek && r.CreatedAt <= endOfWeek);
-
-        return new OwnerDashboardStatsDto
-        {
-            TodayBookings = todayBookingsCount,
-            WeeklyRevenue = weeklyRevenue,
-            NewReviews = newReviews
-        };
+        return await BookingDtoMapper.MapToDtosAsync(_unitOfWork, bookings);
     }
 }

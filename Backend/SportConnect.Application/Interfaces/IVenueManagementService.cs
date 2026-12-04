@@ -1,0 +1,10 @@
+using SportConnect.Application.DTOs.Owner;
+
+namespace SportConnect.Application.Interfaces;
+
+public interface IVenueManagementService
+{
+    Task<IEnumerable<VenueDto>> GetMyVenuesAsync(Guid ownerId);
+    Task<VenueDto?> GetVenueDetailAsync(Guid venueId, Guid ownerId);
+    Task<VenueDto?> UpdateVenueAsync(Guid venueId, Guid ownerId, UpdateVenueDto dto);
+}

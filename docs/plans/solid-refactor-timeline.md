@@ -54,7 +54,7 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 | **T5** | Wave 2 (Nhịp 3) | `S1`, `O5`, `D3` (HttpClient) | S, O, D | Tách `AuthService` (551L) thành `IJwtTokenService`, `IPasswordResetService`, `IExternalAuthProvider` (`GoogleAuthProvider` ở `Infrastructure` dùng `IHttpClientFactory`), gom helper cấp user + role `Default` | P1 (Cao) | 20p review / 1 phiên | T0, T1, T3 | TB | `AuthService` < 200 dòng; không còn `new HttpClient()`; Google login/OTP/JWT/Refresh đều có unit test mock độc lập PASS | Đã xong (chờ commit) |
 | **T6** | Wave 2 (Nhịp 4) | `S2`, `O3`, `I1` | S, O, I | Tách `IUserService` thành `IUserProfileService` + `IRecommendationService`; áp dụng `IMatchScoringRule`/`ITeamScoringRule`; tách mapper `TeamDto` dùng chung và khử N+1 query | P2 (TB–Cao) | 20p review / 1 phiên | T0, T4 | TB | `UserProfileService` & `RecommendationService` tách biệt; cập nhật `UserController`; test chứng minh điểm match/team & kết quả `QuickMatch` không đổi | Đã xong (chờ commit) |
 | **T7** | Wave 3 (Nhịp 4) | `S4`, `O4` (Match) + Bug `CancelMatchAsync` | S, O | Tách `MatchDtoMapper`, `MatchParticipantStatuses`, helper `TryNotifyAsync`, `IMatchGuestService`; xử lý bug vòng lặp `CancelMatchAsync:390-401` (báo & duyệt trước khi sửa) | P2 (TB) | 15p review / 1 phiên | T0, T1 | TB | `MatchService` gọn, không lặp mapping 2 lần và không lặp 5 khối `try/catch`; unit test vòng đời Match PASS | Đã xong (chờ commit) |
-| **T8** | Wave 3 (Nhịp 5) | `L2(a)`, `O4` (Pricing), `I2`, `I4` | L, O, I | Sửa `b.Court.VenueId` ở `BookingService.GetAvailabilityAsync`; tách `IPricingRuleSelector`; tách `IBookingService` với `IOwnerBookingService`; tách `IOwnerVenueService` thành 4 interface/service (`Venue`, `VenueImage`, `Court`, `PriceRule`) | P2 (TB) | 20p review / 1 phiên | T0, T1, T4 | Thấp–TB | `BookingService` pass trên mock repo không proxy EF; bảng giá 30 phút & dashboard stats khớp 100%; `OwnerVenueController` & `BookingController` dùng interface hẹp | Chưa làm |
+| **T8** | Wave 3 (Nhịp 5) | `L2(a)`, `O4` (Pricing), `I2`, `I4` | L, O, I | Sửa `b.Court.VenueId` ở `BookingService.GetAvailabilityAsync`; tách `IPricingRuleSelector`; tách `IBookingService` với `IOwnerBookingService`; tách `IOwnerVenueService` thành 4 interface/service (`Venue`, `VenueImage`, `Court`, `PriceRule`) | P2 (TB) | 20p review / 1 phiên | T0, T1, T4 | Thấp–TB | `BookingService` pass trên mock repo không proxy EF; bảng giá 30 phút & dashboard stats khớp 100%; `OwnerVenueController` & `BookingController` dùng interface hẹp | Đã xong (chờ commit) |
 | **T9** | Wave 4 (Nhịp 5) | Tổng kiểm tra & Tài liệu | Toàn bộ SOLID | Dọn unused interfaces/files (`IUserService`, `IVnPayService` cũ nếu thay thế), rà soát build/test toàn solution, `graphify update .`, viết `docs/architecture-solid-guide.md` | P3 (Hoàn tất) | 15p review / 1 phiên | T1–T8 | Thấp | `dotnet build` & `dotnet test` xanh 100%; 0 cảnh báo thiếu DI; báo cáo nghiệm thu 22/22 vấn đề SOLID | Chưa làm |
 
 ---
@@ -360,11 +360,11 @@ Thứ tự thực hiện chia thành **5 Wave (T0–T9)** theo nguyên tắc **l
 **Kế hoạch rollback:** Revert PR #8.
 **Cách chia PR:** `PR #8 — refactor(booking-venue): split Booking/OwnerBooking, IPricingRuleSelector and segregate OwnerVenue services`.
 
-- [ ] **Step 1:** Tạo worktree/branch `refactor/t8-booking-owner-venue`.
-- [ ] **Step 2:** Viết unit tests cho `PricingRuleSelector`, `OwnerBookingService`, 4 OwnerVenue services và test mock `Court = null` cho `BookingService` (TDD Red).
-- [ ] **Step 3:** Tách `IPricingRuleSelector` & `IOwnerBookingService`, sửa query `courtIds` trong `BookingService`.
-- [ ] **Step 4:** Tách `OwnerVenueService` thành 4 service gọn, cập nhật `BookingController`, `OwnerVenueController`, `Program.cs`.
-- [ ] **Step 5:** Chạy `dotnet build` & `dotnet test`, kiểm tra PASS 100%. Commit & báo cáo đợt T8.
+- [x] **Step 1:** Thực hiện trực tiếp trên branch hiện tại `review-SOLID` (theo xác nhận người dùng).
+- [x] **Step 2:** Viết unit tests cho `PricingRuleSelector`, `OwnerBookingService`, 4 OwnerVenue services và test mock `Court = null` cho `BookingService` (TDD Red).
+- [x] **Step 3:** Tách `IPricingRuleSelector` & `IOwnerBookingService`, sửa query `courtIds` trong `BookingService` và sửa bug Chủ Nhật ở `GetOwnerDashboardStatsAsync`.
+- [x] **Step 4:** Tách `OwnerVenueService` thành 4 service gọn, cập nhật `BookingController`, `OwnerVenueController`, `Program.cs`, xóa `IOwnerVenueService`/`OwnerVenueService`.
+- [ ] **Step 5:** Chạy `dotnet build` & `dotnet test`, kiểm tra PASS 100% (193/193 PASS). Chờ commit & sang T9.
 
 ---
 

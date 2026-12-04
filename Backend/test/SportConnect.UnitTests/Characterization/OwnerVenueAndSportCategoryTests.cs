@@ -2,6 +2,7 @@ using FluentAssertions;
 using SportConnect.Application.DTOs.Admin;
 using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.Services;
+using SportConnect.Application.Services.Owner;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
@@ -30,16 +31,19 @@ public class OwnerVenueAndSportCategoryTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new OwnerVenueService(uow);
+        var venueService = new VenueManagementService(uow);
+        var imageService = new VenueImageService(uow);
+        var courtService = new CourtManagementService(uow);
+        var pricingService = new VenuePricingService(uow);
 
         // Ownership enforcement
-        (await service.GetMyVenuesAsync(ownerId)).Should().HaveCount(1);
-        (await service.GetVenueDetailAsync(venue.Id, otherOwnerId)).Should().BeNull();
-        await Assert.ThrowsAsync<ForbiddenException>(() => service.AddCourtAsync(venue.Id, otherOwnerId, new CreateCourtDto { CourtName = "X" }));
-        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpsertPriceRulesAsync(venue.Id, otherOwnerId, new List<UpsertPriceRuleDto>()));
+        (await venueService.GetMyVenuesAsync(ownerId)).Should().HaveCount(1);
+        (await venueService.GetVenueDetailAsync(venue.Id, otherOwnerId)).Should().BeNull();
+        await Assert.ThrowsAsync<ForbiddenException>(() => courtService.AddCourtAsync(venue.Id, otherOwnerId, new CreateCourtDto { CourtName = "X" }));
+        await Assert.ThrowsAsync<ForbiddenException>(() => pricingService.UpsertPriceRulesAsync(venue.Id, otherOwnerId, new List<UpsertPriceRuleDto>()));
 
         // Update venue
-        var updatedVenue = await service.UpdateVenueAsync(venue.Id, ownerId, new UpdateVenueDto
+        var updatedVenue = await venueService.UpdateVenueAsync(venue.Id, ownerId, new UpdateVenueDto
         {
             Name = "Sân A Mới",
             Address = "Addr Mới",
@@ -51,22 +55,22 @@ public class OwnerVenueAndSportCategoryTests
         updatedVenue.OperatingStartHour.Should().Be("05:30");
 
         // Images CRUD
-        var img = await service.AddVenueImageAsync(venue.Id, ownerId, new AddVenueImageDto { ImageUrl = "/img.png", ImageType = "" });
+        var img = await imageService.AddVenueImageAsync(venue.Id, ownerId, new AddVenueImageDto { ImageUrl = "/img.png", ImageType = "" });
         img.ImageType.Should().Be("Gallery");
-        (await service.DeleteVenueImageAsync(venue.Id, ownerId, img.Id)).Should().BeTrue();
+        (await imageService.DeleteVenueImageAsync(venue.Id, ownerId, img.Id)).Should().BeTrue();
 
         // Courts validation & CRUD
-        await Assert.ThrowsAsync<BadRequestException>(() => service.AddCourtAsync(venue.Id, ownerId, new CreateCourtDto
+        await Assert.ThrowsAsync<BadRequestException>(() => courtService.AddCourtAsync(venue.Id, ownerId, new CreateCourtDto
         {
             CourtName = "Sân Bóng Đá",
             SportType = "Bóng đá"
         }));
 
-        var court = await service.AddCourtAsync(venue.Id, ownerId, new CreateCourtDto { CourtName = "Sân số 1", SportType = "" });
+        var court = await courtService.AddCourtAsync(venue.Id, ownerId, new CreateCourtDto { CourtName = "Sân số 1", SportType = "" });
         court.SportType.Should().Be("Cầu lông");
         court.Status.Should().Be("AVAILABLE");
 
-        var updatedCourt = await service.UpdateCourtAsync(venue.Id, court.Id, ownerId, new UpdateCourtDto
+        var updatedCourt = await courtService.UpdateCourtAsync(venue.Id, court.Id, ownerId, new UpdateCourtDto
         {
             CourtName = "Sân VIP",
             Status = "MAINTENANCE",
@@ -74,20 +78,20 @@ public class OwnerVenueAndSportCategoryTests
         });
         updatedCourt.CourtName.Should().Be("Sân VIP");
         updatedCourt.SportType.Should().Be("Pickleball");
-        (await service.GetCourtsAsync(venue.Id, ownerId)).Should().ContainSingle(c => c.Id == court.Id);
-        (await service.DeleteCourtAsync(venue.Id, court.Id, ownerId)).Should().BeTrue();
+        (await courtService.GetCourtsAsync(venue.Id, ownerId)).Should().ContainSingle(c => c.Id == court.Id);
+        (await courtService.DeleteCourtAsync(venue.Id, court.Id, ownerId)).Should().BeTrue();
 
         // PriceRules replace semantics
-        await service.UpsertPriceRulesAsync(venue.Id, ownerId, new List<UpsertPriceRuleDto>
+        await pricingService.UpsertPriceRulesAsync(venue.Id, ownerId, new List<UpsertPriceRuleDto>
         {
             new() { DayOfWeek = null, StartHour = "06:00", EndHour = "22:00", Price = 80000m, SportType = "Cầu lông" },
             new() { DayOfWeek = 0, StartHour = "17:00", EndHour = "21:00", Price = 120000m, SportType = "Cầu lông" }
         });
-        await service.UpsertPriceRulesAsync(venue.Id, ownerId, new List<UpsertPriceRuleDto>
+        await pricingService.UpsertPriceRulesAsync(venue.Id, ownerId, new List<UpsertPriceRuleDto>
         {
             new() { DayOfWeek = null, StartHour = "06:00", EndHour = "22:00", Price = 95000m, SportType = "Pickleball" }
         });
-        var finalRules = (await service.GetPriceRulesAsync(venue.Id, ownerId)).ToList();
+        var finalRules = (await pricingService.GetPriceRulesAsync(venue.Id, ownerId)).ToList();
         finalRules.Should().HaveCount(1);
         finalRules[0].Price.Should().Be(95000m);
     }

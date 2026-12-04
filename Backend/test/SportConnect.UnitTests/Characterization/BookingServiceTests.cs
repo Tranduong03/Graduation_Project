@@ -47,7 +47,7 @@ public class BookingServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new BookingService(uow);
+        var service = new BookingService(uow, new PricingRuleSelector());
 
         var availability = await service.GetAvailabilityAsync(venueId, targetDate);
 
@@ -77,7 +77,7 @@ public class BookingServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new BookingService(uow);
+        var service = new BookingService(uow, new PricingRuleSelector());
 
         var dto = await service.CreateBookingAsync(userId, new CreateBookingDto
         {
@@ -125,7 +125,7 @@ public class BookingServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new BookingService(uow);
+        var service = new OwnerBookingService(uow);
 
         (await service.UpdateBookingStatusAsync(booking.Id, Guid.NewGuid(), "CONFIRMED")).Should().BeFalse();
         (await service.UpdateBookingStatusAsync(booking.Id, ownerId, "CONFIRMED")).Should().BeTrue();
@@ -157,21 +157,13 @@ public class BookingServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new BookingService(uow);
+        var service = new OwnerBookingService(uow);
 
         var stats = await service.GetOwnerDashboardStatsAsync(ownerId);
         stats.TodayBookings.Should().Be(1);
 
-        // Current BookingService.cs:324 uses -(int)now.DayOfWeek + (int)DayOfWeek.Monday, which shifts startOfWeek to tomorrow on Sundays.
-        if (now.DayOfWeek != DayOfWeek.Sunday)
-        {
-            stats.WeeklyRevenue.Should().Be(200000m);
-            stats.NewReviews.Should().Be(1);
-        }
-        else
-        {
-            stats.WeeklyRevenue.Should().Be(0m);
-            stats.NewReviews.Should().Be(0);
-        }
+        // Đã sửa bug Chủ Nhật (Task T8): mọi ngày trong tuần kể cả Chủ Nhật đều tính đúng tuần hiện tại
+        stats.WeeklyRevenue.Should().Be(200000m);
+        stats.NewReviews.Should().Be(1);
     }
 }

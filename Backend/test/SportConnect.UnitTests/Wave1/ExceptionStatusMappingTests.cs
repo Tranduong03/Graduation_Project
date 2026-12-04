@@ -11,6 +11,7 @@ using SportConnect.Application.DTOs.Team;
 using SportConnect.Application.DTOs.User;
 using SportConnect.Application.Interfaces;
 using SportConnect.Application.Services;
+using SportConnect.Application.Services.Owner;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
@@ -35,7 +36,7 @@ public class ExceptionStatusMappingTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new BookingService(uow);
+        var service = new BookingService(uow, new PricingRuleSelector());
 
         await Assert.ThrowsAsync<NotFoundException>(() => service.GetAvailabilityAsync(Guid.NewGuid(), DateTime.UtcNow.Date.AddDays(1)));
         await Assert.ThrowsAsync<NotFoundException>(() => service.CreateBookingAsync(Guid.NewGuid(), new CreateBookingDto { CourtId = Guid.NewGuid(), StartTime = start, EndTime = start.AddHours(1) }));
@@ -75,13 +76,14 @@ public class ExceptionStatusMappingTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new OwnerVenueService(uow);
+        var venueService = new VenueManagementService(uow);
+        var courtService = new CourtManagementService(uow);
 
-        await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateVenueAsync(Guid.NewGuid(), ownerId, new UpdateVenueDto { Name = "X", Address = "Y" }));
+        await Assert.ThrowsAsync<NotFoundException>(() => venueService.UpdateVenueAsync(Guid.NewGuid(), ownerId, new UpdateVenueDto { Name = "X", Address = "Y" }));
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => service.AddCourtAsync(venue.Id, otherOwnerId, new CreateCourtDto { CourtName = "C1" }));
+        await Assert.ThrowsAsync<ForbiddenException>(() => courtService.AddCourtAsync(venue.Id, otherOwnerId, new CreateCourtDto { CourtName = "C1" }));
 
-        await Assert.ThrowsAsync<BadRequestException>(() => service.AddCourtAsync(venue.Id, ownerId, new CreateCourtDto { CourtName = "C1", SportType = "Golf" }));
+        await Assert.ThrowsAsync<BadRequestException>(() => courtService.AddCourtAsync(venue.Id, ownerId, new CreateCourtDto { CourtName = "C1", SportType = "Golf" }));
     }
 
     [Fact]
@@ -163,17 +165,17 @@ public class ExceptionStatusMappingTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var bookingService = new BookingService(uow);
-        var ownerVenueService = new OwnerVenueService(uow);
+        var bookingService = new BookingService(uow, new PricingRuleSelector());
+        var courtService = new CourtManagementService(uow);
 
         var ex400 = await Assert.ThrowsAsync<BadRequestException>(() =>
             bookingService.CreateBookingAsync(Guid.NewGuid(), new CreateBookingDto { CourtId = courtId, StartTime = slotStart, EndTime = slotStart.AddHours(1) }));
 
         var ex400Dynamic = await Assert.ThrowsAsync<BadRequestException>(() =>
-            ownerVenueService.AddCourtAsync(venueId, ownerId, new CreateCourtDto { CourtName = "C2", SportType = "Golf" }));
+            courtService.AddCourtAsync(venueId, ownerId, new CreateCourtDto { CourtName = "C2", SportType = "Golf" }));
 
         var ex403 = await Assert.ThrowsAsync<ForbiddenException>(() =>
-            ownerVenueService.AddCourtAsync(venueId, otherOwnerId, new CreateCourtDto { CourtName = "C2" }));
+            courtService.AddCourtAsync(venueId, otherOwnerId, new CreateCourtDto { CourtName = "C2" }));
 
         var ex404 = await Assert.ThrowsAsync<NotFoundException>(() =>
             bookingService.GetAvailabilityAsync(Guid.NewGuid(), DateTime.UtcNow.Date.AddDays(1)));
