@@ -9,15 +9,17 @@ using Moq;
 using SportConnect.API.Controllers;
 using SportConnect.API.Middleware;
 using SportConnect.Application.DTOs.Auth;
-using SportConnect.Application.Interfaces;
 using SportConnect.Application.Options;
-using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.Infrastructure.Services;
 using SportConnect.UnitTests.Helpers;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Auth;
 
 namespace SportConnect.UnitTests.Wave2;
 

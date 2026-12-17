@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Http;
-using SportConnect.Application.Interfaces;
+using SportConnect.Application.Interfaces.External;
 
 namespace SportConnect.Infrastructure.Services;
 

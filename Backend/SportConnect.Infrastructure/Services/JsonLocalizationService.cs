@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using SportConnect.Application.Interfaces;
+using SportConnect.Application.Interfaces.External;
 
 namespace SportConnect.Infrastructure.Services;
 

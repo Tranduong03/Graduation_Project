@@ -3,12 +3,13 @@ using Moq;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.DTOs.Recommendation;
 using SportConnect.Application.DTOs.User;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Application.Services.Scoring;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Recommendation;
+using SportConnect.Application.Services.Users;
 
 namespace SportConnect.UnitTests.Characterization;
 

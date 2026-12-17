@@ -1,8 +1,9 @@
 using FluentAssertions;
 using Moq;
 using SportConnect.Application.DTOs.Payment;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Payment;
 
 namespace SportConnect.UnitTests.Wave2;
 

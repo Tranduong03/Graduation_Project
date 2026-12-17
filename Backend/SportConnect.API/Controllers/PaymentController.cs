@@ -3,12 +3,12 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using SportConnect.Application.Interfaces;
 using SportConnect.Application.Options;
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 

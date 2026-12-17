@@ -10,9 +10,11 @@ using SportConnect.API.Controllers;
 using SportConnect.API.Extensions;
 using SportConnect.API.Hubs;
 using SportConnect.API.Middleware;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Context;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.UnitTests.Wave4;
 

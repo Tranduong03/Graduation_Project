@@ -24,6 +24,7 @@ public static class ErrorCodes
     public const string AuthUserNotFound = "AUTH_USER_NOT_FOUND";
     public const string AuthInvalidGoogleToken = "AUTH_INVALID_GOOGLE_TOKEN";
     public const string AuthGoogleEmailMissing = "AUTH_GOOGLE_EMAIL_MISSING";
+    public const string AuthGoogleAccountMismatch = "AUTH_GOOGLE_ACCOUNT_MISMATCH";
     public const string AuthInvalidToken = "AUTH_INVALID_TOKEN";
     public const string AuthInvalidRefreshToken = "AUTH_INVALID_REFRESH_TOKEN";
     public const string AuthInvalidAdminKey = "AUTH_INVALID_ADMIN_KEY";
@@ -35,6 +36,9 @@ public static class ErrorCodes
     public const string BookingInvalidTimeRange = "BOOKING_INVALID_TIME_RANGE";
     public const string BookingPastTime = "BOOKING_PAST_TIME";
     public const string BookingSlotUnavailable = "BOOKING_SLOT_UNAVAILABLE";
+    public const string BookingVenueInactive = "BOOKING_VENUE_INACTIVE";
+    public const string BookingCourtUnavailable = "BOOKING_COURT_UNAVAILABLE";
+    public const string BookingOutsideOperatingHours = "BOOKING_OUTSIDE_OPERATING_HOURS";
 
     // Match
     public const string MatchNotFound = "MATCH_NOT_FOUND";
@@ -84,6 +88,7 @@ public static class ErrorCodes
     public const string AdminRequestNotFound = "ADMIN_REQUEST_NOT_FOUND";
     public const string AdminOwnerProfileNotFound = "ADMIN_OWNER_PROFILE_NOT_FOUND";
     public const string AdminRejectReasonRequired = "ADMIN_REJECT_REASON_REQUIRED";
+    public const string AdminInvalidRole = "ADMIN_INVALID_ROLE";
 
     // Payment
     public const string PaymentOrderNotFound = "PAYMENT_ORDER_NOT_FOUND";

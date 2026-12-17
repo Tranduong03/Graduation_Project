@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using SportConnect.Application.Interfaces;
+using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 

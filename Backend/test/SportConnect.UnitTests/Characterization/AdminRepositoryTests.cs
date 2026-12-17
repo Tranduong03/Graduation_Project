@@ -1,10 +1,11 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
+using SportConnect.Application.Services.Admin;
 
 namespace SportConnect.UnitTests.Characterization;
 
@@ -91,13 +92,17 @@ public class AdminRepositoryTests
         await db.SaveChangesAsync();
 
         var service = new AdminService(new AdminRepository(db));
-        var ok = await service.UpdateUserRolesAsync(userId, new List<string> { AppRoles.Owner, "Moderator" });
+        var ok = await service.UpdateUserRolesAsync(userId, new List<string> { AppRoles.Owner });
 
         ok.Should().BeTrue();
         var roleNames = await db.UserRoles
             .Where(ur => ur.UserId == userId)
             .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r.RoleName)
             .ToListAsync();
-        roleNames.Should().BeEquivalentTo(new[] { AppRoles.Default, AppRoles.Owner, "Moderator" });
+        roleNames.Should().BeEquivalentTo(new[] { AppRoles.Default, AppRoles.Owner });
+
+        var invalidEx = await Assert.ThrowsAsync<BadRequestException>(() =>
+            service.UpdateUserRolesAsync(userId, new List<string> { "Moderator" }));
+        invalidEx.ErrorCode.Should().Be(ErrorCodes.AdminInvalidRole);
     }
 }

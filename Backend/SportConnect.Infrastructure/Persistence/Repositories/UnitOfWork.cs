@@ -1,5 +1,8 @@
-using SportConnect.Application.Interfaces;
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using SportConnect.Infrastructure.Persistence.Context;
+using SportConnect.Application.Interfaces.Repositories;
 
 namespace SportConnect.Infrastructure.Persistence.Repositories;
 
@@ -70,7 +73,56 @@ public class UnitOfWork : IUnitOfWork
 
     public async Task BeginTransactionAsync()
     {
+        if (!_context.Database.IsRelational())
+        {
+            return;
+        }
+
         _transaction = await _context.Database.BeginTransactionAsync();
+    }
+
+    public async Task AcquireAppLockAsync(string resourceName, int timeoutMs = 10000)
+    {
+        if (!_context.Database.IsRelational())
+        {
+            return;
+        }
+
+        var connection = _context.Database.GetDbConnection();
+        if (connection.State != ConnectionState.Open)
+        {
+            await _context.Database.OpenConnectionAsync();
+        }
+
+        await using var command = connection.CreateCommand();
+        command.Transaction = _transaction?.GetDbTransaction();
+        command.CommandText = "EXEC @Result = sp_getapplock @Resource = @Resource, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = @LockTimeout;";
+
+        var resultParam = command.CreateParameter();
+        resultParam.ParameterName = "@Result";
+        resultParam.DbType = DbType.Int32;
+        resultParam.Direction = ParameterDirection.Output;
+        command.Parameters.Add(resultParam);
+
+        var resourceParam = command.CreateParameter();
+        resourceParam.ParameterName = "@Resource";
+        resourceParam.DbType = DbType.String;
+        resourceParam.Size = 255;
+        resourceParam.Value = resourceName;
+        command.Parameters.Add(resourceParam);
+
+        var timeoutParam = command.CreateParameter();
+        timeoutParam.ParameterName = "@LockTimeout";
+        timeoutParam.DbType = DbType.Int32;
+        timeoutParam.Value = timeoutMs;
+        command.Parameters.Add(timeoutParam);
+
+        await command.ExecuteNonQueryAsync();
+        var lockResult = resultParam.Value is int code ? code : Convert.ToInt32(resultParam.Value);
+        if (lockResult < 0)
+        {
+            throw new InvalidOperationException($"Failed to acquire SQL app lock '{resourceName}' (code {lockResult}).");
+        }
     }
 
     public async Task CommitTransactionAsync()

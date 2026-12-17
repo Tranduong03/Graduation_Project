@@ -4,14 +4,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.DTOs.Recommendation;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Application.Services.Scoring;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Recommendation;
+using SportConnect.Application.Services.Teams;
+using SportConnect.Application.Services.Users;
 
 namespace SportConnect.UnitTests.Wave2;
 
@@ -367,6 +370,7 @@ public class RecommendationServiceTests
 
         public Task<int> CompleteAsync() => _inner.CompleteAsync();
         public Task BeginTransactionAsync() => _inner.BeginTransactionAsync();
+        public Task AcquireAppLockAsync(string resourceName, int timeoutMs = 10000) => _inner.AcquireAppLockAsync(resourceName, timeoutMs);
         public Task CommitTransactionAsync() => _inner.CommitTransactionAsync();
         public Task RollbackTransactionAsync() => _inner.RollbackTransactionAsync();
         public void Dispose() => _inner.Dispose();

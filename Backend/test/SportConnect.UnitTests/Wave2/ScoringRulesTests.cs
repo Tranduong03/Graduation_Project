@@ -1,8 +1,8 @@
 using FluentAssertions;
 using SportConnect.Application.DTOs.Public;
-using SportConnect.Application.Interfaces;
 using SportConnect.Application.Services.Scoring;
 using SportConnect.Core.Entities;
+using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.UnitTests.Wave2;
 

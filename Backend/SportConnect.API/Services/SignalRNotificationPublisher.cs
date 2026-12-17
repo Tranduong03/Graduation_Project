@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 using SportConnect.API.Hubs;
-using SportConnect.Application.Interfaces;
+using SportConnect.Application.Interfaces.External;
 
 namespace SportConnect.API.Services;
 

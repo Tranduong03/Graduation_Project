@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Constants;
 using SportConnect.Application.DTOs.Admin;
+using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 

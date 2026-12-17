@@ -1,12 +1,15 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using SportConnect.Application.Interfaces;
 using SportConnect.Application.Options;
-using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Services;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Bookings;
+using SportConnect.Application.Services.Payment;
 
 namespace SportConnect.UnitTests.Wave2;
 

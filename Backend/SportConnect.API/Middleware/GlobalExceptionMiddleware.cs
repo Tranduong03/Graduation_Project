@@ -1,7 +1,7 @@
 using System.Text.Json;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Exceptions;
+using SportConnect.Application.Interfaces.External;
 
 namespace SportConnect.API.Middleware;
 

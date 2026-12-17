@@ -1,7 +1,7 @@
 using FluentAssertions;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Constants;
 using SportConnect.Infrastructure.Services;
+using SportConnect.Application.Interfaces.External;
 
 namespace SportConnect.UnitTests.Wave1;
 

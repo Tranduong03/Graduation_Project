@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Context;
+using SportConnect.Application.Interfaces.Repositories;
 
 namespace SportConnect.Infrastructure.Persistence.Repositories;
 

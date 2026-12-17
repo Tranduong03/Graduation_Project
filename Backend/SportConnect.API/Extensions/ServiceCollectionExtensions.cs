@@ -1,11 +1,24 @@
+using System.Security.Claims;
+using System.Text.Json;
+using System.Threading.RateLimiting;
 using SportConnect.API.Services;
-using SportConnect.Application.Interfaces;
 using SportConnect.Application.Options;
-using SportConnect.Application.Services;
 using SportConnect.Application.Services.Owner;
 using SportConnect.Application.Services.Scoring;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.Infrastructure.Services;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Admin;
+using SportConnect.Application.Services.Auth;
+using SportConnect.Application.Services.Bookings;
+using SportConnect.Application.Services.Matches;
+using SportConnect.Application.Services.Payment;
+using SportConnect.Application.Services.Public;
+using SportConnect.Application.Services.Recommendation;
+using SportConnect.Application.Services.Teams;
+using SportConnect.Application.Services.Users;
 
 namespace SportConnect.API.Extensions;
 
@@ -90,6 +103,50 @@ public static class ServiceCollectionExtensions
 
         // SignalR
         services.AddSignalR();
+
+        // Rate Limiting (SEC-06)
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+                var payload = JsonSerializer.Serialize(new
+                {
+                    isSuccess = false,
+                    message = "Quá nhiều yêu cầu. Vui lòng thử lại sau ít phút."
+                });
+                await context.HttpContext.Response.WriteAsync(payload, cancellationToken);
+            };
+
+            options.AddPolicy("auth-strict", httpContext =>
+            {
+                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+            });
+
+            options.AddPolicy("booking-write", httpContext =>
+            {
+                var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var partitionKey = !string.IsNullOrEmpty(userId)
+                    ? $"user:{userId}"
+                    : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+
+                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+            });
+        });
 
         return services;
     }

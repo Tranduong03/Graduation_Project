@@ -1,7 +1,8 @@
+using SportConnect.Application.Interfaces.External;
+
 namespace SportConnect.Infrastructure.Services;
 
 using Microsoft.EntityFrameworkCore;
-using SportConnect.Application.Interfaces;
 using SportConnect.Infrastructure.Persistence.Context;
 
 public class StaffPermissionService : IStaffPermissionService

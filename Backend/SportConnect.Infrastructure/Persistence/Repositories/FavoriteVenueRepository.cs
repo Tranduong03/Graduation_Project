@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SportConnect.Application.DTOs;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Context;
+using SportConnect.Application.DTOs.User;
+using SportConnect.Application.Interfaces.Repositories;
 
 namespace SportConnect.Infrastructure.Persistence.Repositories;
 

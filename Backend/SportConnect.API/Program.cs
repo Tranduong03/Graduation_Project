@@ -154,8 +154,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// 3. CORS — phải trước Authentication
+// 3. CORS — phải trước Authentication & RateLimiter
 app.UseCors("AllowFrontend");
+
+app.UseRateLimiter();
 
 if (!app.Environment.IsDevelopment())
 {

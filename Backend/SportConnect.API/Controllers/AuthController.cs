@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SportConnect.Application.DTOs.Auth;
-using SportConnect.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
@@ -18,6 +19,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> Login([FromBody] LoginDto loginDto)
     {
         var result = await _authService.LoginAsync(loginDto);
@@ -28,6 +30,7 @@ public class AuthController : ControllerBase
     /// Admin login — yêu cầu thêm AdminKey, xác thực role Admin trong DB
     /// </summary>
     [HttpPost("admin-login")]
+    [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> AdminLogin([FromBody] AdminLoginDto dto)
     {
         var result = await _authService.AdminLoginAsync(dto);
@@ -35,6 +38,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
+    [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> Register([FromBody] RegisterDto registerDto)
     {
         var result = await _authService.RegisterAsync(registerDto);
@@ -42,6 +46,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("google-login")]
+    [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginDto googleLoginDto)
     {
         var result = await _authService.GoogleLoginAsync(googleLoginDto);
@@ -66,6 +71,7 @@ public class AuthController : ControllerBase
     /// </summary>
     [Authorize]
     [HttpPost("refresh-token")]
+    [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> RefreshToken()
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -77,6 +83,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("refresh")]
+    [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> Refresh([FromBody] RefreshTokenDto dto)
     {
         var result = await _authService.RefreshAsync(dto);
@@ -96,6 +103,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("forgot-password")]
+    [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Email))
@@ -106,6 +114,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
     {
         await _authService.ResetPasswordAsync(dto);

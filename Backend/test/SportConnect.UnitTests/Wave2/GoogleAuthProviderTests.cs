@@ -62,9 +62,11 @@ public class GoogleAuthProviderTests
     [InlineData(HttpStatusCode.OK, "<html>502 Bad Gateway</html>", "AUTH_INVALID_GOOGLE_TOKEN")]
     [InlineData(HttpStatusCode.OK, "[]", "AUTH_INVALID_GOOGLE_TOKEN")]
     [InlineData(HttpStatusCode.OK, "null", "AUTH_INVALID_GOOGLE_TOKEN")]
-    [InlineData(HttpStatusCode.OK, """{"email":123,"sub":true}""", "AUTH_GOOGLE_EMAIL_MISSING")]
+    [InlineData(HttpStatusCode.OK, """{"email":123,"sub":true}""", "AUTH_INVALID_GOOGLE_TOKEN")]
     [InlineData(HttpStatusCode.OK, """{"sub":"g-1","email":"u@gmail.com","email_verified":false}""", "AUTH_INVALID_GOOGLE_TOKEN")]
-    [InlineData(HttpStatusCode.OK, """{"sub":"g-999","name":"No Email"}""", "AUTH_GOOGLE_EMAIL_MISSING")]
+    [InlineData(HttpStatusCode.OK, """{"sub":"g-1","email":"u@gmail.com"}""", "AUTH_INVALID_GOOGLE_TOKEN")]
+    [InlineData(HttpStatusCode.OK, """{"sub":"","email":"u@gmail.com","email_verified":true}""", "AUTH_INVALID_GOOGLE_TOKEN")]
+    [InlineData(HttpStatusCode.OK, """{"sub":"g-999","name":"No Email","email_verified":true}""", "AUTH_GOOGLE_EMAIL_MISSING")]
     public async Task VerifyTokenAsync_ThrowsExpectedBadRequest_OnMalformedUnverifiedOrMissingPayload(
         HttpStatusCode statusCode,
         string body,
@@ -99,8 +101,10 @@ public class GoogleAuthProviderTests
         provider2.ApplyExternalIdentity(user, new ExternalUserInfo("sub-1", "u@gmail.com", "U", ""));
         user.GoogleId.Should().Be("sub-1");
 
-        // Does not overwrite existing GoogleId
-        provider2.ApplyExternalIdentity(user, new ExternalUserInfo("sub-2", "u@gmail.com", "U", ""));
+        // Rejects mismatched GoogleId when already linked
+        var mismatchEx = Assert.Throws<BadRequestException>(() =>
+            provider2.ApplyExternalIdentity(user, new ExternalUserInfo("sub-2", "u@gmail.com", "U", "")));
+        mismatchEx.ErrorCode.Should().Be(ErrorCodes.AuthGoogleAccountMismatch);
         user.GoogleId.Should().Be("sub-1");
     }
 }

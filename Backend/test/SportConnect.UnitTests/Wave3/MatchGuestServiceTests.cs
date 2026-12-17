@@ -1,12 +1,13 @@
 using FluentAssertions;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
 using MatchEntity = SportConnect.Core.Entities.Match;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Matches;
 
 namespace SportConnect.UnitTests.Wave3;
 

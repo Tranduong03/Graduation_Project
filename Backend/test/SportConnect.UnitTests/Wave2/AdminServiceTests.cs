@@ -1,10 +1,10 @@
 using FluentAssertions;
 using Moq;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Services.Admin;
 
 namespace SportConnect.UnitTests.Wave2;
 
@@ -254,9 +254,10 @@ public class AdminServiceTests
         await service.ToggleUserStatusAsync(lockedUserId);
         lockedUser.Status.Should().BeTrue();
 
-        // UpdateUserRoles creates missing roles including Default when empty/whitespace passed
-        await service.UpdateUserRolesAsync(lockedUserId, new List<string> { "  ", "Moderator" });
-        repo.Verify(r => r.AddRoleAsync(It.Is<Role>(role => role.RoleName == "Moderator")), Times.Once);
-        repo.Verify(r => r.AddRoleAsync(It.Is<Role>(role => role.RoleName == AppRoles.Default)), Times.Once);
+        // UpdateUserRoles rejects unknown roles instead of creating them
+        var invalidRoleEx = await Assert.ThrowsAsync<BadRequestException>(() =>
+            service.UpdateUserRolesAsync(lockedUserId, new List<string> { "  ", "Moderator" }));
+        invalidRoleEx.ErrorCode.Should().Be(ErrorCodes.AdminInvalidRole);
+        repo.Verify(r => r.AddRoleAsync(It.IsAny<Role>()), Times.Never);
     }
 }

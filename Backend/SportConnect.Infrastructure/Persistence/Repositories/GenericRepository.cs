@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using SportConnect.Application.Interfaces;
 using SportConnect.Infrastructure.Persistence.Context;
+using SportConnect.Application.Interfaces.Repositories;
 
 namespace SportConnect.Infrastructure.Persistence.Repositories;
 

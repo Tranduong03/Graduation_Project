@@ -1,10 +1,10 @@
 using FluentAssertions;
 using Moq;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Services.Bookings;
 
 namespace SportConnect.UnitTests.Wave2;
 

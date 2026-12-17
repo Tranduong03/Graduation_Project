@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react';
 import Ribbon1a from '../ui/Ribbon1a';
 import Ribbon1b from '../ui/Ribbon1b';
 import Ribbon2a from '../ui/Ribbon2a';
@@ -69,20 +68,6 @@ export default function BookingCard2({
   const RibbonPayment = isPaid ? Ribbon2a : Ribbon2b;
   const paymentText = isPaid ? 'Đã xác nhận' : 'Chưa thanh toán';
 
-  const [autoTriggered, setAutoTriggered] = useState(false);
-  
-  // Tự động xác nhận nếu đơn sắp bắt đầu dưới 30 phút hoặc đã qua giờ bắt đầu (diffMins <= 30)
-  const startTimeMs = new Date(booking.startTime).getTime();
-  const diffMins = (startTimeMs - Date.now()) / (1000 * 60);
-  const isAutoConfirm = !!onConfirm && (diffMins <= 30);
-
-  useEffect(() => {
-    if (isAutoConfirm && onConfirm && !isConfirming && !autoTriggered) {
-      setAutoTriggered(true);
-      onConfirm(booking.id);
-    }
-  }, [isAutoConfirm, onConfirm, booking.id, isConfirming, autoTriggered]);
-
   const buttonText = isConfirming ? 'ĐANG DUYỆT...' : 'XÁC NHẬN';
 
   return (
@@ -115,8 +100,8 @@ export default function BookingCard2({
           <div className="booking-card2-action-col">
             <button
               onClick={() => onConfirm(booking.id)}
-              disabled={isConfirming || isAutoConfirm}
-              className={`booking-card2-btn-confirm ${isAutoConfirm ? 'auto-disabled' : ''}`}
+              disabled={isConfirming}
+              className="booking-card2-btn-confirm"
             >
               {buttonText}
             </button>

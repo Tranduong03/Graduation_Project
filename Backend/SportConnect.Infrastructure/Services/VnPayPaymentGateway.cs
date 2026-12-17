@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Options;
 using SportConnect.Application.DTOs.Payment;
-using SportConnect.Application.Interfaces;
 using SportConnect.Application.Options;
+using SportConnect.Application.Interfaces.External;
 
 namespace SportConnect.Infrastructure.Services;
 

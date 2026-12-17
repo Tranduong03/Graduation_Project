@@ -9,12 +9,15 @@ using Microsoft.Extensions.Options;
 using Moq;
 using SportConnect.API.Controllers;
 using SportConnect.Application.DTOs.Payment;
-using SportConnect.Application.Interfaces;
 using SportConnect.Application.Options;
-using SportConnect.Application.Services;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Services;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Bookings;
+using SportConnect.Application.Services.Payment;
 
 namespace SportConnect.UnitTests.Characterization;
 

@@ -1,8 +1,8 @@
 using System.Globalization;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Application.Interfaces.Repositories;
 
 namespace SportConnect.Application.Services.Owner;
 

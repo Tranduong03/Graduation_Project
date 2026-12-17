@@ -1,5 +1,5 @@
-using SportConnect.Application.Interfaces;
 
+using SportConnect.Application.Interfaces.Services;
 namespace SportConnect.Application.Services.Scoring;
 
 public sealed class MatchSportScoringRule : IMatchScoringRule

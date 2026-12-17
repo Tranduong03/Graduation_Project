@@ -9,14 +9,19 @@ using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.DTOs.Team;
 using SportConnect.Application.DTOs.User;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Application.Services.Owner;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.Infrastructure.Services;
 using SportConnect.UnitTests.Helpers;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Bookings;
+using SportConnect.Application.Services.Matches;
+using SportConnect.Application.Services.Public;
+using SportConnect.Application.Services.Teams;
+using SportConnect.Application.Services.Users;
 
 namespace SportConnect.UnitTests.Wave1;
 
@@ -159,7 +164,7 @@ public class ExceptionStatusMappingTests
         var courtId = Guid.NewGuid();
         var slotStart = DateTime.UtcNow.Date.AddDays(2).AddHours(14);
 
-        db.Venues.Add(new Venue { Id = venueId, OwnerId = ownerId, Name = "V", Address = "A", SportTypes = ["Cầu lông"] });
+        db.Venues.Add(new Venue { Id = venueId, OwnerId = ownerId, Name = "V", Address = "A", SportTypes = ["Cầu lông"], OperatingStartHour = TimeSpan.FromHours(6), OperatingEndHour = TimeSpan.FromHours(22) });
         db.Courts.Add(new Court { Id = courtId, VenueId = venueId, CourtName = "C1" });
         db.Bookings.Add(new Booking { BookerId = Guid.NewGuid(), CourtId = courtId, StartTime = slotStart, EndTime = slotStart.AddHours(1), Status = "CONFIRMED", TotalPrice = 100000m });
         await db.SaveChangesAsync();

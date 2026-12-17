@@ -2,10 +2,10 @@ using System.Net;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Moq;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Services;
 using SportConnect.UnitTests.Helpers;
+using SportConnect.Application.Interfaces.External;
 
 namespace SportConnect.UnitTests.Wave2;
 

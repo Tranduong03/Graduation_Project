@@ -1,10 +1,10 @@
 using FluentAssertions;
-using SportConnect.Application.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
 using MatchEntity = SportConnect.Core.Entities.Match;
+using SportConnect.Application.Services.Matches;
 
 namespace SportConnect.UnitTests.Wave3;
 

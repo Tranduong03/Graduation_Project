@@ -1,7 +1,7 @@
 using FluentAssertions;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Core.Entities;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Bookings;
 
 namespace SportConnect.UnitTests.Wave3;
 

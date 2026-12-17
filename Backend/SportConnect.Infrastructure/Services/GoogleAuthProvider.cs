@@ -1,10 +1,10 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using SportConnect.Application.DTOs.Auth;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Application.Interfaces.External;
 
 namespace SportConnect.Infrastructure.Services;
 
@@ -61,8 +61,8 @@ public class GoogleAuthProvider : IExternalAuthProvider
             throw new BadRequestException("Invalid Google token.", ErrorCodes.AuthInvalidGoogleToken);
         }
 
-        if (payload.TryGetProperty("email_verified", out var verifiedProp) &&
-            verifiedProp.ValueKind == JsonValueKind.False)
+        if (!payload.TryGetProperty("email_verified", out var verifiedProp) ||
+            verifiedProp.ValueKind != JsonValueKind.True)
         {
             throw new BadRequestException("Invalid Google token.", ErrorCodes.AuthInvalidGoogleToken);
         }
@@ -70,7 +70,12 @@ public class GoogleAuthProvider : IExternalAuthProvider
         var email = GetOptionalString(payload, "email");
         var name = GetOptionalString(payload, "name") ?? string.Empty;
         var picture = GetOptionalString(payload, "picture") ?? string.Empty;
-        var googleId = GetOptionalString(payload, "sub") ?? string.Empty;
+        var googleId = GetOptionalString(payload, "sub");
+
+        if (string.IsNullOrWhiteSpace(googleId))
+        {
+            throw new BadRequestException("Invalid Google token.", ErrorCodes.AuthInvalidGoogleToken);
+        }
 
         if (string.IsNullOrEmpty(email))
         {
@@ -85,10 +90,23 @@ public class GoogleAuthProvider : IExternalAuthProvider
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(externalUser);
 
-        if (string.IsNullOrEmpty(user.GoogleId) && !string.IsNullOrEmpty(externalUser.ProviderKey))
+        if (string.IsNullOrWhiteSpace(externalUser.ProviderKey))
         {
-            user.GoogleId = externalUser.ProviderKey;
+            throw new BadRequestException("Invalid Google token.", ErrorCodes.AuthInvalidGoogleToken);
         }
+
+        if (!string.IsNullOrEmpty(user.GoogleId))
+        {
+            if (!string.Equals(user.GoogleId, externalUser.ProviderKey, StringComparison.Ordinal))
+            {
+                throw new BadRequestException(
+                    "Tài khoản này đã được liên kết với một tài khoản Google khác.",
+                    ErrorCodes.AuthGoogleAccountMismatch);
+            }
+            return;
+        }
+
+        user.GoogleId = externalUser.ProviderKey;
     }
 
     private static string? GetOptionalString(JsonElement obj, string propertyName) =>

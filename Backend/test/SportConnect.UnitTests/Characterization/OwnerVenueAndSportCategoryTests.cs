@@ -1,12 +1,12 @@
 using FluentAssertions;
 using SportConnect.Application.DTOs.Admin;
 using SportConnect.Application.DTOs.Owner;
-using SportConnect.Application.Services;
 using SportConnect.Application.Services.Owner;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
+using SportConnect.Application.Services.Admin;
 
 namespace SportConnect.UnitTests.Characterization;
 

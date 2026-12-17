@@ -1,6 +1,7 @@
 using SportConnect.Application.DTOs.Owner;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.Application.Services.Owner;
 

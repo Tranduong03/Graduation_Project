@@ -1,9 +1,9 @@
 using FluentAssertions;
 using Moq;
-using SportConnect.Application.DTOs;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Core.Entities;
+using SportConnect.Application.DTOs.User;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Services.Users;
 
 namespace SportConnect.UnitTests.Wave2;
 

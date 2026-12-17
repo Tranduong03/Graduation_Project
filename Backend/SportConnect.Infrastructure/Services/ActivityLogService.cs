@@ -1,7 +1,8 @@
+using SportConnect.Application.Interfaces.External;
+
 namespace SportConnect.Infrastructure.Services;
 
 using System.Text.Json;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Context;
 

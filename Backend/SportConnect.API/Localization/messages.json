@@ -91,6 +91,10 @@
     "vi": "Phương thức đăng nhập không được hỗ trợ: {0}.",
     "en": "Unsupported external login provider: {0}."
   },
+  "AUTH_GOOGLE_ACCOUNT_MISMATCH": {
+    "vi": "Tài khoản này đã được liên kết với một tài khoản Google khác.",
+    "en": "This account is already linked to a different Google account."
+  },
   "BOOKING_VENUE_NOT_FOUND": {
     "vi": "Không tìm thấy cơ sở thể thao.",
     "en": "Venue not found"
@@ -110,6 +114,18 @@
   "BOOKING_SLOT_UNAVAILABLE": {
     "vi": "Khung giờ đã chọn không còn trống.",
     "en": "The selected time slot is no longer available."
+  },
+  "BOOKING_VENUE_INACTIVE": {
+    "vi": "Cơ sở thể thao hiện chưa được kích hoạt hoặc đang tạm ngưng.",
+    "en": "This venue is not currently active."
+  },
+  "BOOKING_COURT_UNAVAILABLE": {
+    "vi": "Sân con hiện không khả dụng để đặt lịch.",
+    "en": "This court is not available for booking."
+  },
+  "BOOKING_OUTSIDE_OPERATING_HOURS": {
+    "vi": "Khung giờ đặt nằm ngoài giờ hoạt động của cơ sở.",
+    "en": "Booking time is outside the venue operating hours."
   },
   "MATCH_NOT_FOUND": {
     "vi": "Không tìm thấy kèo đấu.",
@@ -266,6 +282,10 @@
   "ADMIN_REJECT_REASON_REQUIRED": {
     "vi": "Vui lòng cung cấp lý do từ chối.",
     "en": "Please provide a rejection reason."
+  },
+  "ADMIN_INVALID_ROLE": {
+    "vi": "Vai trò không hợp lệ hoặc không tồn tại trong hệ thống.",
+    "en": "Invalid or unknown role."
   },
   "PAYMENT_ORDER_NOT_FOUND": {
     "vi": "Không tìm thấy đơn đặt sân.",

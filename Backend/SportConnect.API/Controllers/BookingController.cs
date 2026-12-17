@@ -1,9 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SportConnect.Application.DTOs.Public;
-using SportConnect.Application.Interfaces;
 using SportConnect.Core.Constants;
+using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
@@ -35,6 +36,7 @@ public class BookingController : ControllerBase
 
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting("booking-write")]
     public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
     {
         var booking = await _bookingService.CreateBookingAsync(GetUserId(), dto);

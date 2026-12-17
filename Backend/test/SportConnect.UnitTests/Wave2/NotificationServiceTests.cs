@@ -1,9 +1,10 @@
 using System.Linq.Expressions;
 using FluentAssertions;
 using Moq;
-using SportConnect.Application.Interfaces;
-using SportConnect.Application.Services;
 using SportConnect.Core.Entities;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Services.Users;
 
 namespace SportConnect.UnitTests.Wave2;
 
