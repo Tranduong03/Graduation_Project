@@ -1,33 +1,41 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ownerService } from '../../services/ownerService';
+import type {
+  CreateCourtDto,
+  OwnerOnboardingPayload,
+  UpdateCourtDto,
+  UpdateVenueDto,
+  UpsertPriceRuleDto,
+} from '../../types/venue';
 import { queryKeys } from '../queryKeys';
 
 export const useSaveDraft = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: any) => ownerService.saveDraft(data),
+    mutationFn: (data: OwnerOnboardingPayload) => ownerService.saveDraft(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.onboardingStatus });
-    }
+    },
   });
 };
 
 export const useSubmitOnboarding = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: any) => ownerService.submitOnboarding(data),
+    mutationFn: (data: OwnerOnboardingPayload) => ownerService.submitOnboarding(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.onboardingStatus });
-    }
+    },
   });
 };
 
 export const useAddCourt = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ venueId, data }: { venueId: string; data: any }) => ownerService.addCourt(venueId, data),
+    mutationFn: ({ venueId, data }: { venueId: string; data: CreateCourtDto }) =>
+      ownerService.addCourt(venueId, data),
     onSuccess: (_, { venueId }) => {
-      queryClient.invalidateQueries({ queryKey: ['ownerCourts', venueId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerCourts(venueId) });
     },
   });
 };
@@ -35,9 +43,10 @@ export const useAddCourt = () => {
 export const useUpdateCourt = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ venueId, courtId, data }: { venueId: string; courtId: string; data: any }) => ownerService.updateCourt(venueId, courtId, data),
+    mutationFn: ({ venueId, courtId, data }: { venueId: string; courtId: string; data: UpdateCourtDto }) =>
+      ownerService.updateCourt(venueId, courtId, data),
     onSuccess: (_, { venueId }) => {
-      queryClient.invalidateQueries({ queryKey: ['ownerCourts', venueId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerCourts(venueId) });
     },
   });
 };
@@ -45,9 +54,10 @@ export const useUpdateCourt = () => {
 export const useDeleteCourt = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ venueId, courtId }: { venueId: string; courtId: string }) => ownerService.deleteCourt(venueId, courtId),
+    mutationFn: ({ venueId, courtId }: { venueId: string; courtId: string }) =>
+      ownerService.deleteCourt(venueId, courtId),
     onSuccess: (_, { venueId }) => {
-      queryClient.invalidateQueries({ queryKey: ['ownerCourts', venueId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerCourts(venueId) });
     },
   });
 };
@@ -55,9 +65,10 @@ export const useDeleteCourt = () => {
 export const useUpsertPriceRules = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ venueId, data }: { venueId: string; data: any[] }) => ownerService.upsertPriceRules(venueId, data),
+    mutationFn: ({ venueId, data }: { venueId: string; data: UpsertPriceRuleDto[] }) =>
+      ownerService.upsertPriceRules(venueId, data),
     onSuccess: (_, { venueId }) => {
-      queryClient.invalidateQueries({ queryKey: ['ownerPriceRules', venueId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerPriceRules(venueId) });
     },
   });
 };
@@ -65,10 +76,11 @@ export const useUpsertPriceRules = () => {
 export const useUpdateVenue = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ venueId, data }: { venueId: string; data: any }) => ownerService.updateVenue(venueId, data),
+    mutationFn: ({ venueId, data }: { venueId: string; data: UpdateVenueDto }) =>
+      ownerService.updateVenue(venueId, data),
     onSuccess: (_, { venueId }) => {
-      queryClient.invalidateQueries({ queryKey: ['ownerVenues', venueId] });
-      queryClient.invalidateQueries({ queryKey: ['ownerVenues'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerVenueDetail(venueId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerVenues });
     },
   });
 };
@@ -76,9 +88,10 @@ export const useUpdateVenue = () => {
 export const useAddVenueImage = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ venueId, data }: { venueId: string; data: { imageUrl: string; imageType: string } }) => ownerService.addVenueImage(venueId, data),
+    mutationFn: ({ venueId, data }: { venueId: string; data: { imageUrl: string; imageType: string } }) =>
+      ownerService.addVenueImage(venueId, data),
     onSuccess: (_, { venueId }) => {
-      queryClient.invalidateQueries({ queryKey: ['ownerVenues', venueId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerVenueDetail(venueId) });
     },
   });
 };
@@ -86,9 +99,10 @@ export const useAddVenueImage = () => {
 export const useDeleteVenueImage = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ venueId, imageId }: { venueId: string; imageId: string }) => ownerService.deleteVenueImage(venueId, imageId),
+    mutationFn: ({ venueId, imageId }: { venueId: string; imageId: string }) =>
+      ownerService.deleteVenueImage(venueId, imageId),
     onSuccess: (_, { venueId }) => {
-      queryClient.invalidateQueries({ queryKey: ['ownerVenues', venueId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerVenueDetail(venueId) });
     },
   });
 };

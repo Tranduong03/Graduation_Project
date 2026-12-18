@@ -4,11 +4,21 @@ import { useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenues, useSportCategories } from '../../hooks/queries/usePublicQueries';
 import { useUnreadNotificationsCount } from '../../hooks/queries/useNotificationQueries';
-import { jwtDecode } from 'jwt-decode';
+import { useFavoriteVenues } from '../../hooks/queries/useFavoriteQueries';
+import { useToggleFavorite } from '../../hooks/mutations/useFavoriteMutations';
 import VenueDetailSheet from './VenueDetailSheet';
 import { ensureValidToken } from '../../utils/auth';
+import { decodeToken } from '../../utils/authSession';
 import { FALLBACK_SPORTS } from '../../utils/sport';
 import { formatOperatingHour } from '../../utils/time';
+
+function formatTodayDisplay(): string {
+  const date = new Date();
+  const days = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+  const dayName = days[date.getDay()];
+  const dateStr = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `${dayName}, ${dateStr}`;
+}
 
 export default function HomePage() {
   const [activeSport, setActiveSport] = useState('');
@@ -17,13 +27,11 @@ export default function HomePage() {
   
   const [userName, setUserName] = useState('Khách');
   const [userAvatar, setUserAvatar] = useState('');
-  const [currentDate, setCurrentDate] = useState('');
-  const [favorites, setFavorites] = useState<any[]>([]);
+  const [currentDate] = useState(formatTodayDisplay);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Auth & Favorites States
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userId, setUserId] = useState('');
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
 
@@ -31,32 +39,21 @@ export default function HomePage() {
   const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
-  useEffect(() => {
-    // 1. Format Ngày (VD: Thứ năm, 14/05/2026)
-    const date = new Date();
-    const days = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
-    const dayName = days[date.getDay()];
-    const dateStr = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    setCurrentDate(`${dayName}, ${dateStr}`);
+  const { data: favoriteVenues = [] } = useFavoriteVenues(isLoggedIn);
+  const toggleFavoriteMutation = useToggleFavorite();
+  const favorites = favoriteVenues.map((fav) => fav.venueId);
 
-    // 2. Decode Token lấy tên User & Avatar
+  useEffect(() => {
+    // Decode Token lấy tên User & Avatar
     const verifyAndLoadUser = async () => {
       const validToken = await ensureValidToken();
       if (validToken) {
-        try {
-          const decoded: any = jwtDecode(validToken);
+        const decoded = decodeToken(validToken);
+        if (decoded) {
           setUserName(decoded.FullName || decoded.unique_name || 'Khách hàng');
           setUserAvatar(decoded.AvatarUrl || '/icon/avata_boy_1.avif');
           setIsLoggedIn(true);
-          const uId = decoded.id || decoded.sub || 'default';
-          setUserId(uId);
-
-          // Load user-specific favorites
-          const savedFavorites = localStorage.getItem(`favorites_${uId}`);
-          if (savedFavorites) {
-            setFavorites(JSON.parse(savedFavorites));
-          }
-        } catch (err) {
+        } else {
           setIsLoggedIn(false);
         }
       } else {
@@ -78,29 +75,23 @@ export default function HomePage() {
     }
   }, [toastMessage]);
 
-  const toggleFavorite = (venueId: any) => {
+  const toggleFavorite = async (venueId: string) => {
     if (!isLoggedIn) {
       setShowLoginModal(true);
       return;
     }
 
-    let newFavorites;
-    if (favorites.includes(venueId)) {
-      newFavorites = favorites.filter(id => id !== venueId);
-      setToastMessage('Đã xóa khỏi danh sách yêu thích');
-    } else {
-      newFavorites = [...favorites, venueId];
-      setToastMessage('Đã thêm vào danh sách yêu thích');
-    }
-    setFavorites(newFavorites);
-    if (userId) {
-      localStorage.setItem(`favorites_${userId}`, JSON.stringify(newFavorites));
+    try {
+      const result = await toggleFavoriteMutation.mutateAsync(venueId);
+      setToastMessage(result.isFavorite ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi danh sách yêu thích');
+    } catch {
+      setToastMessage('Không thể cập nhật danh sách yêu thích');
     }
   };
 
   const { data: venues = [], isLoading } = usePublicVenues(searchTerm);
   const { data: unreadResponse } = useUnreadNotificationsCount();
-  const unreadCount = typeof unreadResponse === 'number' ? unreadResponse : unreadResponse?.data || 0;
+  const unreadCount = unreadResponse ?? 0;
 
   const displayVenues = venues.filter((venue: any) => {
     const matchesSport = activeSport

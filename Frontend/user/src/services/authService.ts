@@ -1,27 +1,36 @@
 import axiosClient from '../api/axiosClient';
+import type { ApiMessageResponse } from '../types/api';
+import type {
+  AuthTokenResponse,
+  ChangePasswordRequest,
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+} from '../types/auth';
 
 export const authService = {
-  login: (data: any) => {
-    return axiosClient.post('/Auth/login', data);
-  },
-  
-  register: (data: any) => {
-    return axiosClient.post('/Auth/register', data);
-  },
-  
-  googleLogin: (token: string) => {
-    return axiosClient.post('/Auth/google-login', { token });
+  login: (data: LoginRequest): Promise<AuthTokenResponse> => {
+    return axiosClient.post('/Auth/login', data) as unknown as Promise<AuthTokenResponse>;
   },
 
-  forgotPassword: (data: { email: string }) => {
-    return axiosClient.post('/Auth/forgot-password', data);
+  register: (data: RegisterRequest): Promise<AuthTokenResponse> => {
+    return axiosClient.post('/Auth/register', data) as unknown as Promise<AuthTokenResponse>;
   },
 
-  resetPassword: (data: { email: string; otp: string; newPassword: string }) => {
-    return axiosClient.post('/Auth/reset-password', data);
+  googleLogin: (token: string): Promise<AuthTokenResponse> => {
+    return axiosClient.post('/Auth/google-login', { token }) as unknown as Promise<AuthTokenResponse>;
   },
 
-  changePassword: (data: any) => {
-    return axiosClient.put('/Auth/change-password', data);
-  }
+  forgotPassword: (data: ForgotPasswordRequest): Promise<ApiMessageResponse> => {
+    return axiosClient.post('/Auth/forgot-password', data) as unknown as Promise<ApiMessageResponse>;
+  },
+
+  resetPassword: (data: ResetPasswordRequest): Promise<ApiMessageResponse> => {
+    return axiosClient.post('/Auth/reset-password', data) as unknown as Promise<ApiMessageResponse>;
+  },
+
+  changePassword: (data: ChangePasswordRequest): Promise<ApiMessageResponse> => {
+    return axiosClient.put('/Auth/change-password', data) as unknown as Promise<ApiMessageResponse>;
+  },
 };

@@ -1,30 +1,17 @@
 import axiosClient from '../api/axiosClient';
+import type { ApiResponse } from '../types/api';
+import type { CreateReviewDto, ReviewDto } from '../types/review';
 
-export interface ReviewDto {
-  id: string;
-  venueId: string;
-  userId: string;
-  userName: string;
-  userAvatar?: string;
-  rating: number;
-  comment?: string;
-  createdAt: string;
-}
-
-export interface CreateReviewDto {
-  bookingId: string;
-  rating: number;
-  comment?: string;
-}
+export type { CreateReviewDto, ReviewDto };
 
 export const reviewService = {
   getVenueReviews: async (venueId: string): Promise<ReviewDto[]> => {
-    const res = await axiosClient.get(`/reviews/venue/${venueId}`);
-    return (res as any).data;
+    const res = (await axiosClient.get(`/reviews/venue/${venueId}`)) as unknown as ApiResponse<ReviewDto[]>;
+    return res.data;
   },
-  
+
   createReview: async (data: CreateReviewDto): Promise<ReviewDto> => {
-    const res = await axiosClient.post('/reviews', data);
-    return (res as any).data;
-  }
+    const res = (await axiosClient.post('/reviews', data)) as unknown as ApiResponse<ReviewDto>;
+    return res.data;
+  },
 };

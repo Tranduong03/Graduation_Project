@@ -1,62 +1,97 @@
 import axiosClient from '../api/axiosClient';
+import type { ApiMessageResponse, ApiResponse } from '../types/api';
+import type {
+  CourtDto,
+  CreateCourtDto,
+  OwnerOnboardingPayload,
+  OwnerOnboardingStatusDto,
+  OwnerVenueDto,
+  PriceRuleDto,
+  UpdateCourtDto,
+  UpdateVenueDto,
+  UpsertPriceRuleDto,
+  VenueImageDto,
+} from '../types/venue';
 
 export const ownerService = {
-  getOnboardingStatus: () => {
-    return axiosClient.get('/OwnerOnboarding/status');
+  getOnboardingStatus: (): Promise<ApiResponse<OwnerOnboardingStatusDto>> => {
+    return axiosClient.get('/OwnerOnboarding/status') as unknown as Promise<ApiResponse<OwnerOnboardingStatusDto>>;
   },
 
-  saveDraft: (data: any) => {
-    return axiosClient.post('/OwnerOnboarding/save-draft', data);
+  saveDraft: (data: OwnerOnboardingPayload): Promise<ApiMessageResponse> => {
+    return axiosClient.post('/OwnerOnboarding/save-draft', data) as unknown as Promise<ApiMessageResponse>;
   },
 
-  submitOnboarding: (data: any) => {
-    return axiosClient.post('/OwnerOnboarding/submit', data);
+  submitOnboarding: (data: OwnerOnboardingPayload): Promise<ApiMessageResponse> => {
+    return axiosClient.post('/OwnerOnboarding/submit', data) as unknown as Promise<ApiMessageResponse>;
   },
 
   // --- Venue Management ---
-  getMyVenues: () => {
-    return axiosClient.get('/owner/venues').then(res => (res as any).data);
-  },
-  
-  getVenueDetail: (venueId: string) => {
-    return axiosClient.get(`/owner/venues/${venueId}`).then(res => (res as any).data);
+  getMyVenues: (): Promise<OwnerVenueDto[]> => {
+    return axiosClient
+      .get('/owner/venues')
+      .then((res) => (res as unknown as ApiResponse<OwnerVenueDto[]>).data);
   },
 
-  updateVenue: (venueId: string, data: any) => {
-    return axiosClient.put(`/owner/venues/${venueId}`, data).then(res => (res as any).data);
+  getVenueDetail: (venueId: string): Promise<OwnerVenueDto> => {
+    return axiosClient
+      .get(`/owner/venues/${venueId}`)
+      .then((res) => (res as unknown as ApiResponse<OwnerVenueDto>).data);
   },
 
-  addVenueImage: (venueId: string, data: { imageUrl: string; imageType: string }) => {
-    return axiosClient.post(`/owner/venues/${venueId}/images`, data).then(res => (res as any).data);
+  updateVenue: (venueId: string, data: UpdateVenueDto): Promise<OwnerVenueDto> => {
+    return axiosClient
+      .put(`/owner/venues/${venueId}`, data)
+      .then((res) => (res as unknown as ApiResponse<OwnerVenueDto>).data);
   },
 
-  deleteVenueImage: (venueId: string, imageId: string) => {
-    return axiosClient.delete(`/owner/venues/${venueId}/images/${imageId}`).then(res => (res as any).data);
+  addVenueImage: (venueId: string, data: { imageUrl: string; imageType: string }): Promise<VenueImageDto> => {
+    return axiosClient
+      .post(`/owner/venues/${venueId}/images`, data)
+      .then((res) => (res as unknown as ApiResponse<VenueImageDto>).data);
+  },
+
+  deleteVenueImage: (venueId: string, imageId: string): Promise<boolean> => {
+    return axiosClient
+      .delete(`/owner/venues/${venueId}/images/${imageId}`)
+      .then((res) => (res as unknown as ApiResponse<boolean>).data);
   },
 
   // --- Courts ---
-  getCourts: (venueId: string) => {
-    return axiosClient.get(`/owner/venues/${venueId}/courts`).then(res => (res as any).data);
+  getCourts: (venueId: string): Promise<CourtDto[]> => {
+    return axiosClient
+      .get(`/owner/venues/${venueId}/courts`)
+      .then((res) => (res as unknown as ApiResponse<CourtDto[]>).data);
   },
 
-  addCourt: (venueId: string, data: { courtName: string; status?: string; sportType?: string }) => {
-    return axiosClient.post(`/owner/venues/${venueId}/courts`, data).then(res => (res as any).data);
+  addCourt: (venueId: string, data: CreateCourtDto): Promise<CourtDto> => {
+    return axiosClient
+      .post(`/owner/venues/${venueId}/courts`, data)
+      .then((res) => (res as unknown as ApiResponse<CourtDto>).data);
   },
 
-  updateCourt: (venueId: string, courtId: string, data: { courtName: string; status: string; sportType?: string }) => {
-    return axiosClient.put(`/owner/venues/${venueId}/courts/${courtId}`, data).then(res => (res as any).data);
+  updateCourt: (venueId: string, courtId: string, data: UpdateCourtDto): Promise<CourtDto> => {
+    return axiosClient
+      .put(`/owner/venues/${venueId}/courts/${courtId}`, data)
+      .then((res) => (res as unknown as ApiResponse<CourtDto>).data);
   },
 
-  deleteCourt: (venueId: string, courtId: string) => {
-    return axiosClient.delete(`/owner/venues/${venueId}/courts/${courtId}`).then(res => (res as any).data);
+  deleteCourt: (venueId: string, courtId: string): Promise<boolean> => {
+    return axiosClient
+      .delete(`/owner/venues/${venueId}/courts/${courtId}`)
+      .then((res) => (res as unknown as ApiResponse<boolean>).data);
   },
 
   // --- Pricing ---
-  getPriceRules: (venueId: string) => {
-    return axiosClient.get(`/owner/venues/${venueId}/pricerules`).then(res => (res as any).data);
+  getPriceRules: (venueId: string): Promise<PriceRuleDto[]> => {
+    return axiosClient
+      .get(`/owner/venues/${venueId}/pricerules`)
+      .then((res) => (res as unknown as ApiResponse<PriceRuleDto[]>).data);
   },
 
-  upsertPriceRules: (venueId: string, data: any[]) => {
-    return axiosClient.post(`/owner/venues/${venueId}/pricerules`, data).then(res => (res as any).data);
-  }
+  upsertPriceRules: (venueId: string, data: UpsertPriceRuleDto[]): Promise<PriceRuleDto[]> => {
+    return axiosClient
+      .post(`/owner/venues/${venueId}/pricerules`, data)
+      .then((res) => (res as unknown as ApiResponse<PriceRuleDto[]>).data);
+  },
 };

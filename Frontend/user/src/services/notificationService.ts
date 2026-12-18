@@ -1,16 +1,29 @@
 import axiosClient from '../api/axiosClient';
+import type { ApiResponse } from '../types/api';
+import type { NotificationDto } from '../types/notification';
 
 export const notificationService = {
-  getMyNotifications: () => {
-    return axiosClient.get('/notifications').then(res => (res as any).data);
+  getMyNotifications: (): Promise<NotificationDto[]> => {
+    return axiosClient
+      .get('/notifications')
+      .then((res) => (res as unknown as ApiResponse<NotificationDto[]>).data);
   },
-  getUnreadCount: () => {
-    return axiosClient.get('/notifications/unread-count').then(res => (res as any).data);
+
+  getUnreadCount: (): Promise<number> => {
+    return axiosClient
+      .get('/notifications/unread-count')
+      .then((res) => (res as unknown as ApiResponse<number>).data);
   },
-  markAsRead: (id: string) => {
-    return axiosClient.post(`/notifications/${id}/read`).then(res => (res as any).data);
+
+  markAsRead: (id: string): Promise<boolean> => {
+    return axiosClient
+      .post(`/notifications/${id}/read`)
+      .then((res) => Boolean((res as unknown as ApiResponse<boolean>).isSuccess ?? true));
   },
-  markAllAsRead: () => {
-    return axiosClient.post('/notifications/read-all').then(res => (res as any).data);
-  }
+
+  markAllAsRead: (): Promise<boolean> => {
+    return axiosClient
+      .post('/notifications/read-all')
+      .then((res) => Boolean((res as unknown as ApiResponse<boolean>).isSuccess ?? true));
+  },
 };

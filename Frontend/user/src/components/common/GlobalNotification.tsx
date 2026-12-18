@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Bell } from 'lucide-react';
 import { useSignalR } from '../../hooks/useSignalR';
 import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../hooks/queryKeys';
 import './GlobalNotification.css';
 
 export default function GlobalNotification() {
@@ -17,8 +18,8 @@ export default function GlobalNotification() {
     const handleReceive = (message: string) => {
       setNotification(message);
       // Invalidate queries so that badge count and notification list auto-refresh
-      queryClient.invalidateQueries({ queryKey: ['myNotifications'] });
-      queryClient.invalidateQueries({ queryKey: ['unreadNotificationsCount'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.myNotifications });
+      queryClient.invalidateQueries({ queryKey: queryKeys.unreadNotificationsCount });
       if (timeoutRef.current !== null) {
         window.clearTimeout(timeoutRef.current);
       }

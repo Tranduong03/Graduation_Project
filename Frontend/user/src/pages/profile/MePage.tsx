@@ -2,18 +2,9 @@ import { ChevronRight, GraduationCap, Users, Crown, Settings, Info, ShieldCheck,
 import { Link, useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
 import { useEffect, useState } from 'react';
-import { jwtDecode } from 'jwt-decode';
 import { ensureValidToken } from '../../utils/auth';
+import { clearAuthTokens, decodeToken } from '../../utils/authSession';
 import { useToast } from '../../context/ToastContext';
-
-interface JwtPayload {
-  sub: string;
-  email: string;
-  unique_name: string;
-  FullName: string;
-  AvatarUrl: string;
-  exp: number;
-}
 
 export default function MePage() {
   const navigate = useNavigate();
@@ -32,19 +23,17 @@ export default function MePage() {
         return;
       }
 
-      try {
-        const decoded = jwtDecode<JwtPayload>(validToken);
-        let name = decoded.FullName || decoded.unique_name || 'Người dùng';
-        let email = decoded.email || 'Chưa cập nhật email';
-        let avatar = decoded.AvatarUrl || '/icon/avata_boy_1.avif';
-
-        setUserInfo({ name, email, avatar });
-      } catch (err) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        window.dispatchEvent(new Event('auth-changed'));
+      const decoded = decodeToken(validToken);
+      if (!decoded) {
+        clearAuthTokens();
         navigate('/account');
+        return;
       }
+
+      const name = decoded.FullName || decoded.unique_name || 'Người dùng';
+      const email = decoded.email || 'Chưa cập nhật email';
+      const avatar = decoded.AvatarUrl || '/icon/avata_boy_1.avif';
+      setUserInfo({ name, email, avatar });
     };
 
     verifyAndLoadUser();

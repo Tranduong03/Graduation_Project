@@ -6,6 +6,7 @@ import { useState } from 'react';
 import LoadingOverlay from '../../components/common/LoadingOverlay';
 import { useGoogleAuth } from '../../hooks/mutations/useAuthMutations';
 import googleLogo from '../../assets/images/google-logo.svg';
+import { setAuthTokens } from '../../utils/authSession';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -17,10 +18,10 @@ export default function LoginPage() {
   const googleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       try {
-        const data: any = await googleAuthMutation.mutateAsync(tokenResponse.access_token);
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('refreshToken', data.refreshToken);
-        window.dispatchEvent(new Event('auth-changed'));
+        const data = await googleAuthMutation.mutateAsync(tokenResponse.access_token);
+        if (data.token) {
+          setAuthTokens(data.token, data.refreshToken);
+        }
         navigate('/me'); // Navigate to account or home
       } catch (err: any) {
         setError(err.response?.data?.message || 'Network error. Please try again.');

@@ -4,6 +4,7 @@ import { X, Loader2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import LoadingOverlay from '../common/LoadingOverlay';
 import { useRegister } from '../../hooks/mutations/useAuthMutations';
+import { setAuthTokens } from '../../utils/authSession';
 import { isValidEmail, isValidPhone, isValidPassword, isValidFullName } from '../../utils/validation';
 import PhoneInput from '../ui/PhoneInput';
 import PasswordInput from '../ui/PasswordInput';
@@ -61,7 +62,7 @@ export default function RegisterForm() {
     }
 
     try {
-      const data: any = await registerMutation.mutateAsync({
+      const data = await registerMutation.mutateAsync({
         email: email || null,
         username: (email ? email.split('@')[0] : phone) + Math.floor(1000 + Math.random() * 9000), // Randomize username
         password,
@@ -69,9 +70,9 @@ export default function RegisterForm() {
         phone: phone || null
       });
 
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('refreshToken', data.refreshToken);
-      window.dispatchEvent(new Event('auth-changed'));
+      if (data.token) {
+        setAuthTokens(data.token, data.refreshToken);
+      }
       navigate('/me');
     } catch (err: any) {
       setErrorMessage(err.response?.data?.message || 'Đăng ký thất bại. Vui lòng thử lại!');

@@ -4,6 +4,7 @@ import { X, ScanFace, Loader2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import LoadingOverlay from '../common/LoadingOverlay';
 import { useLogin } from '../../hooks/mutations/useAuthMutations';
+import { setAuthTokens } from '../../utils/authSession';
 import { isValidEmail, isValidPhone, isValidPassword } from '../../utils/validation';
 import PhoneInput from '../ui/PhoneInput';
 import PasswordInput from '../ui/PasswordInput';
@@ -57,14 +58,14 @@ export default function LoginForm() {
     const usernameOrEmail = activeTab === 'email' ? email : phone;
 
     try {
-      const data: any = await loginMutation.mutateAsync({
+      const data = await loginMutation.mutateAsync({
         usernameOrEmail,
         password
       });
 
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('refreshToken', data.refreshToken);
-      window.dispatchEvent(new Event('auth-changed'));
+      if (data.token) {
+        setAuthTokens(data.token, data.refreshToken);
+      }
       navigate('/me');
     } catch (err: any) {
       setErrorMessage(err.response?.data?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại!');

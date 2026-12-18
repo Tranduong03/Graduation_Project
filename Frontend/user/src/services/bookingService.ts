@@ -1,25 +1,52 @@
 import axiosClient from '../api/axiosClient';
+import type { ApiResponse } from '../types/api';
+import type {
+  BookingDto,
+  CourtAvailabilityDto,
+  CreateBookingDto,
+  OwnerDashboardStatsDto,
+} from '../types/booking';
 
 export const bookingService = {
-  getAvailability: (venueId: string, date: string) => {
-    return axiosClient.get(`/bookings/venues/${venueId}/availability`, { params: { date } }).then(res => (res as any).data);
+  getAvailability: (venueId: string, date: string): Promise<CourtAvailabilityDto[]> => {
+    return axiosClient
+      .get(`/bookings/venues/${venueId}/availability`, { params: { date } })
+      .then((res) => (res as unknown as ApiResponse<CourtAvailabilityDto[]>).data);
   },
-  createBooking: (data: { courtId: string, startTime: string, endTime: string }) => {
-    return axiosClient.post('/bookings', data).then(res => (res as any).data);
+
+  createBooking: (data: CreateBookingDto): Promise<BookingDto> => {
+    return axiosClient
+      .post('/bookings', data)
+      .then((res) => (res as unknown as ApiResponse<BookingDto>).data);
   },
-  getMyBookings: () => {
-    return axiosClient.get('/bookings/my-bookings').then(res => (res as any).data);
+
+  getMyBookings: (): Promise<BookingDto[]> => {
+    return axiosClient
+      .get('/bookings/my-bookings')
+      .then((res) => (res as unknown as ApiResponse<BookingDto[]>).data);
   },
-  getOwnerBookings: () => {
-    return axiosClient.get('/bookings/owner').then(res => (res as any).data);
+
+  getOwnerBookings: (): Promise<BookingDto[]> => {
+    return axiosClient
+      .get('/bookings/owner')
+      .then((res) => (res as unknown as ApiResponse<BookingDto[]>).data);
   },
-  updateOwnerBookingStatus: (bookingId: string, status: string) => {
-    return axiosClient.put(`/bookings/owner/${bookingId}/status`, { status }).then(res => (res as any).data);
+
+  updateOwnerBookingStatus: (bookingId: string, status: string): Promise<BookingDto | null> => {
+    return axiosClient
+      .put(`/bookings/owner/${bookingId}/status`, { status })
+      .then((res) => (res as unknown as ApiResponse<BookingDto | null>).data);
   },
-  getOwnerStats: () => {
-    return axiosClient.get('/bookings/owner/stats').then(res => (res as any).data);
+
+  getOwnerStats: (): Promise<OwnerDashboardStatsDto> => {
+    return axiosClient
+      .get('/bookings/owner/stats')
+      .then((res) => (res as unknown as ApiResponse<OwnerDashboardStatsDto>).data);
   },
-  getPaymentUrl: (bookingId: string) => {
-    return axiosClient.get(`/payment/vnpay/${bookingId}`).then(res => (res as any).paymentUrl);
-  }
+
+  getPaymentUrl: (bookingId: string): Promise<string> => {
+    return axiosClient
+      .get(`/payment/vnpay/${bookingId}`)
+      .then((res) => (res as unknown as { paymentUrl: string }).paymentUrl);
+  },
 };

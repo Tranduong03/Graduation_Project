@@ -1,27 +1,29 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { bookingService } from '../../services/bookingService';
+import type { CreateBookingDto } from '../../types/booking';
+import { queryKeys } from '../queryKeys';
 
 export const useCreateBooking = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { courtId: string, startTime: string, endTime: string }) => bookingService.createBooking(data),
+    mutationFn: (data: CreateBookingDto) => bookingService.createBooking(data),
     onSuccess: () => {
-      // Invalidate both availability and myBookings
-      queryClient.invalidateQueries({ queryKey: ['venueAvailability'] });
-      queryClient.invalidateQueries({ queryKey: ['myBookings'] });
-    }
+      queryClient.invalidateQueries({ queryKey: queryKeys.venueAvailabilityAll });
+      queryClient.invalidateQueries({ queryKey: queryKeys.myBookings });
+    },
   });
 };
 
 export const useUpdateBookingStatus = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ bookingId, status }: { bookingId: string, status: string }) => bookingService.updateOwnerBookingStatus(bookingId, status),
+    mutationFn: ({ bookingId, status }: { bookingId: string; status: string }) =>
+      bookingService.updateOwnerBookingStatus(bookingId, status),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['ownerBookings'] });
-      queryClient.invalidateQueries({ queryKey: ['ownerStats'] });
-      queryClient.invalidateQueries({ queryKey: ['venueAvailability'] });
-    }
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerBookings });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownerStats });
+      queryClient.invalidateQueries({ queryKey: queryKeys.venueAvailabilityAll });
+    },
   });
 };
 

@@ -1,15 +1,22 @@
 import { useMutation } from '@tanstack/react-query';
 import { authService } from '../../services/authService';
+import type {
+  ChangePasswordRequest,
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+} from '../../types/auth';
 
 export const useLogin = () => {
   return useMutation({
-    mutationFn: (params: any) => authService.login(params),
+    mutationFn: (params: LoginRequest) => authService.login(params),
   });
 };
 
 export const useRegister = () => {
   return useMutation({
-    mutationFn: (params: any) => authService.register(params),
+    mutationFn: (params: RegisterRequest) => authService.register(params),
   });
 };
 
@@ -21,18 +28,18 @@ export const useGoogleAuth = () => {
 
 export const useForgotPassword = () => {
   return useMutation({
-    mutationFn: (data: { email: string }) => authService.forgotPassword(data),
+    mutationFn: (data: ForgotPasswordRequest) => authService.forgotPassword(data),
   });
 };
 
 export const useResetPassword = () => {
   return useMutation({
-    mutationFn: (data: { email: string; otp: string; newPassword: string }) => authService.resetPassword(data),
+    mutationFn: (data: ResetPasswordRequest) => authService.resetPassword(data),
   });
 };
 
 export const useChangePassword = () => {
   return useMutation({
-    mutationFn: (data: any) => authService.changePassword(data),
+    mutationFn: (data: ChangePasswordRequest) => authService.changePassword(data),
   });
 };

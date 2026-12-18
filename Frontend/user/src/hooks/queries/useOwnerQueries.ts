@@ -16,7 +16,7 @@ export const useOnboardingStatus = () => {
 
 export const useMyVenues = () => {
   return useQuery({
-    queryKey: ['ownerVenues'],
+    queryKey: queryKeys.ownerVenues,
     queryFn: () => ownerService.getMyVenues(),
     staleTime: 1000 * 60 * 5,
   });
@@ -24,7 +24,7 @@ export const useMyVenues = () => {
 
 export const useVenueDetail = (venueId: string) => {
   return useQuery({
-    queryKey: ['ownerVenues', venueId],
+    queryKey: queryKeys.ownerVenueDetail(venueId),
     queryFn: () => ownerService.getVenueDetail(venueId),
     enabled: !!venueId,
   });
@@ -32,7 +32,7 @@ export const useVenueDetail = (venueId: string) => {
 
 export const useCourts = (venueId: string) => {
   return useQuery({
-    queryKey: ['ownerCourts', venueId],
+    queryKey: queryKeys.ownerCourts(venueId),
     queryFn: () => ownerService.getCourts(venueId),
     enabled: !!venueId,
   });
@@ -40,7 +40,7 @@ export const useCourts = (venueId: string) => {
 
 export const usePriceRules = (venueId: string) => {
   return useQuery({
-    queryKey: ['ownerPriceRules', venueId],
+    queryKey: queryKeys.ownerPriceRules(venueId),
     queryFn: () => ownerService.getPriceRules(venueId),
     enabled: !!venueId,
   });

@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenues, useSportCategories } from '../../hooks/queries/usePublicQueries';
+import { useFavoriteVenues } from '../../hooks/queries/useFavoriteQueries';
+import { useToggleFavorite } from '../../hooks/mutations/useFavoriteMutations';
 import { getSportEmojiFromCategories, getSportColorFromCategories, FALLBACK_SPORTS } from '../../utils/sport';
 import { loadGoogleMapsScript } from '../../utils/googleMapsLoader';
+import { getAccessToken } from '../../utils/authSession';
 import { 
   Search, 
   SlidersHorizontal, 
@@ -53,25 +56,23 @@ export default function MapPage() {
   // 4. Details bottom sheet
   const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>([]);
 
-  const toggleFavorite = (vId: string) => {
-    let newFavorites;
-    if (favorites.includes(vId)) {
-      newFavorites = favorites.filter(id => id !== vId);
-    } else {
-      newFavorites = [...favorites, vId];
+  const { data: favoriteVenues = [] } = useFavoriteVenues();
+  const toggleFavoriteMutation = useToggleFavorite();
+  const favorites = favoriteVenues.map((fav) => fav.venueId);
+
+  const toggleFavorite = async (vId: string) => {
+    if (!getAccessToken()) {
+      toast.warning('Vui lòng đăng nhập để lưu sân yêu thích.');
+      return;
     }
-    setFavorites(newFavorites);
-    localStorage.setItem('map_favorites', JSON.stringify(newFavorites));
+    try {
+      const result = await toggleFavoriteMutation.mutateAsync(vId);
+      toast.success(result.isFavorite ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi danh sách yêu thích');
+    } catch {
+      toast.error('Không thể cập nhật danh sách yêu thích.');
+    }
   };
-
-  useEffect(() => {
-    const saved = localStorage.getItem('map_favorites');
-    if (saved) {
-      setFavorites(JSON.parse(saved));
-    }
-  }, []);
 
   // Fetch venues from backend
   const { data: rawVenues } = usePublicVenues();

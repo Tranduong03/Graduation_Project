@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
+import { AUTH_CHANGED_EVENT, getAccessToken } from '../utils/authSession';
 
 export const useSignalR = () => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
+  const [token, setToken] = useState<string | null>(() => getAccessToken());
   const [connection, setConnection] = useState<signalR.HubConnection | null>(null);
 
   useEffect(() => {
     const syncToken = () => {
-      setToken(localStorage.getItem('token'));
+      setToken(getAccessToken());
     };
     window.addEventListener('storage', syncToken);
-    window.addEventListener('auth-changed', syncToken);
+    window.addEventListener(AUTH_CHANGED_EVENT, syncToken);
     return () => {
       window.removeEventListener('storage', syncToken);
-      window.removeEventListener('auth-changed', syncToken);
+      window.removeEventListener(AUTH_CHANGED_EVENT, syncToken);
     };
   }, []);
 
@@ -25,7 +26,7 @@ export const useSignalR = () => {
     let cancelled = false;
     const newConnection = new signalR.HubConnectionBuilder()
       .withUrl('/hubs/notification', {
-        accessTokenFactory: () => localStorage.getItem('token') || '',
+        accessTokenFactory: () => getAccessToken() || '',
       })
       .withAutomaticReconnect()
       .configureLogging(signalR.LogLevel.Warning)

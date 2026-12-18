@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { refreshAccessToken } from '../utils/auth';
+import { getAccessToken } from '../utils/authSession';
 
 const axiosClient = axios.create({
   baseURL: '/api',
@@ -11,7 +12,7 @@ const axiosClient = axios.create({
 // Add a request interceptor
 axiosClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }

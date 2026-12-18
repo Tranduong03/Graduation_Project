@@ -9,8 +9,7 @@ import Preloader from './components/common/Preloader';
 import CreateMatchButton from './components/ui/CreateMatchButton';
 
 // Route Guards (imported statically to avoid authentication validation delays)
-import AuthGuard from './pages/auth/AuthGuard';
-import OwnerGuard from './pages/owner/OwnerGuard';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 
 // Lazy loaded page components
 // Auth pages
@@ -151,7 +150,7 @@ function AppRoutes() {
           <Route path="/teams/:id" element={withTransition(TeamDetailPage)} />
 
           {/* User Protected Routes */}
-          <Route element={<AuthGuard />}>
+          <Route element={<ProtectedRoute />}>
             <Route path="/me" element={withTransition(MePage)} />
             <Route path="/reservedBooking" element={withTransition(MyBookingsPage)} />
             <Route path="/UserProfile" element={withTransition(UserProfile)} />
@@ -164,7 +163,7 @@ function AppRoutes() {
           </Route>
 
           {/* Owner Only Routes */}
-          <Route element={<OwnerGuard />}>
+          <Route element={<ProtectedRoute allowedRoles={['Owner', 'Admin']} unauthorizedRedirect="/owner/onboarding" />}>
             <Route path="/owner" element={withSuspense(OwnerDashboardPage)} />
             <Route path="/owner/bookings" element={withSuspense(OwnerBookingsPage)} />
             <Route path="/owner/BookingServices" element={withSuspense(OwnerBookingServicesPage)} />

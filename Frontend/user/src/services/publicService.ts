@@ -1,14 +1,26 @@
 import axiosClient from '../api/axiosClient';
+import type { ApiResponse } from '../types/api';
+import type {
+  PublicVenueDetailDto,
+  PublicVenueDto,
+  SportCategoryDto,
+} from '../types/venue';
 
 export const publicService = {
-  getVenues: (search?: string) => {
+  getVenues: (search?: string): Promise<PublicVenueDto[]> => {
     const params = search ? { search } : {};
-    return axiosClient.get('/public/venues', { params }).then(res => (res as any).data as any[]);
+    return axiosClient
+      .get('/public/venues', { params })
+      .then((res) => (res as unknown as ApiResponse<PublicVenueDto[]>).data);
   },
-  getVenueDetail: (id: string) => {
-    return axiosClient.get(`/public/venues/${id}`).then(res => (res as any).data);
+
+  getVenueDetail: (id: string): Promise<PublicVenueDetailDto> => {
+    return axiosClient
+      .get(`/public/venues/${id}`)
+      .then((res) => (res as unknown as ApiResponse<PublicVenueDetailDto>).data);
   },
-  getSportCategories: () => {
-    return axiosClient.get('/SportCategories').then(res => res as any);
-  }
+
+  getSportCategories: (): Promise<SportCategoryDto[]> => {
+    return axiosClient.get('/SportCategories') as unknown as Promise<SportCategoryDto[]>;
+  },
 };
