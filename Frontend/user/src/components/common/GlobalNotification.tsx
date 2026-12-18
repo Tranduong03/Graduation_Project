@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bell } from 'lucide-react';
 import { useSignalR } from '../../hooks/useSignalR';
@@ -8,23 +8,35 @@ import './GlobalNotification.css';
 export default function GlobalNotification() {
   const connection = useSignalR();
   const [notification, setNotification] = useState<string | null>(null);
+  const timeoutRef = useRef<number | null>(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (connection) {
-      connection.start()
-        .then(() => {
-          connection.on('ReceiveNotification', (message: string) => {
-            setNotification(message);
-            // Invalidate queries so that badge count and notification list auto-refresh
-            queryClient.invalidateQueries({ queryKey: ['myNotifications'] });
-            queryClient.invalidateQueries({ queryKey: ['unreadNotificationsCount'] });
-            // Hide after 5 seconds
-            setTimeout(() => setNotification(null), 5000);
-          });
-        })
-        .catch(err => console.error('SignalR Connection Error: ', err));
-    }
+    if (!connection) return;
+
+    const handleReceive = (message: string) => {
+      setNotification(message);
+      // Invalidate queries so that badge count and notification list auto-refresh
+      queryClient.invalidateQueries({ queryKey: ['myNotifications'] });
+      queryClient.invalidateQueries({ queryKey: ['unreadNotificationsCount'] });
+      if (timeoutRef.current !== null) {
+        window.clearTimeout(timeoutRef.current);
+      }
+      timeoutRef.current = window.setTimeout(() => {
+        setNotification(null);
+        timeoutRef.current = null;
+      }, 5000);
+    };
+
+    connection.on('ReceiveNotification', handleReceive);
+
+    return () => {
+      connection.off('ReceiveNotification', handleReceive);
+      if (timeoutRef.current !== null) {
+        window.clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+    };
   }, [connection, queryClient]);
 
   return (

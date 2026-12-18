@@ -20,16 +20,9 @@ export default function BookingConfirmPage() {
     totalHoursStr: string;
   } | null;
 
-  if (!state) {
-    useEffect(() => {
-      navigate(-1);
-    }, []);
-    return null;
-  }
+  const venueId = state?.venueId ?? '';
 
-  const { venueId, selectedDate, groupedBookings, totalPriceSum, totalHoursStr } = state;
-
-  // Fetch venue detail
+  // Fetch venue detail (call unconditionally before early return)
   const { data: venue } = usePublicVenueDetail(venueId);
 
   const formatAddress = (addr?: string) => {
@@ -55,6 +48,11 @@ export default function BookingConfirmPage() {
   const createBookingMutation = useCreateBooking();
 
   useEffect(() => {
+    if (!state) {
+      navigate(-1);
+      return;
+    }
+
     axiosClient.get('/users/profile')
       .then((res: any) => {
         if (res?.data) {
@@ -63,7 +61,13 @@ export default function BookingConfirmPage() {
         }
       })
       .catch((err) => console.error('Lỗi khi lấy thông tin user:', err));
-  }, []);
+  }, [state, navigate]);
+
+  if (!state) {
+    return null;
+  }
+
+  const { selectedDate, groupedBookings, totalPriceSum, totalHoursStr } = state;
 
   const formatDisplayDate = (dateStr: string) => {
     const parts = dateStr.split('-');

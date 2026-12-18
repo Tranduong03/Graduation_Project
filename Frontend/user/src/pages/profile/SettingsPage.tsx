@@ -1,18 +1,23 @@
 import { ChevronRight, BellRing, Globe, RectangleEllipsis, LogOut, ArrowRightLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import SubPageHeader from '../../components/common/SubPageHeader';
 import { useTranslation } from 'react-i18next';
 import LanguageSelectModal from '../../components/common/LanguageSelectModal';
 
 export default function SettingsPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { t, i18n } = useTranslation();
   const [isLogoutPopupOpen, setIsLogoutPopupOpen] = useState(false);
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
+    window.dispatchEvent(new Event('auth-changed'));
+    queryClient.clear();
     navigate('/account');
   };
 
@@ -21,7 +26,7 @@ export default function SettingsPage() {
       <SubPageHeader title={t('settings.title', 'Cài đặt')} />
 
       <div className="settings-content">
-        <div className="settings-menu-item">
+        <div className="settings-menu-item" onClick={() => navigate('/notifications')} style={{ cursor: 'pointer' }}>
           <div className="settings-menu-icon-container">
             <BellRing size={18} className="settings-icon" />
           </div>

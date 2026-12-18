@@ -9,7 +9,7 @@ export const useCreateReview = () => {
     onSuccess: (data) => {
       // Invalidate both venue detail and venue reviews
       queryClient.invalidateQueries({ queryKey: ['reviews', data.venueId] });
-      queryClient.invalidateQueries({ queryKey: ['venueDetail', data.venueId] });
+      queryClient.invalidateQueries({ queryKey: ['publicVenueDetail', data.venueId] });
       // Also invalidate myBookings so the UI knows this booking has a review now
       queryClient.invalidateQueries({ queryKey: ['myBookings'] });
     },

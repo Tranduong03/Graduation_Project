@@ -4,6 +4,7 @@ import MainLayout from '../../components/layout/MainLayout';
 import { useEffect, useState } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import { ensureValidToken } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
 
 interface JwtPayload {
   sub: string;
@@ -16,6 +17,7 @@ interface JwtPayload {
 
 export default function MePage() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [userInfo, setUserInfo] = useState<{name: string, email: string, avatar: string}>({
     name: '',
     email: '',
@@ -40,6 +42,7 @@ export default function MePage() {
       } catch (err) {
         localStorage.removeItem('token');
         localStorage.removeItem('refreshToken');
+        window.dispatchEvent(new Event('auth-changed'));
         navigate('/account');
       }
     };
@@ -79,19 +82,27 @@ export default function MePage() {
                 </div>
                 <span>Lịch đã đặt</span>
               </Link>
-              <div className="me-action-item">
+              <Link to="/notifications" className="me-action-item" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <div className="me-action-icon">
                   <span style={{ fontSize: '28px' }}>🎉</span>
                 </div>
                 <span>Thông báo</span>
-              </div>
-              <div className="me-action-item">
+              </Link>
+              <div
+                className="me-action-item"
+                style={{ cursor: 'pointer' }}
+                onClick={() => toast.info('Tính năng Khoá học đang được phát triển.')}
+              >
                 <div className="me-action-icon">
                   <span style={{ fontSize: '28px' }}>📚</span>
                 </div>
                 <span>Khoá học</span>
               </div>
-              <div className="me-action-item">
+              <div
+                className="me-action-item"
+                style={{ cursor: 'pointer' }}
+                onClick={() => toast.info('Tính năng Ưu đãi đang được phát triển.')}
+              >
                 <div className="me-action-icon">
                   <span style={{ fontSize: '28px' }}>🎁</span>
                 </div>
@@ -110,16 +121,24 @@ export default function MePage() {
                   <span className="me-menu-text">Nhóm của tôi</span>
                   <ChevronRight className="me-menu-chevron" size={20} />
                 </Link>
-                <Link to="/courses" className="me-menu-item">
+                <div
+                  className="me-menu-item"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => toast.info('Tính năng Danh sách lịch học đang được phát triển.')}
+                >
                   <GraduationCap className="me-menu-icon" />
                   <span className="me-menu-text">Danh sách lịch học</span>
                   <ChevronRight className="me-menu-chevron" size={20} />
-                </Link>
-                <Link to="/packages" className="me-menu-item">
+                </div>
+                <div
+                  className="me-menu-item"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => toast.info('Tính năng Gói hội viên đang được phát triển.')}
+                >
                   <Crown className="me-menu-icon" />
                   <span className="me-menu-text">Gói hội viên</span>
                   <ChevronRight className="me-menu-chevron" size={20} />
-                </Link>
+                </div>
               </div>
             </div>
 
@@ -131,21 +150,33 @@ export default function MePage() {
                   <span className="me-menu-text">Cài đặt</span>
                   <ChevronRight className="me-menu-chevron" size={20} />
                 </Link>
-                <Link to="/version" className="me-menu-item">
+                <div
+                  className="me-menu-item"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => toast.info('SportConnect phiên bản 1.1.0')}
+                >
                   <Info className="me-menu-icon" />
                   <span className="me-menu-text">Thông tin phiên bản</span>
                   <ChevronRight className="me-menu-chevron" size={20} />
-                </Link>
-                <Link to="/terms" className="me-menu-item">
+                </div>
+                <div
+                  className="me-menu-item"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => toast.info('Điều khoản và chính sách đang được cập nhật.')}
+                >
                   <ShieldCheck className="me-menu-icon" />
                   <span className="me-menu-text">Điều khoản và chính sách</span>
                   <ChevronRight className="me-menu-chevron" size={20} />
-                </Link>
-                <Link to="/whats-new" className="me-menu-item">
+                </div>
+                <div
+                  className="me-menu-item"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => toast.info('SportConnect 1.1.0 — Ghép kèo, đặt sân & quản lý đội nhóm.')}
+                >
                   <Sparkles className="me-menu-icon" />
                   <span className="me-menu-text">Ứng dụng có gì mới</span>
                   <ChevronRight className="me-menu-chevron" size={20} />
-                </Link>
+                </div>
               </div>
             </div>
 

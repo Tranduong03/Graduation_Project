@@ -100,7 +100,7 @@ export default function HomePage() {
 
   const { data: venues = [], isLoading } = usePublicVenues(searchTerm);
   const { data: unreadResponse } = useUnreadNotificationsCount();
-  const unreadCount = unreadResponse?.data || 0;
+  const unreadCount = typeof unreadResponse === 'number' ? unreadResponse : unreadResponse?.data || 0;
 
   const displayVenues = venues.filter((venue: any) => {
     const matchesSport = activeSport

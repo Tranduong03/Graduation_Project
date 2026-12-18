@@ -23,7 +23,11 @@ interface BookingCardProps {
 }
 
 export default function BookingCard({
-  booking
+  booking,
+  onPayNow,
+  onCreateMatch,
+  onReview,
+  isPaying
 }: BookingCardProps) {
   // Format short time: e.g. 8h30 or 9h
   const formatTimeShort = (timeStr: string) => {
@@ -102,6 +106,46 @@ export default function BookingCard({
         </div>
         <div className="booking-card-detail-line">
           Địa chỉ: <span className="bold">{booking.venueAddress || 'Chưa cập nhật'}</span>
+        </div>
+      </div>
+
+      <div className="booking-card-footer">
+        <div className="booking-card-actions">
+          {booking.status === 'PENDING' && (
+            <button
+              type="button"
+              className="booking-card-btn booking-btn-pay"
+              disabled={isPaying}
+              onClick={() => onPayNow(booking.id)}
+            >
+              {isPaying ? 'Đang tạo link...' : 'Thanh toán ngay'}
+            </button>
+          )}
+          {booking.status === 'CONFIRMED' && (
+            <div className="booking-card-action-group">
+              <button
+                type="button"
+                className="booking-card-btn booking-btn-match"
+                onClick={() => onCreateMatch(booking)}
+              >
+                Tạo kèo
+              </button>
+              <button
+                type="button"
+                className="booking-card-btn booking-btn-review"
+                onClick={() => onReview(booking)}
+              >
+                Đánh giá
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="booking-card-price-container">
+          <span className="booking-card-price-label">Tổng tiền</span>
+          <span className="booking-card-price-value">
+            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(booking.totalPrice || 0)}
+          </span>
         </div>
       </div>
     </div>

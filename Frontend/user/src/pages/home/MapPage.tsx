@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenues, useSportCategories } from '../../hooks/queries/usePublicQueries';
 import { getSportEmojiFromCategories, getSportColorFromCategories, FALLBACK_SPORTS } from '../../utils/sport';
+import { loadGoogleMapsScript } from '../../utils/googleMapsLoader';
 import { 
   Search, 
   SlidersHorizontal, 
@@ -31,13 +32,6 @@ interface MapVenue {
   rating: number;
 }
 
-declare global {
-  interface Window {
-    initGoogleMap?: () => void;
-    google?: any;
-  }
-}
-
 export default function MapPage() {
   const { toast } = useToast();
   // 1. Coordinates and Location States (Default: HCMC Center)
@@ -45,7 +39,7 @@ export default function MapPage() {
   const [locating, setLocating] = useState(false);
 
   // 2. Google Maps API States
-  const [mapApiLoaded, setMapApiLoaded] = useState(false);
+  const [mapApiLoaded, setMapApiLoaded] = useState(() => Boolean(window.google?.maps));
   const mapRef = useRef<HTMLDivElement | null>(null);
   const [mapInstance, setMapInstance] = useState<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -87,29 +81,19 @@ export default function MapPage() {
 
   // Dynamic Google Maps Script Loader
   useEffect(() => {
-    if (window.google && window.google.maps) {
-      setMapApiLoaded(true);
-      return;
-    }
+    let cancelled = false;
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+    loadGoogleMapsScript(apiKey)
+      .then(() => {
+        if (!cancelled) {
+          setMapApiLoaded(true);
+        }
+      })
+      .catch((err) => console.error('Google Maps load error:', err));
 
-    // Check if script is already in the document
-    const existingScript = document.getElementById('google-maps-api-script');
-    if (existingScript) {
-      return;
-    }
-
-    // Set callback globally
-    window.initGoogleMap = () => {
-      setMapApiLoaded(true);
+    return () => {
+      cancelled = true;
     };
-
-    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''; // If empty, Google Map will run in developer mock mode
-    const script = document.createElement('script');
-    script.id = 'google-maps-api-script';
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&callback=initGoogleMap`;
-    script.async = true;
-    script.defer = true;
-    document.head.appendChild(script);
   }, []);
 
   // GPS Location Handler
@@ -185,8 +169,8 @@ export default function MapPage() {
       lat: coords.lat,
       lng: coords.lng,
       distance: coords.distance,
-      minPrice: coords.minPrice,
-      rating: coords.rating
+      minPrice: typeof v.minPrice === 'number' && v.minPrice > 0 ? v.minPrice : coords.minPrice,
+      rating: typeof v.rating === 'number' && v.rating > 0 ? v.rating : coords.rating
     };
   });
 
@@ -214,7 +198,7 @@ export default function MapPage() {
 
   // Google Maps Instance initialization
   useEffect(() => {
-    if (!mapApiLoaded || !mapRef.current || mapInstance) return;
+    if (!mapApiLoaded || !mapRef.current || mapInstance || !window.google?.maps) return;
 
     const map = new window.google.maps.Map(mapRef.current, {
       center: { lat: userCoords.lat, lng: userCoords.lng },
@@ -269,7 +253,7 @@ export default function MapPage() {
 
   // Update Markers dynamically when venues change or selectedVenueId changes
   useEffect(() => {
-    if (!mapInstance) return;
+    if (!mapInstance || !window.google?.maps) return;
 
     // Remove old markers
     markersRef.current.forEach(m => m.setMap(null));

@@ -4,10 +4,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
 import { useTranslation } from 'react-i18next';
 import LanguageSelectModal from '../../components/common/LanguageSelectModal';
+import { useToast } from '../../context/ToastContext';
 
 export default function AccountPage() {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
+  const { toast } = useToast();
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
 
   useEffect(() => {
@@ -53,27 +55,39 @@ export default function AccountPage() {
         <div className="menu-section">
           <h3 className="menu-section-title">Hệ thống</h3>
           <div className="menu-list">
-            <Link to="/version" className="menu-item">
+            <div
+              className="menu-item"
+              style={{ cursor: 'pointer' }}
+              onClick={() => toast.info('SportConnect phiên bản 1.1.0')}
+            >
               <div className="menu-icon">
                 <Info size={24} />
               </div>
               <span className="menu-text">Thông tin phiên bản: 1.1.0</span>
               <ChevronRight className="menu-chevron" size={20} />
-            </Link>
-            <Link to="/terms" className="menu-item">
+            </div>
+            <div
+              className="menu-item"
+              style={{ cursor: 'pointer' }}
+              onClick={() => toast.info('Điều khoản và chính sách đang được cập nhật.')}
+            >
               <div className="menu-icon">
                 <ShieldCheck size={24} />
               </div>
               <span className="menu-text">Điều khoản và chính sách</span>
               <ChevronRight className="menu-chevron" size={20} />
-            </Link>
-            <Link to="/whats-new" className="menu-item">
+            </div>
+            <div
+              className="menu-item"
+              style={{ cursor: 'pointer' }}
+              onClick={() => toast.info('SportConnect 1.1.0 — Ghép kèo, đặt sân & quản lý đội nhóm.')}
+            >
               <div className="menu-icon">
                 <Sparkles size={24} />
               </div>
               <span className="menu-text">Ứng dụng có gì mới</span>
               <ChevronRight className="menu-chevron" size={20} />
-            </Link>
+            </div>
             <div className="menu-item" onClick={() => setIsLangModalOpen(true)} style={{ cursor: 'pointer' }}>
               <div className="menu-icon">
                 <Languages size={24} />

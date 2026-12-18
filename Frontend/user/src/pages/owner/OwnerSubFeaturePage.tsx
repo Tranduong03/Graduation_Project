@@ -94,7 +94,10 @@ export default function OwnerSubFeaturePage() {
 
   // --- 3. Analytics State (Mock) ---
   const { data: statsData } = useOwnerStats();
-  const stats = statsData?.data || { todayBookings: 2, weeklyRevenue: 450000, newReviews: 1 };
+  const stats =
+    (statsData && typeof statsData === 'object' && 'todayBookings' in statsData
+      ? statsData
+      : (statsData as any)?.data) || { todayBookings: 0, weeklyRevenue: 0, newReviews: 0 };
   
   const { data: bookingsData } = useOwnerBookings();
   const bookings = Array.isArray(bookingsData) ? bookingsData : (bookingsData as any)?.data || [];

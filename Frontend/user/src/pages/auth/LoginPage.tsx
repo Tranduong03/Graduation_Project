@@ -20,6 +20,7 @@ export default function LoginPage() {
         const data: any = await googleAuthMutation.mutateAsync(tokenResponse.access_token);
         localStorage.setItem('token', data.token);
         localStorage.setItem('refreshToken', data.refreshToken);
+        window.dispatchEvent(new Event('auth-changed'));
         navigate('/me'); // Navigate to account or home
       } catch (err: any) {
         setError(err.response?.data?.message || 'Network error. Please try again.');

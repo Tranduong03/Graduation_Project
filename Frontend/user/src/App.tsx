@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { useRef, lazy, Suspense, useState, useEffect } from 'react';
+import { type ComponentType, lazy, Suspense, useState, useEffect } from 'react';
 import PageTransition from './components/layout/PageTransition';
 import BottomNavigation from './components/layout/BottomNavigation';
 import GlobalNotification from './components/common/GlobalNotification';
@@ -61,74 +61,63 @@ const NotFoundPage = lazy(() => import('./pages/error/NotFoundPage'));
 
 const tabRoutes = ['/', '/map', '/explore', '/matches', '/account', '/me'];
 
+function computeTransitionDirection(prevPath: string, currentPath: string, navigationType: string): number {
+  const prevIndex = tabRoutes.indexOf(prevPath);
+  const nextIndex = tabRoutes.indexOf(currentPath);
+
+  if (navigationType === 'POP') {
+    return -1;
+  }
+  if (prevIndex !== -1 && nextIndex !== -1) {
+    return nextIndex > prevIndex ? 1 : -1;
+  }
+  if (prevIndex === -1 && nextIndex !== -1) {
+    return -1;
+  }
+  if (prevIndex !== -1 && nextIndex === -1) {
+    return 1;
+  }
+  return currentPath.length < prevPath.length ? -1 : 1;
+}
+
 function AppRoutes() {
   const location = useLocation();
   const navigationType = useNavigationType();
-  const prevPathRef = useRef(location.pathname);
-  const directionRef = useRef(1);
 
-  // Preload transition state for Owner <-> Default App switching
-  const lastRolePathRef = useRef(location.pathname);
-  const [isPreloading, setIsPreloading] = useState(false);
-
-  useEffect(() => {
-    const prevPath = lastRolePathRef.current;
-    const currentPath = location.pathname;
-
-    const wasOwner = prevPath.startsWith('/owner');
-    const isOwner = currentPath.startsWith('/owner');
-
-    if (wasOwner !== isOwner) {
-      setIsPreloading(true);
-
-      const timer = setTimeout(() => {
-        setIsPreloading(false);
-      }, 2450); // 2450ms to allow Preloader's internal 2s + 0.4s fadeout to complete
-
-      lastRolePathRef.current = currentPath;
-      return () => clearTimeout(timer);
-    }
-
-    lastRolePathRef.current = currentPath;
-  }, [location.pathname]);
-
-  if (location.pathname !== prevPathRef.current) {
-    const prevPath = prevPathRef.current;
-    const currentPath = location.pathname;
-
-    const prevIndex = tabRoutes.indexOf(prevPath);
-    const nextIndex = tabRoutes.indexOf(currentPath);
-
-    if (navigationType === 'POP') {
-      // Browser back button or navigate(-1)
-      directionRef.current = -1;
-    } else if (prevIndex !== -1 && nextIndex !== -1) {
-      // Transitioning between main tabs: order-based slide
-      directionRef.current = nextIndex > prevIndex ? 1 : -1;
-    } else if (prevIndex === -1 && nextIndex !== -1) {
-      // Transitioning from a subpage back to a main tab
-      directionRef.current = -1;
-    } else if (prevIndex !== -1 && nextIndex === -1) {
-      // Transitioning from a main tab to a subpage
-      directionRef.current = 1;
-    } else {
-      // Transitioning between two subpages: compare path depth/length or default
-      directionRef.current = currentPath.length < prevPath.length ? -1 : 1;
-    }
-    prevPathRef.current = currentPath;
+  const [routeNav, setRouteNav] = useState({ prevPath: location.pathname, direction: 1 });
+  if (routeNav.prevPath !== location.pathname) {
+    const nextDirection = computeTransitionDirection(routeNav.prevPath, location.pathname, navigationType);
+    setRouteNav({ prevPath: location.pathname, direction: nextDirection });
   }
 
-  const direction = directionRef.current;
+  // Preload transition state for Owner <-> Default App switching
+  const isOwner = location.pathname.startsWith('/owner');
+  const [prevIsOwner, setPrevIsOwner] = useState(isOwner);
+  const [isPreloading, setIsPreloading] = useState(false);
+  if (prevIsOwner !== isOwner) {
+    setPrevIsOwner(isOwner);
+    setIsPreloading(true);
+  }
+
+  useEffect(() => {
+    if (!isPreloading) return;
+    const timer = window.setTimeout(() => {
+      setIsPreloading(false);
+    }, 2450); // 2450ms to allow Preloader's internal 2s + 0.4s fadeout to complete
+    return () => window.clearTimeout(timer);
+  }, [isPreloading]);
+
+  const direction = routeNav.direction;
 
   // Helper bọc Suspense cho các component nạp lazy
-  const withSuspense = (Component: any) => (
+  const withSuspense = (Component: ComponentType) => (
     <Suspense fallback={<LoadingOverlay isLoading={true} text="Đang tải trang..." />}>
       <Component />
     </Suspense>
   );
 
   // Hàm bọc các component với PageTransition và Suspense để chuyển cảnh mượt mà
-  const withTransition = (Component: any) => (
+  const withTransition = (Component: ComponentType) => (
     <PageTransition direction={direction}>
       <Suspense fallback={<LoadingOverlay isLoading={true} text="Đang tải trang..." />}>
         <Component />

@@ -5,7 +5,7 @@ import SubPageHeader from '../../components/common/SubPageHeader';
 
 export default function NotificationsPage() {
   const { data: response, isLoading } = useMyNotifications();
-  const notifications = response?.data || [];
+  const notifications = Array.isArray(response) ? response : response?.data || [];
 
   const markAsReadMutation = useMarkAsRead();
   const markAllAsReadMutation = useMarkAllAsRead();
