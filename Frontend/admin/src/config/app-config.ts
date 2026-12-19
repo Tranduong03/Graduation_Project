@@ -8,7 +8,6 @@ export const APP_CONFIG = {
   copyright: `© ${currentYear}, SportConnect.`,
   meta: {
     title: "SportConnect Admin - Hệ thống quản lý sân thể thao và kết nối thể thao",
-    description:
-      "Hệ thống quản trị và vận hành nền tảng kết nối, đặt sân thể thao SportConnect.",
+    description: "Hệ thống quản trị và vận hành nền tảng kết nối, đặt sân thể thao SportConnect.",
   },
 };

@@ -2,6 +2,7 @@
 "use no memo";
 
 import * as React from "react";
+
 import {
   type ColumnFiltersState,
   getCoreRowModel,
@@ -13,13 +14,14 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { Download, Search, Building2, Calendar, Mail, Phone, ShieldCheck, Clock, MapPin, ListFilter } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { Building2, Calendar, Clock, ListFilter, Mail, MapPin, Phone, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
+import { DataTable } from "@/components/data-table";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -28,16 +30,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { parseISO, format } from "date-fns";
+import { Textarea } from "@/components/ui/textarea";
 import apiClient from "@/lib/api-client";
+import type { ApiResponse } from "@/types/admin";
 
 import { requestsColumns } from "./requests-columns";
-import { RequestsTable } from "./requests-table";
-
-import { type OwnerRequestDto, type OwnerRequestDetailDto } from "./types";
+import type { OwnerRequestDetailDto, OwnerRequestDto } from "./types";
 
 const statusFilterOptions = [
   { label: "Tất cả trạng thái", value: "All" },
@@ -61,7 +62,6 @@ export function OwnerRequests() {
   });
 
   // Detailed view state
-  const [detailUserId, setDetailUserId] = React.useState<string | null>(null);
   const [detailData, setDetailData] = React.useState<OwnerRequestDetailDto | null>(null);
   const [isDetailOpen, setIsDetailOpen] = React.useState(false);
   const [isDetailLoading, setIsDetailLoading] = React.useState(false);
@@ -71,14 +71,16 @@ export function OwnerRequests() {
   const [rejectReason, setRejectReason] = React.useState("");
   const [isRejectOpen, setIsRejectOpen] = React.useState(false);
 
+  // Keeps the active status filter so refreshes after approve/reject don't reset it
+  const statusFilterRef = React.useRef("All");
+
   const fetchRequests = React.useCallback(async (status?: string) => {
     setIsLoading(true);
     try {
-      const url = status && status !== "All" 
-        ? `/api/admin/owner-requests?status=${status}`
-        : "/api/admin/owner-requests";
-      const res: any = await apiClient.get(url);
-      if (res && res.isSuccess && res.data) {
+      const url =
+        status && status !== "All" ? `/api/admin/owner-requests?status=${status}` : "/api/admin/owner-requests";
+      const res = (await apiClient.get(url)) as unknown as ApiResponse<OwnerRequestDto[]>;
+      if (res?.isSuccess && res.data) {
         setRequests(res.data || []);
       }
     } catch (err) {
@@ -90,16 +92,17 @@ export function OwnerRequests() {
   }, []);
 
   React.useEffect(() => {
-    fetchRequests();
+    void fetchRequests();
   }, [fetchRequests]);
 
   const loadDetail = async (userId: string) => {
     setIsDetailLoading(true);
-    setDetailUserId(userId);
     setIsDetailOpen(true);
     try {
-      const res: any = await apiClient.get(`/api/admin/owner-requests/${userId}`);
-      if (res && res.isSuccess && res.data) {
+      const res = (await apiClient.get(
+        `/api/admin/owner-requests/${userId}`,
+      )) as unknown as ApiResponse<OwnerRequestDetailDto>;
+      if (res?.isSuccess && res.data) {
         setDetailData(res.data);
       } else {
         toast.error("Không thể tải thông tin chi tiết.");
@@ -116,11 +119,11 @@ export function OwnerRequests() {
 
   const handleApprove = async (userId: string) => {
     try {
-      const res: any = await apiClient.post(`/api/admin/owner-requests/${userId}/approve`);
-      if (res && res.isSuccess) {
+      const res = (await apiClient.post(`/api/admin/owner-requests/${userId}/approve`)) as unknown as ApiResponse<null>;
+      if (res?.isSuccess) {
         toast.success("Đã phê duyệt yêu cầu thành công!");
         setIsDetailOpen(false);
-        fetchRequests();
+        void fetchRequests(statusFilterRef.current);
       } else {
         toast.error("Phê duyệt thất bại.");
       }
@@ -142,14 +145,14 @@ export function OwnerRequests() {
       return;
     }
     try {
-      const res: any = await apiClient.post(`/api/admin/owner-requests/${rejectUserId}/reject`, {
+      const res = (await apiClient.post(`/api/admin/owner-requests/${rejectUserId}/reject`, {
         reason: rejectReason,
-      });
-      if (res && res.isSuccess) {
+      })) as unknown as ApiResponse<null>;
+      if (res?.isSuccess) {
         toast.success("Đã từ chối yêu cầu thành công.");
         setIsRejectOpen(false);
         setIsDetailOpen(false);
-        fetchRequests();
+        void fetchRequests(statusFilterRef.current);
       } else {
         toast.error("Từ chối yêu cầu thất bại.");
       }
@@ -215,23 +218,24 @@ export function OwnerRequests() {
                 }}
               />
             </InputGroup>
-            <Button variant="outline" size="sm">
-              <Download /> Xuất báo cáo
-            </Button>
           </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 px-0">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4">
             <div className="flex flex-wrap items-center gap-3">
-              <Select value={statusFilterValue} onValueChange={(value) => {
-                if (value === "All") {
-                  table.getColumn("verificationStatus")?.setFilterValue(undefined);
-                } else {
-                  table.getColumn("verificationStatus")?.setFilterValue(value);
-                }
-                table.setPageIndex(0);
-                fetchRequests(value);
-              }}>
+              <Select
+                value={statusFilterValue}
+                onValueChange={(value) => {
+                  if (value === "All") {
+                    table.getColumn("verificationStatus")?.setFilterValue(undefined);
+                  } else {
+                    table.getColumn("verificationStatus")?.setFilterValue(value);
+                  }
+                  table.setPageIndex(0);
+                  statusFilterRef.current = value;
+                  void fetchRequests(value);
+                }}
+              >
                 <SelectTrigger size="sm" className="w-[180px]">
                   <span className="text-muted-foreground mr-1 flex items-center gap-1">
                     <ListFilter className="size-3.5" /> Bộ lọc:
@@ -249,9 +253,7 @@ export function OwnerRequests() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="text-muted-foreground text-sm tabular-nums">
-              Đã chọn {selectedCount} yêu cầu
-            </div>
+            <div className="text-muted-foreground text-sm tabular-nums">Đã chọn {selectedCount} yêu cầu</div>
           </div>
 
           {isLoading ? (
@@ -259,7 +261,7 @@ export function OwnerRequests() {
               Đang tải danh sách yêu cầu nâng cấp Owner...
             </div>
           ) : (
-            <RequestsTable table={table} />
+            <DataTable table={table} id="requests-rows-per-page" emptyMessage="Không tìm thấy yêu cầu nào." />
           )}
         </CardContent>
       </Card>
@@ -269,9 +271,7 @@ export function OwnerRequests() {
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg">Chi tiết yêu cầu nâng cấp đối tác Owner</DialogTitle>
-            <DialogDescription>
-              Xem xét hồ sơ người dùng và cơ sở sân thể thao đề xuất để phê duyệt.
-            </DialogDescription>
+            <DialogDescription>Xem xét hồ sơ người dùng và cơ sở sân thể thao đề xuất để phê duyệt.</DialogDescription>
           </DialogHeader>
 
           {isDetailLoading || !detailData ? (
@@ -284,19 +284,28 @@ export function OwnerRequests() {
               {/* Status Banner */}
               <div className="flex items-center justify-between p-4 rounded-lg bg-muted/50 border">
                 <div className="space-y-1">
-                  <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Trạng thái phê duyệt</div>
+                  <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+                    Trạng thái phê duyệt
+                  </div>
                   <div className="flex items-center gap-2">
-                    <Badge className="font-semibold" variant={
-                      detailData.verificationStatus === "Verified" ? "default" :
-                      detailData.verificationStatus === "Rejected" ? "destructive" : "secondary"
-                    }>
+                    <Badge
+                      className="font-semibold"
+                      variant={
+                        detailData.verificationStatus === "Verified"
+                          ? "default"
+                          : detailData.verificationStatus === "Rejected"
+                            ? "destructive"
+                            : "secondary"
+                      }
+                    >
                       {detailData.verificationStatus === "Verified" && "Đã phê duyệt"}
                       {detailData.verificationStatus === "Rejected" && "Đã từ chối"}
                       {detailData.verificationStatus === "Pending" && "Đang chờ xét duyệt"}
                     </Badge>
                     {detailData.submittedAt && (
                       <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="size-3" /> Gửi ngày {format(parseISO(detailData.submittedAt), "dd/MM/yyyy HH:mm")}
+                        <Clock className="size-3" /> Gửi ngày{" "}
+                        {format(parseISO(detailData.submittedAt), "dd/MM/yyyy HH:mm")}
                       </span>
                     )}
                   </div>
@@ -319,32 +328,44 @@ export function OwnerRequests() {
                   </h4>
                   <div className="border rounded-lg p-4 space-y-3 bg-card">
                     <div className="flex items-center gap-3">
-                      <img 
-                        src={detailData.avatarUrl || "/icon/avata_boy_1.avif"} 
-                        alt={detailData.fullName || detailData.username} 
+                      <img
+                        src={detailData.avatarUrl || "/icon/avata_boy_1.avif"}
+                        alt={detailData.fullName || detailData.username}
                         className="size-12 rounded-full object-cover border"
                       />
                       <div>
-                        <div className="font-semibold text-sm text-foreground">{detailData.fullName || "Chưa cập nhật"}</div>
+                        <div className="font-semibold text-sm text-foreground">
+                          {detailData.fullName || "Chưa cập nhật"}
+                        </div>
                         <div className="text-xs text-muted-foreground">@{detailData.username}</div>
                       </div>
                     </div>
                     <Separator />
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground flex items-center gap-1.5"><Mail className="size-3.5" /> Email:</span>
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Mail className="size-3.5" /> Email:
+                        </span>
                         <span className="font-medium text-foreground">{detailData.email}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground flex items-center gap-1.5"><Phone className="size-3.5" /> Số điện thoại:</span>
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Phone className="size-3.5" /> Số điện thoại:
+                        </span>
                         <span className="font-medium text-foreground">{detailData.phone || "Chưa cập nhật"}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground flex items-center gap-1.5"><ShieldCheck className="size-3.5" /> Điểm uy tín:</span>
-                        <Badge variant="outline" className="font-mono">{Math.round(detailData.trustScore)} / 100</Badge>
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <ShieldCheck className="size-3.5" /> Điểm uy tín:
+                        </span>
+                        <Badge variant="outline" className="font-mono">
+                          {Math.round(detailData.trustScore)} / 100
+                        </Badge>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground flex items-center gap-1.5"><Calendar className="size-3.5" /> Ngày đăng ký:</span>
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Calendar className="size-3.5" /> Ngày đăng ký:
+                        </span>
                         <span className="font-medium text-foreground">
                           {detailData.userCreatedAt ? format(parseISO(detailData.userCreatedAt), "dd/MM/yyyy") : ""}
                         </span>
@@ -360,34 +381,44 @@ export function OwnerRequests() {
                   </h4>
                   <div className="border rounded-lg p-4 space-y-3 bg-card">
                     <div className="space-y-0.5">
-                      <div className="font-semibold text-sm text-foreground">{detailData.venueName || "Chưa thiết lập"}</div>
+                      <div className="font-semibold text-sm text-foreground">
+                        {detailData.venueName || "Chưa thiết lập"}
+                      </div>
                       <div className="text-xs text-muted-foreground flex items-start gap-1">
-                        <MapPin className="size-3 mt-0.5 shrink-0" /> 
+                        <MapPin className="size-3 mt-0.5 shrink-0" />
                         <span className="line-clamp-2">{detailData.venueAddress || "Chưa thiết lập địa chỉ"}</span>
                       </div>
                     </div>
                     <Separator />
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground flex items-center gap-1.5"><Phone className="size-3.5" /> Hotline cơ sở:</span>
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Phone className="size-3.5" /> Hotline cơ sở:
+                        </span>
                         <span className="font-medium text-foreground">{detailData.venuePhone || "Chưa cập nhật"}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground flex items-center gap-1.5"><Clock className="size-3.5" /> Giờ hoạt động:</span>
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Clock className="size-3.5" /> Giờ hoạt động:
+                        </span>
                         <span className="font-medium text-foreground">
                           {detailData.operatingStartHour} - {detailData.operatingEndHour}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground flex items-center gap-1.5"><Building2 className="size-3.5" /> Quy mô sân:</span>
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Building2 className="size-3.5" /> Quy mô sân:
+                        </span>
                         <span className="font-medium text-foreground font-mono">{detailData.venueScale} sân</span>
                       </div>
                       <div className="flex flex-col gap-1">
                         <span className="text-muted-foreground">Môn thể thao hỗ trợ:</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {detailData.sportTypes && detailData.sportTypes.length > 0 ? (
-                            detailData.sportTypes.map(sport => (
-                              <Badge key={sport} variant="secondary" className="text-[10px] py-0 px-1.5">{sport}</Badge>
+                            detailData.sportTypes.map((sport) => (
+                              <Badge key={sport} variant="secondary" className="text-[10px] py-0 px-1.5">
+                                {sport}
+                              </Badge>
                             ))
                           ) : (
                             <span className="text-muted-foreground italic">Chưa khai báo</span>
@@ -412,14 +443,19 @@ export function OwnerRequests() {
               {/* Venue Images Section */}
               {detailData.venueImages && detailData.venueImages.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="font-semibold text-sm text-foreground/80">Hình ảnh đính kèm ({detailData.venueImages.length})</h4>
+                  <h4 className="font-semibold text-sm text-foreground/80">
+                    Hình ảnh đính kèm ({detailData.venueImages.length})
+                  </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {detailData.venueImages.map((imgUrl, idx) => (
-                      <div key={idx} className="relative aspect-video rounded-lg overflow-hidden border bg-muted group">
-                        <img 
-                          src={imgUrl} 
-                          alt={`Venue image ${idx + 1}`} 
-                          className="size-full object-cover transition-transform group-hover:scale-105 duration-300"
+                      <div
+                        key={imgUrl}
+                        className="group relative aspect-video overflow-hidden rounded-lg border bg-muted"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`Minh họa cơ sở sân ${idx + 1}`}
+                          className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </div>
                     ))}
@@ -437,7 +473,11 @@ export function OwnerRequests() {
                     <Button variant="destructive" onClick={() => handleRejectPrompt(detailData.userId)}>
                       Từ chối yêu cầu
                     </Button>
-                    <Button variant="default" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => handleApprove(detailData.userId)}>
+                    <Button
+                      variant="default"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                      onClick={() => handleApprove(detailData.userId)}
+                    >
                       Phê duyệt hồ sơ
                     </Button>
                   </>

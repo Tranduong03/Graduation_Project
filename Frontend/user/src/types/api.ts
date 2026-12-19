@@ -19,3 +19,9 @@ export interface ApiErrorShape {
   };
   message?: string;
 }
+
+export function getApiErrorMessage(error: unknown, fallback = 'Đã xảy ra lỗi'): string {
+  if (!error || typeof error !== 'object') return fallback;
+  const err = error as ApiErrorShape;
+  return err.response?.data?.message || err.message || fallback;
+}

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import OwnerLayout from './OwnerLayout';
 import { useMyVenues } from '../../hooks/queries/useOwnerQueries';
+import { useToast } from '../../context/ToastContext';
 import { Layout, ShoppingCart, Package, TrendingUp, Layers, Users, Ticket, Calendar, LogOut, QrCode } from 'lucide-react';
 import defaultOwnerAvatar from '../../assets/images/owner-default.webp';
 import {
@@ -17,16 +18,15 @@ import {
 
 export default function OwnerDashboardPage() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { data: venues } = useMyVenues();
 
   // Determine venue name and avatar
   const venue = venues && venues.length > 0 ? venues[0] : null;
   const venueName = venue?.name || 'Sân thể thao Sport Connect';
 
-
-
   const handleScanQR = () => {
-    alert('Tính năng chưa cập nhật...');
+    toast.info('Tính năng quét QR đang được cập nhật.');
   };
 
   // 8 menus grid data

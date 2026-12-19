@@ -1,12 +1,4 @@
-import {
-  Building2,
-  Fingerprint,
-  LayoutDashboard,
-  type LucideIcon,
-  Trophy,
-  UserCheck,
-  Users,
-} from "lucide-react";
+import { Building2, LayoutDashboard, type LucideIcon, Trophy, UserCheck, Users } from "lucide-react";
 
 export interface NavSubItem {
   title: string;
@@ -68,21 +60,6 @@ export const sidebarItems: NavGroup[] = [
         title: "Môn thể thao",
         url: "/dashboard/sport-categories",
         icon: Trophy,
-      },
-    ],
-  },
-  {
-    id: 3,
-    label: "Hệ thống khác",
-    items: [
-      {
-        title: "Xác thực (Demo)",
-        url: "/auth",
-        icon: Fingerprint,
-        subItems: [
-          { title: "Đăng nhập v1", url: "/auth/v1/login", newTab: true },
-          { title: "Đăng nhập v2", url: "/auth/v2/login", newTab: true },
-        ],
       },
     ],
   },

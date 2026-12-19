@@ -23,10 +23,11 @@ const queryClient = new QueryClient({
 // Preload active sport categories during application initialization
 queryClient.prefetchQuery({
   queryKey: ['sportCategories'],
-  queryFn: () => publicService.getSportCategories().then(res => {
-    const list = (res || []) as any[];
-    return list.filter((cat: any) => cat.status === true || cat.status === undefined);
-  }),
+  queryFn: () =>
+    publicService.getSportCategories().then((res) => {
+      const list = res ?? [];
+      return list.filter((cat) => cat.status === true || cat.status === undefined);
+    }),
 });
 
 createRoot(document.getElementById('root')!).render(

@@ -7,6 +7,7 @@ import LoadingOverlay from '../../components/common/LoadingOverlay';
 import { useGoogleAuth } from '../../hooks/mutations/useAuthMutations';
 import googleLogo from '../../assets/images/google-logo.svg';
 import { setAuthTokens } from '../../utils/authSession';
+import { getApiErrorMessage } from '../../types';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -23,8 +24,8 @@ export default function LoginPage() {
           setAuthTokens(data.token, data.refreshToken);
         }
         navigate('/me'); // Navigate to account or home
-      } catch (err: any) {
-        setError(err.response?.data?.message || 'Network error. Please try again.');
+      } catch (err: unknown) {
+        setError(getApiErrorMessage(err, 'Network error. Please try again.'));
       }
     },
     onError: () => {
@@ -43,7 +44,9 @@ export default function LoginPage() {
 
       <div className="login-content">
         <header className="login-header">
-          <button className="back-btn" onClick={() => navigate(-1)}><ChevronLeft color="#fff" /></button>
+          <button type="button" aria-label="Quay lại" className="back-btn" onClick={() => navigate(-1)}>
+            <ChevronLeft color="#fff" />
+          </button>
           <h1>Đăng nhập</h1>
           <div className="header-placeholder"></div>
         </header>
@@ -56,9 +59,9 @@ export default function LoginPage() {
             <Link to="/register">Đăng ký</Link>
           </div>
 
-          {error && <div style={{ color: 'red', textAlign: 'center', marginBottom: '10px' }}>{error}</div>}
+          {error && <div className="login-error-banner">{error}</div>}
 
-          <button className="google-btn" onClick={() => googleLogin()}>
+          <button type="button" className="google-btn" onClick={() => googleLogin()}>
             <img src={googleLogo} alt="Google" />
             <span>Google</span>
           </button>

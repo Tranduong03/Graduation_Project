@@ -6,8 +6,9 @@ import { useCreateMatch } from '../../hooks/mutations/useMatchMutations';
 import { useCreateReview } from '../../hooks/mutations/useReviewMutations';
 import { CircleDollarSign, Star, Calendar } from 'lucide-react';
 import SubPageHeader from '../../components/common/SubPageHeader';
-import BookingCard from '../../components/booking/BookingCard';
+import BookingCard, { type BookingCardItem } from '../../components/booking/BookingCard';
 import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage, type BookingDto } from '../../types';
 import './profile.css';
 
 export default function MyBookingsPage() {
@@ -15,7 +16,7 @@ export default function MyBookingsPage() {
   const { toast } = useToast();
   const token = localStorage.getItem('token');
   const { data: bookingsData, isLoading: queryLoading } = useMyBookings();
-  const bookings = token ? (Array.isArray(bookingsData) ? bookingsData : (bookingsData as any)?.data || []) : [];
+  const bookings: BookingDto[] = token ? (bookingsData ?? []) : [];
   const isLoading = token ? queryLoading : false;
 
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
@@ -31,7 +32,7 @@ export default function MyBookingsPage() {
   const activeFilterLabel = filterOptions.find((f) => f.key === dateFilter)?.label ?? 'Xem tất cả';
 
   const now = new Date();
-  const filteredBookings = bookings.filter((b: any) => {
+  const filteredBookings = bookings.filter((b) => {
     if (dateFilter === 'all') return true;
     const d = new Date(b.startTime);
     if (Number.isNaN(d.getTime())) return true;
@@ -52,14 +53,14 @@ export default function MyBookingsPage() {
   const createMatchMutation = useCreateMatch();
 
   // State quản lý Modal tạo kèo đấu
-  const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<BookingCardItem | null>(null);
   const [title, setTitle] = useState('');
   const [skillLevel, setSkillLevel] = useState('Intermediate');
   const [maxPlayers, setMaxPlayers] = useState(4);
   const [feePerPlayer, setFeePerPlayer] = useState(0);
 
   // State quản lý Modal Đánh giá
-  const [reviewBooking, setReviewBooking] = useState<any | null>(null);
+  const [reviewBooking, setReviewBooking] = useState<BookingCardItem | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const createReviewMutation = useCreateReview();
@@ -68,12 +69,12 @@ export default function MyBookingsPage() {
     try {
       const paymentUrl = await getPaymentUrlMutation.mutateAsync(bookingId);
       window.location.href = paymentUrl;
-    } catch (error: any) {
-      toast.error('Lỗi lấy link thanh toán: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi lấy link thanh toán: ' + getApiErrorMessage(error));
     }
   };
 
-  const handleOpenCreateMatchModal = (booking: any) => {
+  const handleOpenCreateMatchModal = (booking: BookingCardItem) => {
     setSelectedBooking(booking);
     setTitle(`Giao lưu Pickleball tại ${booking.venueName}`);
     setSkillLevel('Intermediate');
@@ -96,12 +97,12 @@ export default function MyBookingsPage() {
       toast.success('Tạo kèo đấu thành công! Kèo đấu đã hiển thị ở Sảnh Tìm Đối.');
       setSelectedBooking(null);
       navigate('/matches');
-    } catch (error: any) {
-      toast.error('Lỗi tạo kèo đấu: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi tạo kèo đấu: ' + getApiErrorMessage(error));
     }
   };
 
-  const handleOpenReviewModal = (booking: any) => {
+  const handleOpenReviewModal = (booking: BookingCardItem) => {
     setReviewBooking(booking);
     setReviewRating(5);
     setReviewComment('');
@@ -119,8 +120,8 @@ export default function MyBookingsPage() {
       });
       toast.success('Gửi đánh giá thành công! Cảm ơn nhận xét của bạn.');
       setReviewBooking(null);
-    } catch (error: any) {
-      toast.error('Lỗi gửi đánh giá: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi gửi đánh giá: ' + getApiErrorMessage(error));
     }
   };
 
@@ -170,7 +171,7 @@ export default function MyBookingsPage() {
           </div>
         ) : (
           <div className="profile-list-gap">
-            {filteredBookings.map((booking: any) => (
+            {filteredBookings.map((booking) => (
               <BookingCard
                 key={booking.id}
                 booking={booking}

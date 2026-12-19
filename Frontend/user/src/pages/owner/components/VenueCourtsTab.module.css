@@ -1,0 +1,98 @@
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sectionTitle {
+  margin: 0;
+}
+
+.addControls {
+  display: flex;
+  gap: 8px;
+}
+
+.newCourtInput {
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+}
+
+.addBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #f59e0b;
+}
+
+.emptyInitBanner {
+  margin-bottom: 16px;
+  padding: 16px;
+  background-color: #f3f4f6;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.emptyInitTitle {
+  margin: 0 0 4px 0;
+}
+
+.emptyInitDesc {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.initBtn {
+  background-color: #3b82f6;
+  color: #ffffff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.alignRight {
+  text-align: right;
+}
+
+.inlineInput {
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #cccccc;
+}
+
+.iconBtnSave {
+  color: #10b981;
+  background: none;
+  border: none;
+  cursor: pointer;
+  margin-right: 12px;
+}
+
+.iconBtnCancel {
+  color: #ef4444;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.iconBtnEdit {
+  color: #6366f1;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.emptyCell {
+  text-align: center;
+  color: #6b7280;
+}

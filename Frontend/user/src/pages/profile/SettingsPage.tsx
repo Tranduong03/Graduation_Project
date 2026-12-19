@@ -25,15 +25,15 @@ export default function SettingsPage() {
       <SubPageHeader title={t('settings.title', 'Cài đặt')} />
 
       <div className="settings-content">
-        <div className="settings-menu-item" onClick={() => navigate('/notifications')} style={{ cursor: 'pointer' }}>
+        <button type="button" className="settings-menu-item settings-menu-item-btn" onClick={() => navigate('/notifications')}>
           <div className="settings-menu-icon-container">
             <BellRing size={18} className="settings-icon" />
           </div>
           <span className="settings-menu-text">{t('settings.notifications', 'Cài đặt thông báo')}</span>
           <ChevronRight className="settings-chevron" size={16} strokeWidth={1.5} />
-        </div>
+        </button>
 
-        <div className="settings-menu-item" onClick={() => setIsLangModalOpen(true)} style={{ cursor: 'pointer' }}>
+        <button type="button" className="settings-menu-item settings-menu-item-btn" onClick={() => setIsLangModalOpen(true)}>
           <div className="settings-menu-icon-container">
             <Globe size={18} className="settings-icon" />
           </div>
@@ -41,31 +41,31 @@ export default function SettingsPage() {
             {i18n.language.startsWith('vi') ? 'Ngôn ngữ - Tiếng Việt' : 'Language - English'}
           </span>
           <ChevronRight className="settings-chevron" size={16} strokeWidth={1.5} />
-        </div>
+        </button>
 
-        <div className="settings-menu-item" onClick={() => navigate('/settings/change-password')} style={{ cursor: 'pointer' }}>
+        <button type="button" className="settings-menu-item settings-menu-item-btn" onClick={() => navigate('/settings/change-password')}>
           <div className="settings-menu-icon-container">
             <RectangleEllipsis size={18} className="settings-icon" />
           </div>
           <span className="settings-menu-text">{t('settings.changePassword', 'Đổi mật khẩu')}</span>
           <ChevronRight className="settings-chevron" size={16} strokeWidth={1.5} />
-        </div>
+        </button>
 
-        <div className="settings-menu-item" onClick={() => setIsLogoutPopupOpen(true)} style={{ cursor: 'pointer' }}>
+        <button type="button" className="settings-menu-item settings-menu-item-btn" onClick={() => setIsLogoutPopupOpen(true)}>
           <div className="settings-menu-icon-container">
             <LogOut size={18} className="settings-icon" />
           </div>
           <span className="settings-menu-text">{t('settings.logout', 'Đăng xuất tài khoản')}</span>
           <ChevronRight className="settings-chevron" size={16} strokeWidth={1.5} />
-        </div>
+        </button>
 
-        <div className="settings-menu-item" onClick={() => navigate('/owner/onboarding')} style={{ cursor: 'pointer' }}>
+        <button type="button" className="settings-menu-item settings-menu-item-btn" onClick={() => navigate('/owner/onboarding')}>
           <div className="settings-menu-icon-container">
-            <ArrowRightLeft size={18} style={{ color: '#d97706' }} />
+            <ArrowRightLeft size={18} className="settings-owner-accent" />
           </div>
-          <span className="settings-menu-text" style={{ color: '#d97706', fontWeight: 600 }}>{t('settings.forOwners', 'Dành cho Chủ sân')}</span>
-          <ChevronRight size={16} strokeWidth={1.5} style={{ color: '#d97706' }} />
-        </div>
+          <span className="settings-menu-text settings-owner-text">{t('settings.forOwners', 'Dành cho Chủ sân')}</span>
+          <ChevronRight size={16} strokeWidth={1.5} className="settings-owner-accent" />
+        </button>
       </div>
 
       {/* Logout Confirmation Popup */}

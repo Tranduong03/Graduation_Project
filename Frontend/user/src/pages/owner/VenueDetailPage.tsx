@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, MoreVertical } from 'lucide-react';
 import { useVenueDetail, usePriceRules, useCourts } from '../../hooks/queries/useOwnerQueries';
+import { useToast } from '../../context/ToastContext';
 import { useTabDirection, TabUnderline, TabContentSlider } from '../../components/ui/AnimatedTabs';
 import { InfoTab, PricingTab, ImagesTab, ReviewsTab, TermsTab } from '../../components/venue';
 import ownerDefaultImg from '../../assets/images/owner-default.webp';
@@ -9,17 +10,18 @@ import backdropImg from '../../assets/images/bg-default.webp';
 
 
 type TabType = 'info' | 'pricing' | 'images' | 'reviews' | 'terms';
+const TABS_ORDER: TabType[] = ['info', 'pricing', 'images', 'reviews', 'terms'];
 
 export default function OwnerVenueDetailPage() {
   const { id: venueId } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTab = searchParams.get('tab') as TabType | null;
 
-  const tabsOrder: TabType[] = ['info', 'pricing', 'images', 'reviews', 'terms'];
   const { activeTab, direction, changeTab } = useTabDirection<TabType>(
-    (queryTab && tabsOrder.includes(queryTab)) ? queryTab : 'info',
-    tabsOrder
+    queryTab && TABS_ORDER.includes(queryTab) ? queryTab : 'info',
+    TABS_ORDER
   );
 
   const handleTabChange = (tab: TabType) => {
@@ -28,14 +30,16 @@ export default function OwnerVenueDetailPage() {
     setSearchParams({ tab });
   };
 
-  useEffect(() => {
-    if (queryTab && queryTab !== activeTab && tabsOrder.includes(queryTab)) {
+  const [prevQueryTab, setPrevQueryTab] = useState(queryTab);
+  if (prevQueryTab !== queryTab) {
+    setPrevQueryTab(queryTab);
+    if (queryTab && queryTab !== activeTab && TABS_ORDER.includes(queryTab)) {
       changeTab(queryTab);
     }
-  }, [queryTab]);
+  }
 
   const [copied, setCopied] = useState(false);
-  const tabTransition = { type: 'tween', ease: 'easeOut', duration: 0.22 };
+  const tabTransition = { type: 'tween' as const, ease: 'easeOut' as const, duration: 0.22 };
 
   // Queries
   const { data: venue, isLoading: loadingVenue } = useVenueDetail(venueId!);
@@ -70,8 +74,9 @@ export default function OwnerVenueDetailPage() {
   };
 
   // Determine avatar and backdrop
-  const avatarUrl = venue.images?.find((img: any) => img.imageType === 'Avatar')?.imageUrl || ownerDefaultImg;
-  const coverUrl = venue.images?.find((img: any) => img.imageType === 'Cover' || img.imageType === 'Gallery')?.imageUrl || backdropImg;
+  const avatarUrl = venue.images?.find((img) => img.imageType === 'Avatar')?.imageUrl || ownerDefaultImg;
+  const coverUrl =
+    venue.images?.find((img) => img.imageType === 'Cover' || img.imageType === 'Gallery')?.imageUrl || backdropImg;
 
   return (
     <div className="owner-venue-detail-page">
@@ -91,7 +96,12 @@ export default function OwnerVenueDetailPage() {
         </div>
         <div className="owner-venue-title-section">
           <h1 className="owner-venue-name-text">{venue.name}</h1>
-          <button className="owner-venue-more-btn" onClick={() => alert('Tính năng thêm sẽ sớm được hỗ trợ.')}>
+          <button
+            type="button"
+            aria-label="Tùy chọn thêm"
+            className="owner-venue-more-btn"
+            onClick={() => toast.info('Tính năng thêm sẽ sớm được hỗ trợ.')}
+          >
             <MoreVertical size={20} />
           </button>
         </div>
@@ -143,8 +153,8 @@ export default function OwnerVenueDetailPage() {
           direction={direction}
           transition={tabTransition}
           enableSwipe={true}
-          tabs={tabsOrder}
-          onTabChange={handleTabChange}
+          tabs={TABS_ORDER}
+          onTabChange={(tab) => handleTabChange(tab as TabType)}
         >
           {activeTab === 'info' && (
             <InfoTab

@@ -2,8 +2,8 @@
 "use no memo";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { parseISO, format } from "date-fns";
-import { MoreHorizontal, Eye, CheckCircle, XCircle } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { CheckCircle, Eye, MoreHorizontal, XCircle } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn, getInitials } from "@/lib/utils";
+
 import type { OwnerRequestDto } from "./types";
 
 function StatusBadge({ status }: { status: string }) {
@@ -96,12 +97,8 @@ export const requestsColumns: ColumnDef<OwnerRequestDto>[] = [
     header: "Sân thể thao đề xuất",
     cell: ({ row }) => (
       <div className="grid gap-0.5 max-w-[280px]">
-        <div className="truncate font-medium text-foreground text-sm">
-          {row.original.venueName || "Chưa thiết lập"}
-        </div>
-        <div className="truncate text-muted-foreground text-xs">
-          {row.original.venueAddress || "Chưa có địa chỉ"}
-        </div>
+        <div className="truncate font-medium text-foreground text-sm">{row.original.venueName || "Chưa thiết lập"}</div>
+        <div className="truncate text-muted-foreground text-xs">{row.original.venueAddress || "Chưa có địa chỉ"}</div>
       </div>
     ),
   },
@@ -126,7 +123,13 @@ export const requestsColumns: ColumnDef<OwnerRequestDto>[] = [
     id: "actions",
     header: () => <div className="text-right">Hành động</div>,
     cell: ({ row, table }) => {
-      const meta = table.options.meta as any;
+      const meta = table.options.meta as
+        | {
+            onViewDetails: (row: OwnerRequestDto) => void;
+            onApprove: (userId: string) => void;
+            onReject: (userId: string) => void;
+          }
+        | undefined;
       const name = row.original.fullName || row.original.username;
       const isPending = row.original.verificationStatus === "Pending";
 

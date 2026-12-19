@@ -1,11 +1,30 @@
 import PricingTable from '../ui/PricingTable';
 import './PricingTab.css';
 
+interface PricingVenueSource {
+  sportTypes?: string[];
+  operatingStartHour?: string;
+  operatingEndHour?: string;
+}
+
+interface PricingRuleItem {
+  dayOfWeek: number | null;
+  startHour: string;
+  endHour: string;
+  price: number;
+  description?: string | null;
+}
+
+interface PricingCourtItem {
+  sportType?: string;
+  status?: string;
+}
+
 interface PricingTabProps {
-  venue: any;
-  priceRules: any[];
+  venue?: PricingVenueSource | null;
+  priceRules: PricingRuleItem[];
   loadingPrices?: boolean;
-  courts?: any[];
+  courts?: PricingCourtItem[];
   loadingCourts?: boolean;
   isOwner: boolean;
   onEditPricing?: () => void;
@@ -28,7 +47,7 @@ export default function PricingTab({
   const groupedCourtsList = (() => {
     const groups: { [key: string]: { total: number; active: number } } = {};
     if (courts && courts.length > 0) {
-      courts.forEach((c: any) => {
+      courts.forEach((c) => {
         const sport = c.sportType || 'Cầu lông';
         if (!groups[sport]) {
           groups[sport] = { total: 0, active: 0 };

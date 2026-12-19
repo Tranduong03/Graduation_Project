@@ -8,6 +8,7 @@ import { getCurrentUserId } from '../../utils/auth';
 import { formatMatchTime } from '../../utils/time';
 import { getDisplayCourtName } from '../../utils/match';
 import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../types';
 import './matches.css';
 
 export default function MatchDetailPage() {
@@ -33,8 +34,8 @@ export default function MatchDetailPage() {
       await addExternalMutation.mutateAsync({ matchId: matchId!, playerName: externalName.trim() });
       setExternalName('');
       toast.success('Thêm người chơi ngoài thành công!');
-    } catch (error: any) {
-      toast.error('Lỗi: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi: ' + getApiErrorMessage(error));
     }
   };
 
@@ -52,8 +53,8 @@ export default function MatchDetailPage() {
     try {
       await joinMutation.mutateAsync(matchId!);
       toast.success('Gửi yêu cầu tham gia thành công!');
-    } catch (error: any) {
-      toast.error('Lỗi: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi: ' + getApiErrorMessage(error));
     }
   };
 
@@ -61,8 +62,8 @@ export default function MatchDetailPage() {
     try {
       await approveMutation.mutateAsync({ matchId: matchId!, userId });
       toast.success('Đã duyệt người chơi tham gia trận đấu!');
-    } catch (error: any) {
-      toast.error('Lỗi khi duyệt: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi khi duyệt: ' + getApiErrorMessage(error));
     }
   };
 
@@ -71,8 +72,8 @@ export default function MatchDetailPage() {
     try {
       await rejectMutation.mutateAsync({ matchId: matchId!, userId });
       toast.success('Đã từ chối yêu cầu gia nhập!');
-    } catch (error: any) {
-      toast.error('Lỗi khi từ chối: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi khi từ chối: ' + getApiErrorMessage(error));
     }
   };
 
@@ -81,8 +82,8 @@ export default function MatchDetailPage() {
     try {
       await leaveMutation.mutateAsync(matchId!);
       toast.success('Bạn đã rời kèo đấu thành công!');
-    } catch (error: any) {
-      toast.error('Lỗi khi rời kèo: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi khi rời kèo: ' + getApiErrorMessage(error));
     }
   };
 
@@ -92,8 +93,8 @@ export default function MatchDetailPage() {
       await cancelMutation.mutateAsync(matchId!);
       toast.success('Đã hủy kèo đấu thành công!');
       navigate('/matches');
-    } catch (error: any) {
-      toast.error('Lỗi khi hủy kèo: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi khi hủy kèo: ' + getApiErrorMessage(error));
     }
   };
 
@@ -101,8 +102,8 @@ export default function MatchDetailPage() {
     try {
       await attendanceMutation.mutateAsync({ matchId: matchId!, userId, status });
       toast.success('Cập nhật trạng thái điểm danh thành công!');
-    } catch (error: any) {
-      toast.error('Lỗi khi điểm danh: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi khi điểm danh: ' + getApiErrorMessage(error));
     }
   };
 

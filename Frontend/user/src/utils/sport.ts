@@ -2,7 +2,13 @@
  * Dynamic helpers to resolve sport attributes (emoji, color) using categories loaded from the database.
  */
 
-export const FALLBACK_SPORTS = [
+export interface SportCategoryLike {
+  name: string;
+  icon?: string | null;
+  color?: string | null;
+}
+
+export const FALLBACK_SPORTS: SportCategoryLike[] = [
   { name: 'Cầu lông', icon: '🏸', color: '#50E3C2' },
   { name: 'Pickleball', icon: '🏓', color: '#4A90E2' },
   { name: 'Bóng đá', icon: '⚽', color: '#7ED321' },
@@ -19,20 +25,20 @@ const normalizeSportName = (name: string): string => {
   return s;
 };
 
-export const getSportEmojiFromCategories = (sportName: string, categories: any[]): string => {
+export const getSportEmojiFromCategories = (sportName: string, categories: SportCategoryLike[]): string => {
   if (!sportName) return '🏆';
   const s = normalizeSportName(sportName);
-  const found = categories.find((cat: any) => {
+  const found = categories.find((cat) => {
     const name = normalizeSportName(cat.name);
     return name === s || s.includes(name) || name.includes(s);
   });
   return found?.icon || '🏆';
 };
 
-export const getSportColorFromCategories = (sportName: string, categories: any[]): string => {
+export const getSportColorFromCategories = (sportName: string, categories: SportCategoryLike[]): string => {
   if (!sportName) return '#10b981';
   const s = normalizeSportName(sportName);
-  const found = categories.find((cat: any) => {
+  const found = categories.find((cat) => {
     const name = normalizeSportName(cat.name);
     return name === s || s.includes(name) || name.includes(s);
   });
@@ -42,7 +48,9 @@ export const getSportColorFromCategories = (sportName: string, categories: any[]
 export const hexToRgba = (hex: string, alpha: number): string => {
   if (!hex || !hex.startsWith('#')) return `rgba(16, 185, 129, ${alpha})`;
   const cleanHex = hex.replace('#', '');
-  let r = 0, g = 0, b = 0;
+  let r: number;
+  let g: number;
+  let b: number;
   if (cleanHex.length === 3) {
     r = parseInt(cleanHex[0] + cleanHex[0], 16);
     g = parseInt(cleanHex[1] + cleanHex[1], 16);

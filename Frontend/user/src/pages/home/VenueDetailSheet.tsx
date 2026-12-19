@@ -35,13 +35,11 @@ export default function VenueDetailSheet({
   const [isTransitioning, setIsTransitioning] = useState(true);
 
   // Tabs
-  const tabsOrder = ['info', 'services', 'images', 'rules', 'reviews'];
-  const { activeTab, direction, changeTab, setActiveTab } = useTabDirection<'info' | 'services' | 'images' | 'rules' | 'reviews'>(
-    'info',
-    tabsOrder as any
-  );
+  type SheetTab = 'info' | 'services' | 'images' | 'rules' | 'reviews';
+  const tabsOrder: SheetTab[] = ['info', 'services', 'images', 'rules', 'reviews'];
+  const { activeTab, direction, changeTab, setActiveTab } = useTabDirection<SheetTab>('info', tabsOrder);
   const [copied, setCopied] = useState(false);
-  const tabTransition = { type: 'tween', ease: 'easeOut', duration: 0.22 };
+  const tabTransition = { type: 'tween' as const, ease: 'easeOut' as const, duration: 0.22 };
 
   // Refs
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -53,14 +51,17 @@ export default function VenueDetailSheet({
   const { data: sportsData = [] } = useSportCategories();
 
   // Sync state with isOpen prop
-  useEffect(() => {
+  const openScopeKey = `${isOpen}_${venueId ?? ''}`;
+  const [prevOpenScopeKey, setPrevOpenScopeKey] = useState(openScopeKey);
+  if (prevOpenScopeKey !== openScopeKey) {
+    setPrevOpenScopeKey(openScopeKey);
     if (isOpen && venueId) {
       setSheetState('half');
       setActiveTab('info');
     } else {
       setSheetState('closed');
     }
-  }, [isOpen, venueId]);
+  }
 
   // Reset scroll container to top when opened
   useEffect(() => {
@@ -375,19 +376,21 @@ export default function VenueDetailSheet({
               {/* Tabs */}
               <div className="sheet-tabs-container">
                 <div className="sheet-tab-header-list">
-                  {[
-                    { id: 'info', label: 'Thông tin' },
-                    { id: 'services', label: 'Dịch vụ' },
-                    { id: 'images', label: 'Hình ảnh' },
-                    { id: 'rules', label: 'Điều khoản' },
-                    { id: 'reviews', label: 'Đánh giá' }
-                  ].map((tab) => {
+                  {(
+                    [
+                      { id: 'info', label: 'Thông tin' },
+                      { id: 'services', label: 'Dịch vụ' },
+                      { id: 'images', label: 'Hình ảnh' },
+                      { id: 'rules', label: 'Điều khoản' },
+                      { id: 'reviews', label: 'Đánh giá' },
+                    ] as const
+                  ).map((tab) => {
                     const isActive = activeTab === tab.id;
                     return (
                       <button
                         key={tab.id}
                         className={`sheet-tab-btn ${isActive ? 'active' : ''}`}
-                        onClick={() => changeTab(tab.id as any)}
+                        onClick={() => changeTab(tab.id)}
                         style={{ position: 'relative' }}
                       >
                         {tab.label}
@@ -404,7 +407,7 @@ export default function VenueDetailSheet({
                   transition={tabTransition}
                   enableSwipe={true}
                   tabs={tabsOrder}
-                  onTabChange={changeTab}
+                  onTabChange={(tab) => changeTab(tab as SheetTab)}
                   style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '350px' }}
                   contentStyle={{ display: 'flex', flexDirection: 'column', flex: 1 }}
                 >

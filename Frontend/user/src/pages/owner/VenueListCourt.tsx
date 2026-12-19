@@ -5,9 +5,19 @@ import { useAddCourt, useUpdateCourt, useDeleteCourt } from '../../hooks/mutatio
 import { useSportCategories } from '../../hooks/queries/usePublicQueries';
 import { FALLBACK_SPORTS } from '../../utils/sport';
 import ConfirmModal from '../../components/venue/ConfirmModal';
+import { useToast } from '../../context/ToastContext';
+
+type CourtStatus = 'AVAILABLE' | 'MAINTENANCE';
+
+interface LocalCourtItem {
+  id: string;
+  courtName: string;
+  sportType: string;
+  status: CourtStatus;
+}
 
 // Helper to generate the next court name based on sequential numbering
-const generateNextCourtName = (sportType: string, existingCourts: any[]) => {
+const generateNextCourtName = (sportType: string, existingCourts: LocalCourtItem[]) => {
   const filtered = existingCourts.filter(c => c.sportType?.toLowerCase() === sportType.toLowerCase());
   if (filtered.length === 0) {
     return 'SÂN 1';
@@ -28,6 +38,7 @@ const generateNextCourtName = (sportType: string, existingCourts: any[]) => {
 export default function VenueListCourt() {
   const { id: venueId } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   // Queries
   const { data: venue, isLoading: loadingVenue } = useVenueDetail(venueId!);
@@ -42,9 +53,10 @@ export default function VenueListCourt() {
   const deleteCourtMutation = useDeleteCourt();
 
   // Local Court States
-  const [localCourts, setLocalCourts] = useState<any[]>([]);
+  const [localCourts, setLocalCourts] = useState<LocalCourtItem[]>([]);
   const [deletedCourtIds, setDeletedCourtIds] = useState<string[]>([]);
   const [initialLocalCourts, setInitialLocalCourts] = useState<string>('');
+  const [hasHydratedCourts, setHasHydratedCourts] = useState(false);
   const [activePricingTab, setActivePricingTab] = useState<string>(''); // active sport type tab
 
   // Modal States
@@ -54,12 +66,12 @@ export default function VenueListCourt() {
   // Popup Form States
   const [selectedSportType, setSelectedSportType] = useState('');
   const [courtNameInput, setCourtNameInput] = useState('');
-  const [courtStatusInput, setCourtStatusInput] = useState<'AVAILABLE' | 'MAINTENANCE'>('AVAILABLE');
+  const [courtStatusInput, setCourtStatusInput] = useState<CourtStatus>('AVAILABLE');
 
   // Inline row edit states
   const [editingCourtId, setEditingCourtId] = useState<string | null>(null);
   const [editCourtName, setEditCourtName] = useState('');
-  const [editCourtStatus, setEditCourtStatus] = useState<'AVAILABLE' | 'MAINTENANCE'>('AVAILABLE');
+  const [editCourtStatus, setEditCourtStatus] = useState<CourtStatus>('AVAILABLE');
 
   // Set page background colors for the pricing/court sheet unconditionally
   useEffect(() => {
@@ -74,41 +86,40 @@ export default function VenueListCourt() {
   }, []);
 
   // Initialize local courts
-  useEffect(() => {
-    if (venue && courts) {
-      if (courts.length > 0) {
-        setLocalCourts(courts);
-        if (!initialLocalCourts) {
-          setInitialLocalCourts(JSON.stringify(courts));
-        }
-      } else {
-        // Create default courts based on venue.venueScale
-        const defaultSport = (venue.sportTypes && venue.sportTypes.length > 0) ? venue.sportTypes[0] : 'Cầu lông';
-        const defaultCourts = Array.from({ length: venue.venueScale || 1 }, (_, i) => ({
-          id: `temp_${i}`,
-          courtName: `SÂN ${i + 1}`,
-          sportType: defaultSport,
-          status: 'AVAILABLE'
-        }));
-        setLocalCourts(defaultCourts);
-        if (!initialLocalCourts) {
-          setInitialLocalCourts(JSON.stringify(defaultCourts));
-        }
-      }
+  if (!hasHydratedCourts && venue && courts) {
+    setHasHydratedCourts(true);
+    if (courts.length > 0) {
+      const normalized: LocalCourtItem[] = courts.map((c) => ({
+        id: c.id,
+        courtName: c.courtName,
+        sportType: c.sportType || 'Cầu lông',
+        status: c.status === 'MAINTENANCE' ? 'MAINTENANCE' : 'AVAILABLE',
+      }));
+      setLocalCourts(normalized);
+      setInitialLocalCourts(JSON.stringify(normalized));
+    } else {
+      const defaultSport = venue.sportTypes && venue.sportTypes.length > 0 ? venue.sportTypes[0] : 'Cầu lông';
+      const defaultCourts: LocalCourtItem[] = Array.from({ length: venue.venueScale || 1 }, (_, i) => ({
+        id: `temp_${i}`,
+        courtName: `SÂN ${i + 1}`,
+        sportType: defaultSport,
+        status: 'AVAILABLE',
+      }));
+      setLocalCourts(defaultCourts);
+      setInitialLocalCourts(JSON.stringify(defaultCourts));
     }
-  }, [courts, venue, initialLocalCourts]);
+  }
 
   // Set default active tab
-  useEffect(() => {
-    if (venue && !activePricingTab) {
-      const defaultSport = (venue.sportTypes && venue.sportTypes.length > 0) ? venue.sportTypes[0] : 'Cầu lông';
-      setActivePricingTab(defaultSport);
-    }
-  }, [venue, activePricingTab]);
+  if (venue && !activePricingTab) {
+    const defaultSport = venue.sportTypes && venue.sportTypes.length > 0 ? venue.sportTypes[0] : 'Cầu lông';
+    setActivePricingTab(defaultSport);
+  }
 
   // Handle open modal
   const openAddCourtModal = () => {
-    const defaultSport = activePricingTab || (venue?.sportTypes && venue.sportTypes.length > 0 ? venue.sportTypes[0] : 'Cầu lông');
+    const defaultSport =
+      activePricingTab || (venue?.sportTypes && venue.sportTypes.length > 0 ? venue.sportTypes[0] : 'Cầu lông');
     setSelectedSportType(defaultSport);
     const autoName = generateNextCourtName(defaultSport, localCourts);
     setCourtNameInput(autoName);
@@ -116,17 +127,9 @@ export default function VenueListCourt() {
     setIsAddModalOpen(true);
   };
 
-  // Auto-generate name when sport type changes in modal
-  useEffect(() => {
-    if (isAddModalOpen && selectedSportType) {
-      const autoName = generateNextCourtName(selectedSportType, localCourts);
-      setCourtNameInput(autoName);
-    }
-  }, [selectedSportType, isAddModalOpen]);
-
   const handleConfirmAddCourt = () => {
     if (!courtNameInput.trim()) {
-      alert('Vui lòng nhập tên sân');
+      toast.warning('Vui lòng nhập tên sân.');
       return;
     }
     const newCourt = {
@@ -141,7 +144,7 @@ export default function VenueListCourt() {
   };
 
   // Row editing functions
-  const startEditCourt = (court: any) => {
+  const startEditCourt = (court: LocalCourtItem) => {
     setEditingCourtId(court.id);
     setEditCourtName(court.courtName);
     setEditCourtStatus(court.status);
@@ -149,7 +152,7 @@ export default function VenueListCourt() {
 
   const handleUpdateCourtRow = (courtId: string) => {
     if (!editCourtName.trim()) {
-      alert('Vui lòng nhập tên sân');
+      toast.warning('Vui lòng nhập tên sân.');
       return;
     }
     setLocalCourts(prev => prev.map(c => c.id === courtId ? { ...c, courtName: editCourtName, status: editCourtStatus } : c));
@@ -168,7 +171,7 @@ export default function VenueListCourt() {
   // Batch save to backend
   const handleSaveAllCourts = async () => {
     try {
-      const originalList = courts ? JSON.parse(initialLocalCourts) : [];
+      const originalList: LocalCourtItem[] = courts && initialLocalCourts ? JSON.parse(initialLocalCourts) : [];
 
       // Delete courts first
       for (const courtId of deletedCourtIds) {
@@ -184,7 +187,7 @@ export default function VenueListCourt() {
       // Find modified courts to update
       const toUpdate = localCourts.filter(c => {
         if (String(c.id).startsWith('temp_')) return false;
-        const orig = originalList.find((o: any) => o.id === c.id);
+        const orig = originalList.find((o) => o.id === c.id);
         if (!orig) return false;
         return orig.courtName !== c.courtName || orig.status !== c.status || orig.sportType !== c.sportType;
       });
@@ -214,14 +217,14 @@ export default function VenueListCourt() {
         });
       }
 
-      alert('Đã lưu cấu hình danh sách sân thành công!');
+      toast.success('Đã lưu cấu hình danh sách sân thành công!');
       setDeletedCourtIds([]); // Clear deleted courts tracker
       refetchCourts();
       setInitialLocalCourts(JSON.stringify(localCourts));
       navigate(`/owner/venues/${venueId}?tab=pricing`);
     } catch (e) {
       console.error(e);
-      alert('Có lỗi xảy ra khi lưu danh sách sân');
+      toast.error('Có lỗi xảy ra khi lưu danh sách sân.');
     }
   };
 
@@ -347,7 +350,7 @@ export default function VenueListCourt() {
                           {isEditing ? (
                             <select
                               value={editCourtStatus}
-                              onChange={(e) => setEditCourtStatus(e.target.value as any)}
+                              onChange={(e) => setEditCourtStatus(e.target.value as CourtStatus)}
                               className="owner-pricing-input-time owner-courts-edit-select"
                             >
                               <option value="AVAILABLE">Hoạt động</option>
@@ -422,10 +425,14 @@ export default function VenueListCourt() {
               <label className="owner-modal-label">Loại sân thể thao</label>
               <select
                 value={selectedSportType}
-                onChange={(e) => setSelectedSportType(e.target.value)}
+                onChange={(e) => {
+                  const nextSport = e.target.value;
+                  setSelectedSportType(nextSport);
+                  setCourtNameInput(generateNextCourtName(nextSport, localCourts));
+                }}
                 className="owner-modal-select"
               >
-                {sports.map((sport: any) => (
+                {sports.map((sport) => (
                   <option key={sport.name} value={sport.name}>
                     {sport.name}
                   </option>
@@ -447,7 +454,7 @@ export default function VenueListCourt() {
               <label className="owner-modal-label">Trạng thái</label>
               <select
                 value={courtStatusInput}
-                onChange={(e) => setCourtStatusInput(e.target.value as any)}
+                onChange={(e) => setCourtStatusInput(e.target.value as CourtStatus)}
                 className="owner-modal-select"
               >
                 <option value="AVAILABLE">Hoạt động</option>

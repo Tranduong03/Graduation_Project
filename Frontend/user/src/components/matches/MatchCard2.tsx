@@ -6,7 +6,7 @@ interface MatchPlayerDto {
   userId: string;
   userName: string;
   status: string;
-  isGuest: boolean;
+  isGuest?: boolean;
 }
 
 interface MatchDto {
@@ -18,15 +18,15 @@ interface MatchDto {
   endTime: string;
   venueName: string;
   courtName: string;
-  venueAddress?: string;
-  province?: string;
-  district?: string;
-  genderPreference: string;
-  maleFee: number;
-  femaleFee: number;
-  feeVariance: number;
-  maleSkillLevels?: string;
-  femaleSkillLevels?: string;
+  venueAddress?: string | null;
+  province?: string | null;
+  district?: string | null;
+  genderPreference?: string;
+  maleFee?: number;
+  femaleFee?: number;
+  feeVariance?: number;
+  maleSkillLevels?: string | null;
+  femaleSkillLevels?: string | null;
   currentPlayers: number;
   maxPlayers: number;
   players: MatchPlayerDto[];
@@ -41,7 +41,7 @@ interface MatchCard2Props {
 }
 
 // Helper to format fee values (e.g., 75000 -> 75K)
-const formatFeeRange = (fee: number, variance: number) => {
+const formatFeeRange = (fee?: number, variance = 0) => {
   if (fee === undefined || fee === null) return '0K';
   if (fee === 0) return 'Miễn phí';
   
@@ -81,7 +81,7 @@ const formatMatchTimeCustom = (startTimeStr: string, endTimeStr: string) => {
     const month = start.getMonth() + 1;
     
     return `${startFormatted}-${endFormatted}, ngày ${day}/${month}`;
-  } catch (e) {
+  } catch {
     return '';
   }
 };

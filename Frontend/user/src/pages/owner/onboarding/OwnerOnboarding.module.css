@@ -1,0 +1,430 @@
+.page {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #0f172a 0%, #1e293b 60%, #0f172a 100%);
+  color: #ffffff;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  padding: 0 0 40px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.loadingPage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinnerIcon {
+  color: #f59e0b;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px 0;
+  position: sticky;
+  top: 0;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(12px);
+  z-index: 10;
+}
+
+.backBtn {
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  border-radius: 10px;
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+}
+
+.headerTitle {
+  flex: 1;
+  text-align: center;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.headerSpacer {
+  width: 36px;
+}
+
+.progressTrack {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  margin: 12px 20px 0;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  border-radius: 8px;
+  transition: width 0.4s ease;
+}
+
+.stepLabel {
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-top: 8px;
+}
+
+.body {
+  padding: 8px 20px 0;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 18px 16px;
+}
+
+.btnPrimary {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.4px;
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btnDisabled {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.35);
+  cursor: not-allowed;
+}
+
+.btnSubmit {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+}
+
+.btnNeutral {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.input {
+  padding: 13px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+  font-size: 15px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.select {
+  appearance: none;
+  background-color: #1e293b;
+}
+
+.textarea {
+  resize: vertical;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 6px;
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.heroCenter {
+  text-align: center;
+  margin: 28px 0 24px;
+}
+
+.heroIconBox {
+  width: 80px;
+  height: 80px;
+  background: linear-gradient(135deg, #f59e0b22, #d9770622);
+  border: 1px solid #f59e0b44;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.heroTitle {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.heroSub {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 14px;
+}
+
+.benefitList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.benefitCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.benefitIcon {
+  flex-shrink: 0;
+}
+
+.benefitText {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.5;
+}
+
+.stepTitle {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.stepSubtitle {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  margin: 0 0 20px;
+}
+
+.sportsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sportBtn {
+  padding: 14px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.75);
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.sportBtnActive {
+  border: 2px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+.sportIcon {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.sportCheckIcon {
+  margin-left: 6px;
+  vertical-align: middle;
+  color: #f59e0b;
+}
+
+.formCol {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.addressBox {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.addressLabel {
+  margin-bottom: 0;
+  color: #f59e0b;
+}
+
+.flexRow12 {
+  display: flex;
+  gap: 12px;
+}
+
+.flex1 {
+  flex: 1;
+}
+
+.scaleHero {
+  text-align: center;
+  margin: 0 0 20px;
+}
+
+.scaleNumber {
+  font-size: 64px;
+  font-weight: 900;
+  color: #f59e0b;
+  line-height: 1;
+}
+
+.scaleUnit {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.presetChip {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.presetChipActive {
+  border: 2px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+.scaleCustomLabel {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  display: block;
+  margin-bottom: 6px;
+}
+
+.scaleInput {
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.summaryList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.summaryKey {
+  color: rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.summaryVal {
+  font-weight: 600;
+  text-align: right;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.statusCenter {
+  text-align: center;
+  padding-top: 40px;
+}
+
+.statusCirclePending {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(250, 204, 21, 0.12);
+  border: 2px solid #facc1566;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24px;
+}
+
+.statusCircleRejected {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.12);
+  border: 2px solid #ef444466;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24px;
+}
+
+.statusTitle {
+  font-size: 22px;
+  font-weight: 800;
+  margin: 0 0 12px;
+}
+
+.statusTitleRejected {
+  color: #fca5a5;
+}
+
+.statusDesc {
+  color: rgba(255, 255, 255, 0.55);
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.supportCard {
+  margin-top: 28px;
+  text-align: left;
+}
+
+.supportText {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+  line-height: 1.7;
+}
+
+.whiteStrong {
+  color: #ffffff;
+}
+
+.rejectReasonCard {
+  margin-top: 16px;
+  text-align: left;
+  border-color: #ef444440;
+}
+
+.rejectReasonText {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+}

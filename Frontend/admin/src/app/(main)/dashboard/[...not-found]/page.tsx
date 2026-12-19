@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+
 import { AlertCircle, ArrowLeft } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 
 export default function DashboardNotFound() {
@@ -11,11 +13,9 @@ export default function DashboardNotFound() {
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <AlertCircle className="h-10 w-10" />
         </div>
-        
-        <h1 className="text-2xl font-bold tracking-tight text-foreground mb-3">
-          Không tìm thấy trang
-        </h1>
-        
+
+        <h1 className="text-2xl font-bold tracking-tight text-foreground mb-3">Không tìm thấy trang</h1>
+
         <p className="text-muted-foreground text-sm leading-relaxed mb-8">
           Đường dẫn trong bảng điều khiển bạn đang tìm kiếm không tồn tại hoặc tính năng này đang được phát triển.
         </p>

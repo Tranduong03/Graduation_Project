@@ -17,7 +17,7 @@ export function isValidEmail(email: string): boolean {
  */
 export function isValidPhone(phone: string): boolean {
   // Normalize by removing spaces or special characters
-  const normalized = phone.replace(/[\s\-\(\)]/g, '');
+  const normalized = phone.replace(/[\s\-()]/g, '');
   const phoneRegex = /^(0|\+84)?(3|5|7|8|9)[0-9]{8}$/;
   return phoneRegex.test(normalized);
 }

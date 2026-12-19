@@ -93,7 +93,7 @@ export default function HomePage() {
   const { data: unreadResponse } = useUnreadNotificationsCount();
   const unreadCount = unreadResponse ?? 0;
 
-  const displayVenues = venues.filter((venue: any) => {
+  const displayVenues = venues.filter((venue) => {
     const matchesSport = activeSport
       ? venue.sportTypes?.some((s: string) => s.toLowerCase().includes(activeSport.toLowerCase()))
       : true;
@@ -231,7 +231,7 @@ export default function HomePage() {
 
           {/* Sports Categories */}
           <div className="sports-categories">
-            {sports.map((sport: any, index: number) => (
+            {sports.map((sport, index: number) => (
               <div 
                 key={index} 
                 className={`sport-item ${activeSport === sport.name ? 'active' : ''}`}
@@ -256,7 +256,7 @@ export default function HomePage() {
               <p>Đang tải danh sách sân...</p>
             ) : displayVenues.length === 0 ? (
               <p>{showOnlyFavorites ? 'Chưa có sân yêu thích nào cho bộ lọc này.' : 'Không tìm thấy sân nào.'}</p>
-            ) : displayVenues.map((venue: any) => (
+            ) : displayVenues.map((venue) => (
               <div 
                 key={venue.id} 
                 className="venue-card" 

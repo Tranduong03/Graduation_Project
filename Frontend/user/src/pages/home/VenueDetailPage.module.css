@@ -1,0 +1,369 @@
+.stateMessage {
+  padding: 40px;
+  text-align: center;
+  color: var(--sc-color-text-muted);
+}
+
+.page {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.backBtn {
+  margin-bottom: 20px;
+}
+
+.infoGrid {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+}
+
+.avatarImg {
+  width: 300px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: var(--sc-radius-md);
+  border: 1px solid var(--sc-color-border);
+}
+
+.avatarFallback {
+  width: 300px;
+  height: 200px;
+  background-color: #a8dadc;
+  border-radius: var(--sc-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1d3557;
+  font-size: 48px;
+  font-weight: 700;
+}
+
+.infoBody {
+  flex: 1;
+  min-width: 300px;
+}
+
+.venueName {
+  font-size: 28px;
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--sc-color-text);
+}
+
+.metaRow {
+  display: flex;
+  gap: 16px;
+  color: #666666;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.metaRating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #f5a623;
+}
+
+.sportTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sportBadge {
+  background-color: var(--sc-color-warning-bg);
+  color: var(--sc-color-warning);
+  padding: 4px 12px;
+  border-radius: var(--sc-radius-lg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.description {
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.section {
+  margin-bottom: 32px;
+}
+
+.galleryHeading {
+  font-size: 16px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 12px;
+}
+
+.galleryStrip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.galleryImg {
+  width: 240px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: var(--sc-radius-sm);
+  flex-shrink: 0;
+  border: 1px solid var(--sc-color-border);
+}
+
+.sectionHeading {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--sc-color-text);
+  margin-bottom: 16px;
+}
+
+.emptyReviews {
+  color: var(--sc-color-text-muted);
+  font-style: italic;
+}
+
+.reviewList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reviewCard {
+  padding: 16px;
+  border: 1px solid var(--sc-color-border);
+  border-radius: var(--sc-radius-md);
+  background-color: var(--sc-color-bg);
+}
+
+.reviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.reviewerInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reviewerAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.reviewerAvatarFallback {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--sc-color-border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #475569;
+}
+
+.reviewerName {
+  font-weight: 600;
+  color: var(--sc-color-text);
+}
+
+.reviewDate {
+  font-size: 12px;
+  color: var(--sc-color-text-muted);
+}
+
+.ratingBadge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--sc-color-warning-bg);
+  padding: 4px 8px;
+  border-radius: var(--sc-radius-sm);
+}
+
+.ratingValue {
+  font-weight: 700;
+  color: #b45309;
+  font-size: 14px;
+}
+
+.reviewComment {
+  color: #475569;
+  margin: 8px 0 0 0;
+  line-height: 1.5;
+}
+
+.datePickerRow {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.dateInput {
+  padding: 8px 16px;
+  border-radius: var(--sc-radius-sm);
+  border: 1px solid #cccccc;
+}
+
+.gridContainer {
+  overflow-x: auto;
+  background-color: var(--sc-color-surface);
+  border-radius: var(--sc-radius-md);
+  border: 1px solid #eeeeee;
+  padding: 16px;
+}
+
+.gridTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stickyHeaderCell {
+  padding: 12px;
+  border-bottom: 2px solid #eeeeee;
+  text-align: left;
+  width: 120px;
+  position: sticky;
+  left: 0;
+  background-color: var(--sc-color-surface);
+  z-index: 2;
+}
+
+.timeHeaderCell {
+  padding: 12px 4px;
+  border-bottom: 2px solid #eeeeee;
+  min-width: 60px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.stickyCourtCell {
+  padding: 12px;
+  border-bottom: 1px solid #eeeeee;
+  font-weight: 600;
+  position: sticky;
+  left: 0;
+  background-color: var(--sc-color-surface);
+  z-index: 1;
+}
+
+.slotTd {
+  padding: 2px;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.slotBtn {
+  width: 100%;
+  height: 40px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  border: 1px solid transparent;
+}
+
+.slotSelected {
+  background-color: var(--sc-color-emerald);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.slotAvailable {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.slotUnavailable {
+  background-color: #f3f4f6;
+  color: #9ca3af;
+  font-weight: 400;
+  cursor: not-allowed;
+}
+
+.checkoutBar {
+  margin-top: 24px;
+  padding: 20px;
+  background-color: var(--sc-color-bg);
+  border-radius: var(--sc-radius-md);
+  border: 1px solid var(--sc-color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.checkoutTitle {
+  margin: 0;
+  font-size: 18px;
+}
+
+.checkoutSlotLine {
+  margin: 4px 0 0 0;
+  color: #475569;
+  font-size: 14px;
+}
+
+.checkoutRight {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.totalWrap {
+  text-align: right;
+}
+
+.totalLabel {
+  font-size: 14px;
+  color: var(--sc-color-text-muted);
+}
+
+.totalAmount {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--sc-color-text);
+}
+
+.bookSubmitBtn {
+  padding: 12px 32px;
+  background-color: var(--sc-color-blue);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--sc-radius-sm);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.bookSubmitBtn:hover:not(:disabled) {
+  background-color: var(--sc-color-blue-hover);
+}
+
+.bookSubmitBtn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}

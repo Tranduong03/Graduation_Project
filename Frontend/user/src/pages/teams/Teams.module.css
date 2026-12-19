@@ -1,0 +1,779 @@
+.listContainer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px;
+  min-height: 85vh;
+}
+
+.detailContainer {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.pageTitle {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--sc-color-text);
+  margin: 0 0 8px 0;
+}
+
+.pageSubtitle {
+  font-size: 16px;
+  color: var(--sc-color-text-muted);
+  margin: 0;
+}
+
+.createBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background-color: var(--sc-color-emerald);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--sc-radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
+  transition: background-color 0.2s ease;
+}
+
+.createBtn:hover {
+  background-color: var(--sc-color-emerald-hover);
+}
+
+.filterCard {
+  background-color: var(--sc-color-surface);
+  border-radius: var(--sc-radius-lg);
+  padding: 20px;
+  border: 1px solid var(--sc-color-border);
+  margin-bottom: 32px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+}
+
+.filterTopBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid var(--sc-color-surface-muted);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+
+.tabsGroup {
+  display: flex;
+  gap: 8px;
+}
+
+.tabBtn {
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background-color: transparent;
+  color: var(--sc-color-text-muted);
+  transition: all 0.2s ease;
+}
+
+.tabBtnActive {
+  background-color: var(--sc-color-surface-muted);
+  color: var(--sc-color-text);
+}
+
+.searchWrap {
+  position: relative;
+  min-width: 280px;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 10px 16px 10px 40px;
+  border-radius: 10px;
+  border: 1px solid var(--sc-color-border-strong);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.quickFiltersRow {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.filterSelectGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filterLabel {
+  font-size: 13px;
+  color: var(--sc-color-text-muted);
+  font-weight: 500;
+}
+
+.filterSelect {
+  padding: 8px 12px;
+  border-radius: var(--sc-radius-sm);
+  border: 1px solid var(--sc-color-border-strong);
+  font-size: 13px;
+}
+
+.loadingText {
+  text-align: center;
+  padding: 60px;
+  color: var(--sc-color-text-muted);
+}
+
+.detailLoadingText {
+  text-align: center;
+  padding: 100px;
+  color: var(--sc-color-text-muted);
+}
+
+.emptyCard {
+  text-align: center;
+  padding: 80px 40px;
+  background-color: var(--sc-color-surface);
+  border-radius: var(--sc-radius-xl);
+  border: 1px solid var(--sc-color-border);
+  color: var(--sc-color-text-muted);
+}
+
+.emptyIcon {
+  margin: 0 auto 16px auto;
+  color: var(--sc-color-border-strong);
+}
+
+.emptyTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--sc-color-text-secondary);
+  margin: 0 0 8px 0;
+}
+
+.emptyDesc {
+  margin: 0;
+}
+
+.teamsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+}
+
+.teamCard {
+  background-color: var(--sc-color-surface);
+  border-radius: var(--sc-radius-xl);
+  border: 1px solid var(--sc-color-border);
+  padding: 24px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.teamCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.06);
+}
+
+.cardTopRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.sportTag {
+  padding: 4px 10px;
+  border-radius: var(--sc-radius-sm);
+  font-size: 12px;
+  font-weight: 700;
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.skillText {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--sc-color-text-muted);
+}
+
+.teamName {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+
+.teamDesc {
+  font-size: 14px;
+  color: var(--sc-color-text-muted);
+  margin: 0 0 16px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 40px;
+}
+
+.metaLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 8px;
+}
+
+.metaLineLast {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #475569;
+}
+
+.cardFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--sc-color-surface-muted);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+
+.memberStat {
+  display: flex;
+  flex-direction: column;
+}
+
+.memberStatLabel {
+  font-size: 12px;
+  color: var(--sc-color-text-subtle);
+}
+
+.memberStatValue {
+  font-size: 15px;
+  color: var(--sc-color-text);
+}
+
+.statusBadge {
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.statusApproved {
+  background-color: #e6f4ea;
+  color: #137333;
+}
+
+.statusPending {
+  background-color: var(--sc-color-warning-bg);
+  color: var(--sc-color-warning);
+}
+
+.joinBtn {
+  padding: 8px 16px;
+  background-color: var(--sc-color-blue);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.joinBtn:hover {
+  background-color: var(--sc-color-blue-hover);
+}
+
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.modalCard {
+  background-color: var(--sc-color-surface);
+  border-radius: var(--sc-radius-2xl);
+  padding: 32px;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
+}
+
+.modalTitle {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--sc-color-text);
+  margin: 0 0 8px 0;
+}
+
+.modalSubtitle {
+  font-size: 14px;
+  color: var(--sc-color-text-muted);
+  margin: 0 0 24px 0;
+}
+
+.formGroup {
+  margin-bottom: 16px;
+}
+
+.formGroupLarge {
+  margin-bottom: 24px;
+}
+
+.formLabel {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sc-color-text-secondary);
+  margin-bottom: 6px;
+}
+
+.formInput,
+.formSelect {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--sc-color-border-strong);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.formTextarea {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--sc-color-border-strong);
+  font-size: 14px;
+  resize: none;
+  box-sizing: border-box;
+}
+
+.formTwoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.modalActions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.cancelBtn {
+  padding: 10px 20px;
+  background-color: var(--sc-color-surface-muted);
+  color: #475569;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirmBtn {
+  padding: 10px 20px;
+  background-color: var(--sc-color-emerald);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirmBtn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* TeamDetailPage styles */
+.notFoundCard {
+  max-width: 600px;
+  margin: 80px auto;
+  text-align: center;
+  padding: 40px;
+  background-color: var(--sc-color-surface);
+  border-radius: var(--sc-radius-xl);
+  border: 1px solid var(--sc-color-border);
+}
+
+.notFoundIcon {
+  color: var(--sc-color-danger);
+  margin-bottom: 16px;
+}
+
+.notFoundTitle {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.notFoundBackBtn {
+  margin-top: 20px;
+  padding: 10px 20px;
+  background-color: var(--sc-color-blue);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.backLinkBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background-color: transparent;
+  color: var(--sc-color-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 24px;
+}
+
+.bannerCard {
+  background-color: var(--sc-color-surface);
+  border-radius: var(--sc-radius-2xl);
+  border: 1px solid var(--sc-color-border);
+  overflow: hidden;
+  margin-bottom: 32px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
+}
+
+.bannerGradient {
+  height: 140px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  display: flex;
+  align-items: flex-end;
+  padding: 24px;
+}
+
+.bannerBody {
+  padding: 32px;
+  position: relative;
+  margin-top: -40px;
+}
+
+.avatarOverlay {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--sc-radius-xl);
+  border: 4px solid #ffffff;
+  background-color: #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 800;
+  color: #059669;
+  margin-bottom: 16px;
+}
+
+.bannerTitleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.detailTitle {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--sc-color-text);
+  margin: 0 0 8px 0;
+}
+
+.detailMetaRow {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.captainPill {
+  padding: 8px 16px;
+  background-color: var(--sc-color-emerald);
+  color: #ffffff;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leaveBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  background-color: var(--sc-color-danger-bg);
+  color: var(--sc-color-danger);
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pendingPill {
+  display: inline-block;
+  padding: 10px 20px;
+  background-color: var(--sc-color-warning-bg);
+  color: var(--sc-color-warning);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.requestJoinBtn {
+  padding: 10px 24px;
+  background-color: var(--sc-color-blue);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.descBlock {
+  margin-top: 24px;
+  border-top: 1px solid var(--sc-color-surface-muted);
+  padding-top: 20px;
+}
+
+.descHeading {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sc-color-text-secondary);
+  margin: 0 0 8px 0;
+}
+
+.descText {
+  font-size: 15px;
+  color: #475569;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.membersLayoutSingle {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+}
+
+.membersLayoutSplit {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 32px;
+}
+
+@media (max-width: 768px) {
+  .membersLayoutSplit {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panelCard {
+  background-color: var(--sc-color-surface);
+  border-radius: var(--sc-radius-2xl);
+  border: 1px solid var(--sc-color-border);
+  padding: 32px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
+}
+
+.panelHeading {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--sc-color-text);
+  margin: 0 0 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stackList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.memberRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: var(--sc-radius-md);
+  background-color: var(--sc-color-bg);
+  border: 1px solid var(--sc-color-surface-muted);
+}
+
+.memberInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.memberAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.memberAvatarCaptain {
+  background-color: var(--sc-color-emerald);
+}
+
+.memberAvatarDefault {
+  background-color: var(--sc-color-border-strong);
+}
+
+.memberName {
+  font-size: 15px;
+  color: var(--sc-color-text-secondary);
+}
+
+.memberJoinedDate {
+  font-size: 12px;
+  color: var(--sc-color-text-muted);
+}
+
+.roleBadge {
+  padding: 4px 10px;
+  border-radius: var(--sc-radius-sm);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.roleBadgeCaptain {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.roleBadgeMember {
+  background-color: var(--sc-color-surface-muted);
+  color: #475569;
+}
+
+.requestCard {
+  padding: 16px;
+  border-radius: var(--sc-radius-lg);
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.requestInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.requestAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--sc-radius-sm);
+  background-color: #f59e0b;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.requestName {
+  font-size: 14px;
+  color: #451a03;
+}
+
+.requestDate {
+  font-size: 11px;
+  color: #b45309;
+}
+
+.requestActions {
+  display: flex;
+  gap: 8px;
+}
+
+.approveBtn,
+.rejectBtn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--sc-radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.approveBtn {
+  background-color: var(--sc-color-emerald);
+}
+
+.rejectBtn {
+  background-color: var(--sc-color-danger);
+}

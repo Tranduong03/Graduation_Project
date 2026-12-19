@@ -1,11 +1,13 @@
+import { Bell, CheckCheck, Clock } from 'lucide-react';
 import { useMyNotifications } from '../../hooks/queries/useNotificationQueries';
 import { useMarkAsRead, useMarkAllAsRead } from '../../hooks/mutations/useNotificationMutations';
-import { Bell, CheckCheck, Clock } from 'lucide-react';
 import SubPageHeader from '../../components/common/SubPageHeader';
+import type { NotificationDto } from '../../types/notification';
+import styles from './NotificationsPage.module.css';
 
 export default function NotificationsPage() {
   const { data: response, isLoading } = useMyNotifications();
-  const notifications = response ?? [];
+  const notifications: NotificationDto[] = response ?? [];
 
   const markAsReadMutation = useMarkAsRead();
   const markAllAsReadMutation = useMarkAllAsRead();
@@ -31,34 +33,20 @@ export default function NotificationsPage() {
     markAllAsReadMutation.mutate();
   };
 
-  const hasUnread = notifications.some((n: any) => !n.isRead);
+  const hasUnread = notifications.some((n) => !n.isRead);
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
+    <div className={styles.page}>
       <SubPageHeader title="Thông báo của tôi" />
 
-      <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column', maxWidth: '480px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+      <div className={styles.container}>
         {hasUnread && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
+          <div className={styles.toolbar}>
             <button
+              type="button"
               onClick={handleMarkAllAsRead}
               disabled={markAllAsReadMutation.isPending}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 16px',
-                border: 'none',
-                borderRadius: '20px',
-                backgroundColor: '#e2e8f0',
-                color: '#475569',
-                fontSize: '13px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
-              onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#cbd5e1'; }}
-              onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#e2e8f0'; }}
+              className={styles.markAllBtn}
             >
               <CheckCheck size={16} />
               {markAllAsReadMutation.isPending ? 'Đang cập nhật...' : 'Đánh dấu đọc tất cả'}
@@ -67,79 +55,46 @@ export default function NotificationsPage() {
         )}
 
         {isLoading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1, height: '200px' }}>
-            <p style={{ color: '#64748b', fontSize: '14px' }}>Đang tải thông báo...</p>
+          <div className={styles.loadingBox}>
+            <p className={styles.loadingText}>Đang tải thông báo...</p>
           </div>
         ) : notifications.length === 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, padding: '40px 20px', textAlign: 'center' }}>
-            <div style={{ backgroundColor: '#e2e8f0', padding: '16px', borderRadius: '50%', marginBottom: '16px', display: 'inline-flex' }}>
+          <div className={styles.emptyState}>
+            <div className={styles.emptyIconWrap}>
               <Bell size={32} color="#94a3b8" />
             </div>
-            <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b', margin: '0 0 8px 0' }}>Không có thông báo nào</h3>
-            <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>Hệ thống sẽ gửi thông báo cho bạn khi có cập nhật mới về đặt lịch, trận đấu hoặc đội nhóm.</p>
+            <h3 className={styles.emptyTitle}>Không có thông báo nào</h3>
+            <p className={styles.emptyDesc}>
+              Hệ thống sẽ gửi thông báo cho bạn khi có cập nhật mới về đặt lịch, trận đấu hoặc đội nhóm.
+            </p>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {notifications.map((item: any) => (
+          <div className={styles.list}>
+            {notifications.map((item) => (
               <div
                 key={item.id}
+                role={item.isRead ? undefined : 'button'}
+                tabIndex={item.isRead ? undefined : 0}
                 onClick={() => handleNotificationClick(item.id, item.isRead)}
-                style={{
-                  padding: '16px',
-                  borderRadius: '16px',
-                  backgroundColor: item.isRead ? '#ffffff' : '#f0fdf4',
-                  border: item.isRead ? '1px solid #e2e8f0' : '1px solid #bbf7d0',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
-                  cursor: item.isRead ? 'default' : 'pointer',
-                  position: 'relative',
-                  transition: 'all 0.2s',
-                  display: 'flex',
-                  gap: '12px',
+                onKeyDown={(e) => {
+                  if (!item.isRead && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    handleNotificationClick(item.id, item.isRead);
+                  }
                 }}
+                className={`${styles.card} ${item.isRead ? styles.cardRead : styles.cardUnread}`}
               >
-                <div style={{
-                  backgroundColor: item.isRead ? '#f1f5f9' : '#dcfce7',
-                  padding: '10px',
-                  borderRadius: '12px',
-                  height: 'fit-content',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
+                <div className={`${styles.iconBox} ${item.isRead ? styles.iconBoxRead : styles.iconBoxUnread}`}>
                   <Bell size={20} color={item.isRead ? '#64748b' : '#16a34a'} />
                 </div>
 
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-                    <h4 style={{
-                      margin: '0 0 4px 0',
-                      fontSize: '14px',
-                      fontWeight: item.isRead ? '600' : '700',
-                      color: item.isRead ? '#334155' : '#0f291e',
-                    }}>
-                      {item.title}
-                    </h4>
-                    {!item.isRead && (
-                      <span style={{
-                        width: '8px',
-                        height: '8px',
-                        borderRadius: '50%',
-                        backgroundColor: '#10b981',
-                        display: 'inline-block',
-                        flexShrink: 0,
-                        marginTop: '4px',
-                      }} />
-                    )}
+                <div className={styles.cardBody}>
+                  <div className={styles.cardHeader}>
+                    <h4 className={item.isRead ? styles.titleRead : styles.titleUnread}>{item.title}</h4>
+                    {!item.isRead && <span className={styles.unreadDot} />}
                   </div>
-                  <p style={{
-                    margin: '0 0 8px 0',
-                    fontSize: '13px',
-                    color: item.isRead ? '#64748b' : '#1e3a2f',
-                    lineHeight: '1.4',
-                  }}>
-                    {item.message}
-                  </p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#94a3b8', fontSize: '11px' }}>
+                  <p className={item.isRead ? styles.messageRead : styles.messageUnread}>{item.message}</p>
+                  <div className={styles.timestamp}>
                     <Clock size={12} />
                     <span>{formatDate(item.createdAt)}</span>
                   </div>

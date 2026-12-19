@@ -1,6 +1,6 @@
 import { getCurrentUserId } from './auth';
 
-export function getDisplayCourtName(match: any): string {
+export function getDisplayCourtName(match: { courtName?: string | null; hostId?: string | null }): string {
   const rawCourt = match.courtName || '';
   if (!rawCourt.startsWith('[HIDDEN]')) {
     return rawCourt;

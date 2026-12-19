@@ -2,6 +2,7 @@
 "use no memo";
 
 import * as React from "react";
+
 import {
   type ColumnFiltersState,
   getCoreRowModel,
@@ -13,15 +14,12 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { Plus, Search, Trophy, Check } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
+import { DataTable } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -30,10 +28,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import apiClient from "@/lib/api-client";
 
 import { categoriesColumns } from "./categories-columns";
-import { CategoriesTable } from "./categories-table";
 
 export type SportCategoryDto = {
   id: number;
@@ -73,8 +74,8 @@ export function SportCategories() {
   const fetchCategories = React.useCallback(async () => {
     setIsLoading(true);
     try {
-      const res: any = await apiClient.get("/api/SportCategories");
-      if (res && Array.isArray(res)) {
+      const res = (await apiClient.get("/api/SportCategories")) as unknown as SportCategoryDto[];
+      if (Array.isArray(res)) {
         setCategories(res);
       } else {
         setCategories([]);
@@ -88,7 +89,7 @@ export function SportCategories() {
   }, []);
 
   React.useEffect(() => {
-    fetchCategories();
+    void fetchCategories();
   }, [fetchCategories]);
 
   const handleOpenAdd = () => {
@@ -134,7 +135,7 @@ export function SportCategories() {
         toast.success("Thêm môn thể thao thành công!");
       }
       setIsOpen(false);
-      fetchCategories();
+      await fetchCategories();
     } catch (err) {
       console.error("Failed to save sport category:", err);
       toast.error("Lỗi khi lưu thông tin môn thể thao.");
@@ -152,7 +153,7 @@ export function SportCategories() {
       await apiClient.delete(`/api/SportCategories/${deleteId}`);
       toast.success("Đã xóa môn thể thao thành công.");
       setIsDeleteOpen(false);
-      fetchCategories();
+      await fetchCategories();
     } catch (err) {
       console.error("Failed to delete category:", err);
       toast.error("Lỗi khi xóa môn thể thao.");
@@ -223,9 +224,7 @@ export function SportCategories() {
             <div className="text-muted-foreground text-sm">
               Tổng số môn thể thao: <span className="font-semibold text-foreground">{categories.length}</span>
             </div>
-            <div className="text-muted-foreground text-sm tabular-nums">
-              Đã chọn {selectedCount} danh mục
-            </div>
+            <div className="text-muted-foreground text-sm tabular-nums">Đã chọn {selectedCount} danh mục</div>
           </div>
 
           {isLoading ? (
@@ -233,7 +232,7 @@ export function SportCategories() {
               Đang tải danh sách môn thể thao...
             </div>
           ) : (
-            <CategoriesTable table={table} />
+            <DataTable table={table} id="categories-rows-per-page" emptyMessage="Không tìm thấy môn thể thao nào." />
           )}
         </CardContent>
       </Card>
@@ -244,9 +243,7 @@ export function SportCategories() {
           <form onSubmit={handleSave} className="space-y-4">
             <DialogHeader>
               <DialogTitle>{isEditMode ? "Cập nhật môn thể thao" : "Thêm môn thể thao mới"}</DialogTitle>
-              <DialogDescription>
-                Nhập thông tin chi tiết của môn thể thao để cấu hình trên ứng dụng.
-              </DialogDescription>
+              <DialogDescription>Nhập thông tin chi tiết của môn thể thao để cấu hình trên ứng dụng.</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-2">
@@ -313,9 +310,7 @@ export function SportCategories() {
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                 Hủy bỏ
               </Button>
-              <Button type="submit">
-                Lưu thông tin
-              </Button>
+              <Button type="submit">Lưu thông tin</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -327,7 +322,8 @@ export function SportCategories() {
           <DialogHeader>
             <DialogTitle>Xác nhận xóa danh mục</DialogTitle>
             <DialogDescription>
-              Bạn có chắc chắn muốn xóa môn thể thao này khỏi hệ thống? Hành động này không thể hoàn tác và có thể ảnh hưởng đến dữ liệu sân thuộc môn thể thao này.
+              Bạn có chắc chắn muốn xóa môn thể thao này khỏi hệ thống? Hành động này không thể hoàn tác và có thể ảnh
+              hưởng đến dữ liệu sân thuộc môn thể thao này.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">

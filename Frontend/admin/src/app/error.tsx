@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+
 import Link from "next/link";
-import { ShieldAlert, RefreshCw, ArrowLeft } from "lucide-react";
+
+import { ArrowLeft, RefreshCw, ShieldAlert } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 
-export default function ErrorPage({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     // Log the error to an error reporting service if available
     console.error("Runtime error caught by boundary:", error);
@@ -23,11 +20,9 @@ export default function ErrorPage({
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <ShieldAlert className="h-10 w-10" />
         </div>
-        
-        <h1 className="text-2xl font-bold tracking-tight text-foreground mb-3">
-          Đã xảy ra lỗi hệ thống
-        </h1>
-        
+
+        <h1 className="text-2xl font-bold tracking-tight text-foreground mb-3">Đã xảy ra lỗi hệ thống</h1>
+
         <p className="text-muted-foreground text-sm leading-relaxed mb-8">
           Hệ thống gặp sự cố không mong muốn khi tải trang này. Bạn vui lòng thử tải lại hoặc quay về Dashboard.
         </p>

@@ -26,7 +26,7 @@ interface BookingGridProps {
   }[];
   onSlotClick: (courtId: string, courtName: string, slot: TimeSlot) => void;
   loadingAvailability?: boolean;
-  sportsCategories?: any[];
+  sportsCategories?: { name: string }[];
 }
 
 export default function BookingGrid({
@@ -39,7 +39,7 @@ export default function BookingGrid({
 
   const containerRef = React.useRef<HTMLDivElement>(null);
 
-  const minAllowedTime = (() => {
+  const minAllowedTime = React.useMemo(() => {
     const now = new Date();
     const m = now.getMinutes();
     const rounded = new Date(now);
@@ -51,7 +51,7 @@ export default function BookingGrid({
       rounded.setHours(now.getHours() + 1, 0, 0, 0);
     }
     return rounded;
-  })();
+  }, []);
 
 
   const formatTimeHeader = (timeStr: string) => {
@@ -113,10 +113,8 @@ export default function BookingGrid({
     const firstCourt = courtsAvailability[0];
     if (!firstCourt || !firstCourt.timeSlots) return;
 
-    let targetIndex = -1;
-
     // Priority 1: First future available slot
-    targetIndex = firstCourt.timeSlots.findIndex(slot => {
+    let targetIndex = firstCourt.timeSlots.findIndex((slot) => {
       const isPastSlot = new Date(slot.startTime) < minAllowedTime;
       return !isPastSlot && slot.isAvailable;
     });
@@ -143,7 +141,7 @@ export default function BookingGrid({
         }
       }, 100);
     }
-  }, [courtsAvailability, loadingAvailability]);
+  }, [courtsAvailability, loadingAvailability, minAllowedTime]);
 
   if (loadingAvailability) {
     return (

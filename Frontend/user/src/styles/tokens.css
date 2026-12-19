@@ -1,0 +1,52 @@
+:root {
+  /* SportConnect Design System Tokens */
+  --sc-color-primary: #326441;
+  --sc-color-primary-hover: #265033;
+  --sc-color-emerald: #10b981;
+  --sc-color-emerald-hover: #059669;
+  --sc-color-blue: #3b82f6;
+  --sc-color-blue-hover: #2563eb;
+  --sc-color-warning: #d97706;
+  --sc-color-warning-bg: #fef3c7;
+  --sc-color-danger: #ef4444;
+  --sc-color-danger-bg: #fee2e2;
+  --sc-color-success: #16a34a;
+  --sc-color-success-bg: #dcfce7;
+
+  --sc-color-bg: #f8fafc;
+  --sc-color-bg-app: #f6f8f6;
+  --sc-color-surface: #ffffff;
+  --sc-color-surface-muted: #f1f5f9;
+  --sc-color-border: #e2e8f0;
+  --sc-color-border-strong: #cbd5e1;
+
+  --sc-color-text: #0f172a;
+  --sc-color-text-secondary: #334155;
+  --sc-color-text-muted: #64748b;
+  --sc-color-text-subtle: #94a3b8;
+
+  --sc-radius-sm: 8px;
+  --sc-radius-md: 12px;
+  --sc-radius-lg: 16px;
+  --sc-radius-xl: 20px;
+  --sc-radius-2xl: 24px;
+  --sc-radius-full: 9999px;
+
+  --sc-shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.03);
+  --sc-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --sc-shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.08);
+
+  --sc-font-sans: 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Legacy Variable Aliases (100% backward compatible) */
+  --primary-color: var(--sc-color-primary);
+  --primary-hover: var(--sc-color-primary-hover);
+  --bg-color-1: #c66f44;
+  --bg-color-2: #8f3e20;
+  --text-main: #333333;
+  --text-muted: #888888;
+  --text-green: #204e2e;
+  --text-lightgreen: #03861f;
+  --border-color: #188748;
+  --tab-inactive: #f2f2f2;
+}

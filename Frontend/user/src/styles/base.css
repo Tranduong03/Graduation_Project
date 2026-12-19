@@ -1,0 +1,28 @@
+@import url('../assets/fonts/montserrat.css');
+@import url('../assets/fonts/inter.css');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--sc-color-bg-app);
+}
+
+body {
+  font-family: var(--sc-font-sans);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sc-color-primary);
+  outline-offset: 2px;
+}

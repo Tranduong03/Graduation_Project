@@ -44,13 +44,12 @@ export function AlertDialogTrigger({ children, asChild }: { children: React.Reac
     context.setIsOpen(true);
   };
 
-  if (asChild && React.isValidElement(children)) {
-    const child = children as React.ReactElement<any>;
-    return React.cloneElement(child, {
+  if (asChild && React.isValidElement<{ onClick?: (e: React.MouseEvent) => void }>(children)) {
+    return React.cloneElement(children, {
       onClick: (e: React.MouseEvent) => {
-        if (child.props && child.props.onClick) child.props.onClick(e);
+        children.props.onClick?.(e);
         handleClick();
-      }
+      },
     });
   }
 

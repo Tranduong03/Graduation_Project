@@ -1,24 +1,21 @@
 import { Link } from 'react-router-dom';
 import { Ban, CheckCircle2, Clock } from 'lucide-react';
+import type { BookingDto } from '../../types/booking';
+import { formatDateShort, formatTimeShort } from '../../utils/time';
 import './BookingCard.css';
 
+export type BookingCardItem = Pick<
+  BookingDto,
+  'id' | 'venueId' | 'venueName' | 'courtId' | 'courtName' | 'startTime' | 'endTime' | 'totalPrice' | 'status' | 'createdAt'
+> & {
+  venueAddress?: string;
+};
+
 interface BookingCardProps {
-  booking: {
-    id: string;
-    venueId: string;
-    venueName: string;
-    venueAddress?: string;
-    courtId: string;
-    courtName: string;
-    startTime: string;
-    endTime: string;
-    totalPrice: number;
-    status: string;
-    createdAt: string;
-  };
+  booking: BookingCardItem;
   onPayNow: (bookingId: string) => void;
-  onCreateMatch: (booking: any) => void;
-  onReview: (booking: any) => void;
+  onCreateMatch: (booking: BookingCardItem) => void;
+  onReview: (booking: BookingCardItem) => void;
   isPaying: boolean;
 }
 
@@ -29,22 +26,6 @@ export default function BookingCard({
   onReview,
   isPaying
 }: BookingCardProps) {
-  // Format short time: e.g. 8h30 or 9h
-  const formatTimeShort = (timeStr: string) => {
-    const date = new Date(timeStr);
-    const hours = date.getHours();
-    const minutes = date.getMinutes();
-    return minutes === 0 ? `${hours}h` : `${hours}h${minutes.toString().padStart(2, '0')}`;
-  };
-
-  // Format short date: dd/MM/yyyy
-  const formatDateShort = (timeStr: string) => {
-    const date = new Date(timeStr);
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-  };
 
   const getStatusConfig = (status: string) => {
     switch (status) {

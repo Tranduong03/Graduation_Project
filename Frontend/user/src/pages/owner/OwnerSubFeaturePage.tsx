@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import OwnerLayout from './OwnerLayout';
 import { Plus, Trash2, ShoppingCart, RefreshCw, TrendingUp, Search, Layers } from 'lucide-react';
 import { useOwnerBookings, useOwnerStats } from '../../hooks/queries/useBookingQueries';
+import { useToast } from '../../context/ToastContext';
 import { 
   INITIAL_POS_PRODUCTS,
   INITIAL_INVENTORY,
@@ -19,6 +20,7 @@ import type {
 
 export default function OwnerSubFeaturePage() {
   const location = useLocation();
+  const { toast } = useToast();
   const path = location.pathname;
 
   // Determine current active section
@@ -40,11 +42,16 @@ export default function OwnerSubFeaturePage() {
   else if (isMonthly) pageTitle = "Quản lý Đơn tháng";
 
   // --- 1. POS State ---
-  const [posCart, setPosCart] = useState<any[]>([]);
+  type PosProduct = (typeof INITIAL_POS_PRODUCTS)[number];
+  interface PosCartItem extends PosProduct {
+    quantity: number;
+  }
+
+  const [posCart, setPosCart] = useState<PosCartItem[]>([]);
   const [selectedCourt, setSelectedCourt] = useState('Sân 1');
   const [posProducts] = useState(INITIAL_POS_PRODUCTS);
 
-  const addToCart = (product: any) => {
+  const addToCart = (product: PosProduct) => {
     const existing = posCart.find(item => item.id === product.id);
     if (existing) {
       setPosCart(posCart.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));
@@ -59,7 +66,7 @@ export default function OwnerSubFeaturePage() {
 
   const handleCheckout = () => {
     if (posCart.length === 0) return;
-    alert(`Thanh toán thành công hóa đơn cho ${selectedCourt}!\nTổng tiền: ${new Intl.NumberFormat('vi-VN').format(getCartTotal())} đ`);
+    toast.success(`Thanh toán thành công hóa đơn cho ${selectedCourt}! Tổng tiền: ${new Intl.NumberFormat('vi-VN').format(getCartTotal())} đ`);
     setPosCart([]);
   };
 
@@ -94,57 +101,50 @@ export default function OwnerSubFeaturePage() {
 
   // --- 3. Analytics State (Mock) ---
   const { data: statsData } = useOwnerStats();
-  const stats =
-    (statsData && typeof statsData === 'object' && 'todayBookings' in statsData
-      ? statsData
-      : (statsData as any)?.data) || { todayBookings: 0, weeklyRevenue: 0, newReviews: 0 };
-  
+  const stats = statsData ?? { todayBookings: 0, weeklyRevenue: 0, newReviews: 0 };
+
   const { data: bookingsData } = useOwnerBookings();
-  const bookings = Array.isArray(bookingsData) ? bookingsData : (bookingsData as any)?.data || [];
   const [customerSearch, setCustomerSearch] = useState('');
-  
-  const [customers, setCustomers] = useState<Customer[]>(INITIAL_CUSTOMERS);
 
   // Extract from real bookings to seed customers dynamically
-  useEffect(() => {
-    if (bookings.length > 0) {
-      const uniqueBookers: Record<string, any> = {};
-      bookings.forEach((b: any) => {
-        if (b.bookerName) {
-          if (!uniqueBookers[b.bookerName]) {
-            uniqueBookers[b.bookerName] = {
-              name: b.bookerName,
-              phone: b.bookerPhone || '—',
-              bookings: 0,
-              spend: 0
-            };
-          }
-          uniqueBookers[b.bookerName].bookings += 1;
-          uniqueBookers[b.bookerName].spend += b.totalPrice || 0;
+  const customers = useMemo<Customer[]>(() => {
+    const bookings = bookingsData ?? [];
+    if (bookings.length === 0) return INITIAL_CUSTOMERS;
+
+    const uniqueBookers: Record<string, { name: string; phone: string; bookings: number; spend: number }> = {};
+    bookings.forEach((b) => {
+      if (b.bookerName) {
+        if (!uniqueBookers[b.bookerName]) {
+          uniqueBookers[b.bookerName] = {
+            name: b.bookerName,
+            phone: b.bookerPhone || '—',
+            bookings: 0,
+            spend: 0,
+          };
         }
-      });
-      
-      const newCusts = Object.values(uniqueBookers).map((c: any, index) => {
-        let tier = 'Đồng';
-        if (c.bookings >= 15) tier = 'Kim cương';
-        else if (c.bookings >= 10) tier = 'Vàng';
-        else if (c.bookings >= 5) tier = 'Bạc';
-        
-        return {
-          id: index + 10,
-          name: c.name,
-          phone: c.phone,
-          bookings: c.bookings,
-          spend: c.spend,
-          tier
-        };
-      });
-      
-      if (newCusts.length > 0) {
-        setCustomers(newCusts);
+        uniqueBookers[b.bookerName].bookings += 1;
+        uniqueBookers[b.bookerName].spend += b.totalPrice || 0;
       }
-    }
-  }, [bookings]);
+    });
+
+    const newCusts = Object.values(uniqueBookers).map((c, index) => {
+      let tier = 'Đồng';
+      if (c.bookings >= 15) tier = 'Kim cương';
+      else if (c.bookings >= 10) tier = 'Vàng';
+      else if (c.bookings >= 5) tier = 'Bạc';
+
+      return {
+        id: index + 10,
+        name: c.name,
+        phone: c.phone,
+        bookings: c.bookings,
+        spend: c.spend,
+        tier,
+      };
+    });
+
+    return newCusts.length > 0 ? newCusts : INITIAL_CUSTOMERS;
+  }, [bookingsData]);
 
   const filteredCustomers = customers.filter(c => 
     c.name.toLowerCase().includes(customerSearch.toLowerCase()) || 

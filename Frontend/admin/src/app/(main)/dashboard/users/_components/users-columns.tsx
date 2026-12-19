@@ -2,7 +2,7 @@
 "use no memo";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { parseISO, format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { MoreHorizontal } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -16,18 +16,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn, getInitials } from "@/lib/utils";
+import type { UserListItem, UsersTableMeta } from "@/types/admin";
 
-export type UserListItem = {
-  id: string;
-  username: string;
-  fullName: string | null;
-  email: string;
-  phone: string | null;
-  avatarUrl: string | null;
-  status: boolean;
-  trustScore: number;
-  createdAt: string;
-  roles: string[];
+export type { UserListItem };
+
+const ROLE_LABELS: Record<string, string> = {
+  Admin: "Quản trị viên",
+  Owner: "Chủ sân",
+  Staff: "Nhân viên",
+  Default: "Người chơi",
 };
 
 function StatusBadge({ status }: { status: boolean }) {
@@ -37,7 +34,7 @@ function StatusBadge({ status }: { status: boolean }) {
         "gap-1.5 border px-2 py-1 font-medium",
         status
           ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          : "border-destructive/20 bg-destructive/10 text-destructive"
+          : "border-destructive/20 bg-destructive/10 text-destructive",
       )}
       variant="outline"
     >
@@ -53,7 +50,7 @@ export const usersColumns: ColumnDef<UserListItem>[] = [
     header: ({ table }) => (
       <div className="flex items-center justify-center">
         <Checkbox
-          aria-label="Select all users"
+          aria-label="Chọn tất cả người dùng"
           checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
         />
@@ -62,7 +59,7 @@ export const usersColumns: ColumnDef<UserListItem>[] = [
     cell: ({ row }) => (
       <div className="flex items-center justify-center">
         <Checkbox
-          aria-label={`Select ${row.original.fullName || row.original.username}`}
+          aria-label={`Chọn ${row.original.fullName || row.original.username}`}
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
         />
@@ -105,13 +102,14 @@ export const usersColumns: ColumnDef<UserListItem>[] = [
   {
     accessorKey: "roles",
     header: "Vai trò",
+    filterFn: (row, _columnId, value: string) => (row.original.roles ?? []).includes(value),
     cell: ({ row }) => {
       const roles = row.original.roles || [];
       return (
         <div className="flex flex-wrap gap-1">
           {roles.map((role) => (
             <Badge key={role} variant="secondary" className="text-xs">
-              {role === "Admin" ? "Quản trị viên" : role === "Owner" ? "Chủ sân" : "Người chơi"}
+              {ROLE_LABELS[role] ?? role}
             </Badge>
           ))}
         </div>
@@ -130,6 +128,7 @@ export const usersColumns: ColumnDef<UserListItem>[] = [
   {
     accessorKey: "status",
     header: "Trạng thái",
+    filterFn: (row, _columnId, value: "active" | "locked") => row.original.status === (value === "active"),
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
   {
@@ -149,14 +148,14 @@ export const usersColumns: ColumnDef<UserListItem>[] = [
     id: "actions",
     header: () => <div className="text-right">Hành động</div>,
     cell: ({ row, table }) => {
-      const meta = table.options.meta as any;
+      const meta = table.options.meta as UsersTableMeta | undefined;
       const name = row.original.fullName || row.original.username;
       return (
         <div className="text-right">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label={`Open actions for ${name}`}
+                aria-label={`Mở thao tác cho ${name}`}
                 className="size-8 rounded-md text-muted-foreground hover:bg-muted/50"
                 size="icon-sm"
                 variant="ghost"
@@ -168,9 +167,7 @@ export const usersColumns: ColumnDef<UserListItem>[] = [
               <DropdownMenuItem onClick={() => meta?.onToggleStatus(row.original.id)}>
                 {row.original.status ? "Khóa tài khoản" : "Mở khóa tài khoản"}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => meta?.onEditRoles(row.original)}>
-                Phân quyền vai trò
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => meta?.onEditRoles(row.original)}>Phân quyền vai trò</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

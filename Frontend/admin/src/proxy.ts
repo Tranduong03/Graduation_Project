@@ -63,7 +63,7 @@ export async function proxy(req: NextRequest) {
     return loginRes;
   }
 
-  if (pathname === "/auth/v1/login" || pathname === "/auth/v2/login") {
+  if (pathname === LOGIN_PATH) {
     if (getAdminSessionFromToken(accessToken, 5_000)) {
       return NextResponse.redirect(new URL("/dashboard/default", req.url));
     }

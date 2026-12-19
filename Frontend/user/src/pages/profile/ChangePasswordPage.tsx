@@ -6,6 +6,7 @@ import { useChangePassword } from '../../hooks/mutations/useAuthMutations';
 import SubPageHeader from '../../components/common/SubPageHeader';
 import PasswordInput from '../../components/ui/PasswordInput';
 import FormError from '../../components/ui/FormError';
+import { getApiErrorMessage } from '../../types';
 
 export default function ChangePasswordPage() {
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ export default function ChangePasswordPage() {
     }
 
     try {
-      const data: any = await changeMutation.mutateAsync({ oldPassword, newPassword });
+      const data = await changeMutation.mutateAsync({ oldPassword, newPassword });
       
       setSuccessMessage(data.message || 'Đổi mật khẩu thành công!');
       setOldPassword('');
@@ -52,8 +53,8 @@ export default function ChangePasswordPage() {
       setTimeout(() => {
         navigate(-1);
       }, 2000);
-    } catch (err: any) {
-      setErrorMessage(err.response?.data?.message || 'Đổi mật khẩu thất bại. Vui lòng thử lại!');
+    } catch (err: unknown) {
+      setErrorMessage(getApiErrorMessage(err, 'Đổi mật khẩu thất bại. Vui lòng thử lại!'));
     }
   };
 

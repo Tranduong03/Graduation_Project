@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenues, useSportCategories } from '../../hooks/queries/usePublicQueries';
 import { useFavoriteVenues } from '../../hooks/queries/useFavoriteQueries';
@@ -35,17 +35,30 @@ interface MapVenue {
   rating: number;
 }
 
+interface GoogleMapLike {
+  panTo: (coords: { lat: number; lng: number }) => void;
+  setZoom: (zoom: number) => void;
+  getMapTypeId: () => string;
+  setMapTypeId: (mapTypeId: string) => void;
+}
+
+interface GoogleMarkerLike {
+  setMap: (map: GoogleMapLike | null) => void;
+  addListener: (event: string, handler: () => void) => void;
+}
+
 export default function MapPage() {
   const { toast } = useToast();
   // 1. Coordinates and Location States (Default: HCMC Center)
   const [userCoords, setUserCoords] = useState({ lat: 10.8231, lng: 106.6297 });
+  const initialCoordsRef = useRef(userCoords);
   const [locating, setLocating] = useState(false);
 
   // 2. Google Maps API States
   const [mapApiLoaded, setMapApiLoaded] = useState(() => Boolean(window.google?.maps));
   const mapRef = useRef<HTMLDivElement | null>(null);
-  const [mapInstance, setMapInstance] = useState<any>(null);
-  const markersRef = useRef<any[]>([]);
+  const [mapInstance, setMapInstance] = useState<GoogleMapLike | null>(null);
+  const markersRef = useRef<GoogleMarkerLike[]>([]);
 
   // 3. Search & Filtering
   const [searchTerm, setSearchTerm] = useState('');
@@ -154,55 +167,69 @@ export default function MapPage() {
   };
 
   // Compute final venues list with coordinates
-  const venues: MapVenue[] = (rawVenues || []).map((v: any) => {
-    const coords = getVenueCoords(v.id, userCoords.lat, userCoords.lng);
-    return {
-      id: v.id,
-      name: v.name,
-      address: v.address,
-      description: v.description || 'Sân chơi chất lượng cao, đầy đủ tiện ích và dịch vụ hiện đại.',
-      operatingStartHour: v.operatingStartHour || '06:00',
-      operatingEndHour: v.operatingEndHour || '22:00',
-      venueScale: v.venueScale || 3,
-      contactPhone: v.contactPhone || '0901223344',
-      sportTypes: v.sportTypes || ['Cầu lông'],
-      avatarUrl: v.avatarUrl,
-      lat: coords.lat,
-      lng: coords.lng,
-      distance: coords.distance,
-      minPrice: typeof v.minPrice === 'number' && v.minPrice > 0 ? v.minPrice : coords.minPrice,
-      rating: typeof v.rating === 'number' && v.rating > 0 ? v.rating : coords.rating
-    };
-  });
+  const venues: MapVenue[] = useMemo(
+    () =>
+      (rawVenues ?? []).map((v) => {
+        const coords = getVenueCoords(v.id, userCoords.lat, userCoords.lng);
+        return {
+          id: v.id,
+          name: v.name,
+          address: v.address,
+          description: v.description || 'Sân chơi chất lượng cao, đầy đủ tiện ích và dịch vụ hiện đại.',
+          operatingStartHour: v.operatingStartHour || '06:00',
+          operatingEndHour: v.operatingEndHour || '22:00',
+          venueScale: v.venueScale || 3,
+          contactPhone: '0901223344',
+          sportTypes: v.sportTypes || ['Cầu lông'],
+          avatarUrl: v.avatarUrl ?? undefined,
+          lat: coords.lat,
+          lng: coords.lng,
+          distance: coords.distance,
+          minPrice: typeof v.minPrice === 'number' && v.minPrice > 0 ? v.minPrice : coords.minPrice,
+          rating: typeof v.rating === 'number' && v.rating > 0 ? v.rating : coords.rating,
+        };
+      }),
+    [rawVenues, userCoords.lat, userCoords.lng],
+  );
 
   // Filters calculation
-  const filteredVenues = venues.filter(v => {
-    const matchesSearch = v.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          v.address.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesSport = !selectedSport || v.sportTypes.includes(selectedSport);
-    const matchesDistance = v.distance <= maxDistance;
-    return matchesSearch && matchesSport && matchesDistance;
-  });
+  const filteredVenues = useMemo(
+    () =>
+      venues.filter((v) => {
+        const matchesSearch =
+          v.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          v.address.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesSport = !selectedSport || v.sportTypes.includes(selectedSport);
+        const matchesDistance = v.distance <= maxDistance;
+        return matchesSearch && matchesSport && matchesDistance;
+      }),
+    [venues, searchTerm, selectedSport, maxDistance],
+  );
 
   // List of all sport options
-  const allSports = sports.map((s: any) => s.name);
+  const allSports = sports.map((s) => s.name);
 
   // Helper colors and emojis for marker styling
-  const getSportColor = (sportName: string) => {
-    return getSportColorFromCategories(sportName, sports);
-  };
+  const getSportColor = useCallback(
+    (sportName: string) => getSportColorFromCategories(sportName, sports),
+    [sports],
+  );
 
-  const getSportEmoji = (sportName: string) => {
-    const emoji = getSportEmojiFromCategories(sportName, sports);
-    return emoji === '🏆' ? '📍' : emoji;
-  };
+  const getSportEmoji = useCallback(
+    (sportName: string) => {
+      const emoji = getSportEmojiFromCategories(sportName, sports);
+      return emoji === '🏆' ? '📍' : emoji;
+    },
+    [sports],
+  );
 
   // Google Maps Instance initialization
   useEffect(() => {
     if (!mapApiLoaded || !mapRef.current || mapInstance || !window.google?.maps) return;
 
+    const initCenter = initialCoordsRef.current;
     const map = new window.google.maps.Map(mapRef.current, {
-      center: { lat: userCoords.lat, lng: userCoords.lng },
+      center: { lat: initCenter.lat, lng: initCenter.lng },
       zoom: 14,
       disableDefaultUI: true,
       zoomControl: false,
@@ -229,7 +256,7 @@ export default function MapPage() {
 
     // Initial User marker (Pulsing blue dot)
     new window.google.maps.Marker({
-      position: { lat: userCoords.lat, lng: userCoords.lng },
+      position: { lat: initCenter.lat, lng: initCenter.lng },
       map: map,
       title: 'Vị trí của bạn',
       icon: {
@@ -243,7 +270,7 @@ export default function MapPage() {
         anchor: new window.google.maps.Point(12, 12)
       }
     });
-  }, [mapApiLoaded]);
+  }, [mapApiLoaded, mapInstance]);
 
   // Sync user location coordinates with Map pan
   useEffect(() => {
@@ -292,7 +319,7 @@ export default function MapPage() {
 
       markersRef.current.push(marker);
     });
-  }, [filteredVenues, mapInstance, selectedVenueId]);
+  }, [filteredVenues, mapInstance, selectedVenueId, getSportColor, getSportEmoji]);
 
   return (
     <MainLayout noPaddingBottom={true}>

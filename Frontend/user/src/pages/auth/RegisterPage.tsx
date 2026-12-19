@@ -16,7 +16,7 @@ export default function RegisterPage() {
 
       <div className="login-content">
         <header className="login-header">
-          <button className="back-btn" onClick={() => navigate(-1)}>
+          <button type="button" aria-label="Quay lại" className="back-btn" onClick={() => navigate(-1)}>
             <ChevronLeft color="#fff" />
           </button>
           <h1>Đăng ký</h1>

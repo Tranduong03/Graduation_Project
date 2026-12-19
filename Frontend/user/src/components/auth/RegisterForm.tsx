@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import LoadingOverlay from '../common/LoadingOverlay';
 import { useRegister } from '../../hooks/mutations/useAuthMutations';
 import { setAuthTokens } from '../../utils/authSession';
+import { getApiErrorMessage } from '../../types';
 import { isValidEmail, isValidPhone, isValidPassword, isValidFullName } from '../../utils/validation';
 import PhoneInput from '../ui/PhoneInput';
 import PasswordInput from '../ui/PasswordInput';
@@ -74,8 +75,8 @@ export default function RegisterForm() {
         setAuthTokens(data.token, data.refreshToken);
       }
       navigate('/me');
-    } catch (err: any) {
-      setErrorMessage(err.response?.data?.message || 'Đăng ký thất bại. Vui lòng thử lại!');
+    } catch (err: unknown) {
+      setErrorMessage(getApiErrorMessage(err, 'Đăng ký thất bại. Vui lòng thử lại!'));
     }
   };
 

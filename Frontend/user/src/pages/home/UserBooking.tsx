@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
@@ -6,6 +6,7 @@ import { usePublicVenueDetail, useSportCategories } from '../../hooks/queries/us
 import { useVenueAvailability } from '../../hooks/queries/useBookingQueries';
 import BookingGrid from '../../components/booking/BookingGrid';
 import { useToast } from '../../context/ToastContext';
+import type { TimeSlotDto } from '../../types/booking';
 
 export default function UserBooking() {
   const [searchParams] = useSearchParams();
@@ -41,11 +42,14 @@ export default function UserBooking() {
   const { data: courtsAvailability = [], isLoading: loadingAvailability } = useVenueAvailability(venueId || '', selectedDate);
   const { data: sportsCategories = [] } = useSportCategories();
 
-  useEffect(() => {
+  const slotScopeKey = `${venueId ?? ''}_${selectedDate}`;
+  const [prevSlotScopeKey, setPrevSlotScopeKey] = useState(slotScopeKey);
+  if (prevSlotScopeKey !== slotScopeKey) {
+    setPrevSlotScopeKey(slotScopeKey);
     setSelectedSlots([]);
-  }, [selectedDate, venueId]);
+  }
 
-  const handleSlotClick = (courtId: string, courtName: string, slot: any) => {
+  const handleSlotClick = (courtId: string, courtName: string, slot: TimeSlotDto) => {
     const isAlreadySelected = selectedSlots.some(
       s => s.courtId === courtId && s.startTime === slot.startTime
     );

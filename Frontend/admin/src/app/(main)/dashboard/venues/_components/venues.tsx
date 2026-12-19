@@ -2,14 +2,13 @@
 "use no memo";
 
 import * as React from "react";
-import { Search, Building2, MapPin, Phone, Clock, Star, Landmark, Award, ShieldAlert } from "lucide-react";
+
+import { Award, Building2, Clock, Landmark, MapPin, Phone, Search, ShieldAlert, Star } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +17,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Separator } from "@/components/ui/separator";
 import apiClient from "@/lib/api-client";
+import type { ApiResponse } from "@/types/admin";
 
 export type PublicCourtDto = {
   id: string;
@@ -70,8 +72,8 @@ export function Venues() {
     setIsLoading(true);
     try {
       const url = search ? `/api/public/venues?search=${encodeURIComponent(search)}` : "/api/public/venues";
-      const res: any = await apiClient.get(url);
-      if (res && res.isSuccess && res.data) {
+      const res = (await apiClient.get(url)) as unknown as ApiResponse<PublicVenueDto[]>;
+      if (res?.isSuccess && res.data) {
         setVenues(res.data);
       } else {
         setVenues([]);
@@ -85,20 +87,20 @@ export function Venues() {
   }, []);
 
   React.useEffect(() => {
-    fetchVenues();
+    void fetchVenues();
   }, [fetchVenues]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchVenues(searchQuery);
+    void fetchVenues(searchQuery);
   };
 
   const handleViewDetails = async (id: string) => {
     setIsDetailLoading(true);
     setIsDetailOpen(true);
     try {
-      const res: any = await apiClient.get(`/api/public/venues/${id}`);
-      if (res && res.isSuccess && res.data) {
+      const res = (await apiClient.get(`/api/public/venues/${id}`)) as unknown as ApiResponse<PublicVenueDetailDto>;
+      if (res?.isSuccess && res.data) {
         setDetailData(res.data);
       } else {
         toast.error("Không thể tải chi tiết cơ sở.");
@@ -173,22 +175,22 @@ export function Venues() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {venues.map((venue) => (
-            <Card 
-              key={venue.id} 
+            <Card
+              key={venue.id}
               className="overflow-hidden border bg-card hover:shadow-md hover:border-primary/30 transition-all duration-300 flex flex-col"
             >
               {/* Cover Image placeholder / real avatar */}
               <div className="relative aspect-video w-full bg-muted/60 border-b flex items-center justify-center overflow-hidden group">
                 {venue.avatarUrl ? (
-                  <img 
-                    src={venue.avatarUrl} 
-                    alt={venue.name} 
+                  <img
+                    src={venue.avatarUrl}
+                    alt={venue.name}
                     className="size-full object-cover transition-transform group-hover:scale-105 duration-500"
                   />
                 ) : (
                   <Building2 className="size-12 text-muted-foreground/30" />
                 )}
-                
+
                 {venue.rating > 0 && (
                   <div className="absolute top-2 right-2 bg-black/60 text-yellow-400 backdrop-blur-sm px-2 py-0.5 rounded text-xs font-semibold flex items-center gap-1 shadow">
                     <Star className="size-3 fill-current" />
@@ -211,18 +213,21 @@ export function Venues() {
                   </div>
 
                   <div className="flex flex-wrap gap-1">
-                    {venue.sportTypes && venue.sportTypes.map((sport) => (
-                      <Badge key={sport} variant="secondary" className="text-[10px] py-0 px-1.5 font-medium">
-                        {sport}
-                      </Badge>
-                    ))}
+                    {venue.sportTypes &&
+                      venue.sportTypes.map((sport) => (
+                        <Badge key={sport} variant="secondary" className="text-[10px] py-0 px-1.5 font-medium">
+                          {sport}
+                        </Badge>
+                      ))}
                   </div>
                 </div>
 
                 <div className="pt-2 border-t flex items-center justify-between text-xs text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Clock className="size-3.5" />
-                    <span>{venue.operatingStartHour.substring(0, 5)} - {venue.operatingEndHour.substring(0, 5)}</span>
+                    <span>
+                      {venue.operatingStartHour.substring(0, 5)} - {venue.operatingEndHour.substring(0, 5)}
+                    </span>
                   </div>
                   <div>
                     Quy mô: <span className="font-semibold text-foreground">{venue.venueScale} sân</span>
@@ -232,7 +237,10 @@ export function Venues() {
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <div className="text-xs">
                     <div className="text-muted-foreground">Giá chỉ từ</div>
-                    <div className="font-bold text-sm text-primary">{formatPrice(venue.minPrice)}<span className="font-normal text-[10px] text-muted-foreground">/h</span></div>
+                    <div className="font-bold text-sm text-primary">
+                      {formatPrice(venue.minPrice)}
+                      <span className="font-normal text-[10px] text-muted-foreground">/h</span>
+                    </div>
                   </div>
                   <Button size="sm" variant="outline" onClick={() => handleViewDetails(venue.id)}>
                     Chi tiết
@@ -249,9 +257,7 @@ export function Venues() {
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg">Chi tiết Cơ sở Sân Thể Thao</DialogTitle>
-            <DialogDescription>
-              Xem thông tin chi tiết, sơ đồ danh sách sân nhỏ và cấu hình bảng giá.
-            </DialogDescription>
+            <DialogDescription>Xem thông tin chi tiết, sơ đồ danh sách sân nhỏ và cấu hình bảng giá.</DialogDescription>
           </DialogHeader>
 
           {isDetailLoading || !detailData ? (
@@ -271,10 +277,14 @@ export function Venues() {
                   </p>
                   <div className="flex items-center gap-4 text-xs pt-1">
                     <span className="flex items-center gap-1 text-muted-foreground">
-                      <Phone className="size-3.5" /> Hotline: <strong className="text-foreground">{detailData.contactPhone || "Chưa cập nhật"}</strong>
+                      <Phone className="size-3.5" /> Hotline:{" "}
+                      <strong className="text-foreground">{detailData.contactPhone || "Chưa cập nhật"}</strong>
                     </span>
                     <span className="flex items-center gap-1 text-muted-foreground">
-                      <Clock className="size-3.5" /> Hoạt động: <strong className="text-foreground">{detailData.operatingStartHour.substring(0, 5)} - {detailData.operatingEndHour.substring(0, 5)}</strong>
+                      <Clock className="size-3.5" /> Hoạt động:{" "}
+                      <strong className="text-foreground">
+                        {detailData.operatingStartHour.substring(0, 5)} - {detailData.operatingEndHour.substring(0, 5)}
+                      </strong>
                     </span>
                   </div>
                 </div>
@@ -296,11 +306,17 @@ export function Venues() {
               {/* Gallery Images */}
               {detailData.galleryImages && detailData.galleryImages.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="font-semibold text-sm text-foreground/80">Thư viện ảnh ({detailData.galleryImages.length})</h4>
+                  <h4 className="font-semibold text-sm text-foreground/80">
+                    Thư viện ảnh ({detailData.galleryImages.length})
+                  </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {detailData.galleryImages.map((imgUrl, idx) => (
                       <div key={idx} className="aspect-video rounded-lg overflow-hidden border bg-muted">
-                        <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="size-full object-cover hover:scale-105 transition duration-300" />
+                        <img
+                          src={imgUrl}
+                          alt={`Gallery ${idx + 1}`}
+                          className="size-full object-cover hover:scale-105 transition duration-300"
+                        />
                       </div>
                     ))}
                   </div>
@@ -331,10 +347,10 @@ export function Venues() {
                       detailData.courts.map((court) => (
                         <div key={court.id} className="p-3 flex items-center justify-between text-sm">
                           <span className="font-medium text-foreground">{court.courtName}</span>
-                          <Badge 
-                            variant="outline" 
+                          <Badge
+                            variant="outline"
                             className={
-                              court.status === "AVAILABLE" 
+                              court.status === "AVAILABLE"
                                 ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                 : "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                             }
@@ -362,10 +378,15 @@ export function Venues() {
                             <span className="font-medium text-foreground">{getDayName(rule.dayOfWeek)}</span>
                             <div className="text-xs text-muted-foreground flex items-center gap-1">
                               <Clock className="size-3" />
-                              <span>{rule.startHour.substring(0, 5)} - {rule.endHour.substring(0, 5)}</span>
+                              <span>
+                                {rule.startHour.substring(0, 5)} - {rule.endHour.substring(0, 5)}
+                              </span>
                             </div>
                           </div>
-                          <span className="font-semibold text-primary">{formatPrice(rule.price)}<span className="text-[10px] font-normal text-muted-foreground">/h</span></span>
+                          <span className="font-semibold text-primary">
+                            {formatPrice(rule.price)}
+                            <span className="text-[10px] font-normal text-muted-foreground">/h</span>
+                          </span>
                         </div>
                       ))
                     )}
@@ -379,7 +400,11 @@ export function Venues() {
                   <h4 className="font-semibold text-sm text-foreground/80">QR thanh toán/Nhận cọc</h4>
                   <div className="flex justify-start">
                     <div className="border rounded-lg p-2 bg-white max-w-[160px]">
-                      <img src={detailData.bankQrUrl} alt="Bank QR Code" className="w-full aspect-square object-contain" />
+                      <img
+                        src={detailData.bankQrUrl}
+                        alt="Bank QR Code"
+                        className="w-full aspect-square object-contain"
+                      />
                     </div>
                   </div>
                 </div>

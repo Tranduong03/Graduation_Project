@@ -1,9 +1,15 @@
 import { Image as ImageIcon } from 'lucide-react';
 import './ImagesTab.css';
 
+interface OwnerVenueImageItem {
+  id: string;
+  imageUrl: string;
+  imageType?: string;
+}
+
 interface ImagesTabProps {
-  images?: any[]; // For owner view: Array of objects { id, imageUrl, imageType }
-  galleryImages?: string[]; // For user view: Array of image URLs
+  images?: OwnerVenueImageItem[];
+  galleryImages?: string[];
   isOwner: boolean;
 }
 
@@ -19,7 +25,7 @@ export default function ImagesTab({
           <ImageIcon size={18} /> Hình ảnh cơ sở ({images.length})
         </h3>
         <div className="owner-venue-images-grid">
-          {images.map((img: any) => (
+          {images.map((img) => (
             <div key={img.id} className="owner-venue-image-item">
               <img src={img.imageUrl} alt="Venue" className="owner-venue-image-img" />
               <span className="owner-venue-image-badge">

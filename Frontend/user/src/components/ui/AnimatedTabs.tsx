@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, type Transition, type PanInfo } from 'framer-motion';
 
 // 1. Tab sliding variants
+// eslint-disable-next-line react-refresh/only-export-components
 export const tabVariants = {
   enter: (dir: number) => ({
     x: dir > 0 ? '100%' : '-100%',
@@ -18,6 +19,7 @@ export const tabVariants = {
 };
 
 // 2. Custom hook to handle tab change and direction calculation automatically
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTabDirection<T extends string>(initialTab: T, tabsOrder: T[]) {
   const [activeTab, setActiveTab] = useState<T>(initialTab);
   const [direction, setDirection] = useState(0);
@@ -45,7 +47,7 @@ interface TabUnderlineProps {
   stiffness?: number;
   damping?: number;
   style?: React.CSSProperties;
-  transition?: any;
+  transition?: Transition;
 }
 
 export function TabUnderline({
@@ -87,10 +89,10 @@ interface TabContentSliderProps {
   className?: string;
   stiffness?: number;
   damping?: number;
-  transition?: any;
+  transition?: Transition;
   enableSwipe?: boolean;
   tabs?: string[];
-  onTabChange?: (tab: any) => void;
+  onTabChange?: (tab: string) => void;
   style?: React.CSSProperties;
   contentStyle?: React.CSSProperties;
 }
@@ -118,7 +120,7 @@ export function TabContentSlider({
     right: isFirst ? 0 : 0.4
   } : 0.4;
 
-  const handleDragEnd = (_event: any, info: any) => {
+  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (!tabs || !onTabChange || currentIdx === -1) return;
 
     const swipeThreshold = 80;

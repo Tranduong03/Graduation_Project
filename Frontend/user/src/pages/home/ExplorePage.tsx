@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAllMatches } from '../../hooks/queries/useMatchQueries';
 import { useJoinMatch } from '../../hooks/mutations/useMatchMutations';
 import MatchCard2 from '../../components/matches/MatchCard2';
 import MainLayout from '../../components/layout/MainLayout';
 import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../types';
 import { 
   Newspaper, 
   MessageSquare, 
@@ -49,8 +50,8 @@ export default function ExplorePage() {
     try {
       await joinMutation.mutateAsync(matchId);
       toast.success('Đã gửi yêu cầu tham gia thành công. Vui lòng chờ host phê duyệt!');
-    } catch (error: any) {
-      toast.error('Lỗi khi tham gia kèo: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi khi tham gia kèo: ' + getApiErrorMessage(error));
     }
   };
 
@@ -67,10 +68,10 @@ export default function ExplorePage() {
   const [postCategoryFilter, setPostCategoryFilter] = useState<'ALL' | 'General' | 'Tournament' | 'Class' | 'Promo'>('ALL');
 
   // Local Storage persistence simulation
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [classes, setClasses] = useState<TrainingClass[]>([]);
-  const [promos, setPromos] = useState<Promo[]>([]);
+  const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
+  const [tournaments, setTournaments] = useState<Tournament[]>(INITIAL_TOURNAMENTS);
+  const [classes, setClasses] = useState<TrainingClass[]>(INITIAL_CLASSES);
+  const [promos, setPromos] = useState<Promo[]>(INITIAL_PROMOS);
 
   // Post Creator State
   const [newPostText, setNewPostText] = useState('');
@@ -79,14 +80,6 @@ export default function ExplorePage() {
 
   // Comment input per post
   const [commentInputs, setCommentInputs] = useState<{ [postId: string]: string }>({});
-
-  // Khởi tạo dữ liệu ban đầu từ mock data file
-  useEffect(() => {
-    setPosts(INITIAL_POSTS);
-    setTournaments(INITIAL_TOURNAMENTS);
-    setClasses(INITIAL_CLASSES);
-    setPromos(INITIAL_PROMOS);
-  }, []);
 
   // Likes Handler
   const handleLikePost = (postId: string) => {
@@ -242,15 +235,15 @@ export default function ExplorePage() {
           {[
             { id: 'feed', label: 'Bảng tin', icon: Newspaper },
             { id: 'tournaments', label: 'Giải đấu', icon: Award },
-            { id: 'classes', label: 'Lớp học', icon: BookOpen },
-            { id: 'promos', label: 'Ưu đãi', icon: Tag }
+            { id: 'classes' as const, label: 'Lớp học', icon: BookOpen },
+            { id: 'promos' as const, label: 'Ưu đãi', icon: Tag }
           ].map(tab => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id as 'feed' | 'tournaments' | 'classes' | 'promos')}
                 style={{
                   flex: 1,
                   display: 'flex',
@@ -349,7 +342,9 @@ export default function ExplorePage() {
                     <span style={{ fontSize: 11, color: '#64748b' }}>Phân loại:</span>
                     <select
                       value={newPostCategory}
-                      onChange={(e) => setNewPostCategory(e.target.value as any)}
+                      onChange={(e) =>
+                        setNewPostCategory(e.target.value as 'General' | 'Tournament' | 'Class' | 'Promo')
+                      }
                       style={{
                         padding: '4px 8px',
                         borderRadius: 6,
@@ -401,7 +396,9 @@ export default function ExplorePage() {
                 ].map(tag => (
                   <button
                     key={tag.id}
-                    onClick={() => setPostCategoryFilter(tag.id as any)}
+                    onClick={() =>
+                      setPostCategoryFilter(tag.id as 'ALL' | 'General' | 'Tournament' | 'Class' | 'Promo')
+                    }
                     style={{
                       padding: '6px 12px',
                       borderRadius: 20,
@@ -435,7 +432,7 @@ export default function ExplorePage() {
                     Chưa có bài đăng tuyển đối nào.
                   </div>
                 ) : (
-                  sortedMatches.map((match: any) => (
+                  sortedMatches.map((match) => (
                     <MatchCard2
                       key={match.id}
                       match={match}

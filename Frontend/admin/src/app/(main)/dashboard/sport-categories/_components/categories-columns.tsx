@@ -2,7 +2,7 @@
 "use no memo";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { MoreHorizontal, Edit, Trash2 } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+
 import type { SportCategoryDto } from "./categories";
 
 export const categoriesColumns: ColumnDef<SportCategoryDto>[] = [
@@ -52,10 +53,7 @@ export const categoriesColumns: ColumnDef<SportCategoryDto>[] = [
       const color = row.original.color || "#cccccc";
       return (
         <div className="flex items-center gap-2.5">
-          <span
-            className="size-3 rounded-full shrink-0"
-            style={{ backgroundColor: color }}
-          />
+          <span className="size-3 rounded-full shrink-0" style={{ backgroundColor: color }} />
           <div className="font-medium text-foreground text-sm">{row.original.name}</div>
         </div>
       );
@@ -71,9 +69,7 @@ export const categoriesColumns: ColumnDef<SportCategoryDto>[] = [
   {
     accessorKey: "color",
     header: "Mã màu",
-    cell: ({ row }) => (
-      <span className="font-mono text-foreground text-xs">{row.original.color}</span>
-    ),
+    cell: ({ row }) => <span className="font-mono text-foreground text-xs">{row.original.color}</span>,
   },
   {
     accessorKey: "status",
@@ -86,7 +82,7 @@ export const categoriesColumns: ColumnDef<SportCategoryDto>[] = [
             "gap-1 border px-2 py-0.5 text-xs font-medium",
             isActive
               ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              : "border-destructive/20 bg-destructive/10 text-destructive"
+              : "border-destructive/20 bg-destructive/10 text-destructive",
           )}
           variant="outline"
         >
@@ -100,7 +96,12 @@ export const categoriesColumns: ColumnDef<SportCategoryDto>[] = [
     id: "actions",
     header: () => <div className="text-right">Hành động</div>,
     cell: ({ row, table }) => {
-      const meta = table.options.meta as any;
+      const meta = table.options.meta as
+        | {
+            onEdit: (category: SportCategoryDto) => void;
+            onDelete: (id: number) => void;
+          }
+        | undefined;
       const name = row.original.name;
 
       return (
@@ -120,7 +121,10 @@ export const categoriesColumns: ColumnDef<SportCategoryDto>[] = [
               <DropdownMenuItem onClick={() => meta?.onEdit(row.original)}>
                 <Edit className="mr-2 size-4" /> Sửa thông tin
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => meta?.onDelete(row.original.id)} className="text-destructive focus:text-destructive">
+              <DropdownMenuItem
+                onClick={() => meta?.onDelete(row.original.id)}
+                className="text-destructive focus:text-destructive"
+              >
                 <Trash2 className="mr-2 size-4" /> Xóa danh mục
               </DropdownMenuItem>
             </DropdownMenuContent>

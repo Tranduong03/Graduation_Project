@@ -2,8 +2,15 @@ import { MapPin, Clock, Phone, Copy, Check, Pencil } from 'lucide-react';
 import { formatOperatingHour } from '../../utils/time';
 import './InfoTab.css';
 
+interface VenueInfoSource {
+  address?: string;
+  operatingStartHour?: string;
+  operatingEndHour?: string;
+  contactPhone?: string | null;
+}
+
 interface InfoTabProps {
-  venue: any;
+  venue: VenueInfoSource;
   isOwner: boolean;
   copied: boolean;
   onCopyLink: () => void;

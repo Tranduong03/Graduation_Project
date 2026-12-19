@@ -6,6 +6,21 @@ import './Preloader.css';
 const SPORTS_POOL = ['🏸', '🎾', '⚽', '🏀', '🏐', '🏈', '🏓', '⛳'];
 const SPORT_COUNT = 8;
 
+interface SportParticle {
+  emoji: string;
+  x: number;
+  y: number;
+  size: number;
+  speedY: number;
+  drift: number;
+  wobbleAmp: number;
+  wobbleFreq: number;
+  wobbleOff: number;
+  rotSpeed: number;
+  spawnTime: number;
+  life: number;
+}
+
 export default function Preloader() {
   const [visible, setVisible] = useState(true);
   const [fadeOut, setFadeOut] = useState(false);
@@ -17,7 +32,7 @@ export default function Preloader() {
     const ctx = canvas.getContext('2d', { alpha: true })!; 
     let animId: number;
     let running = true;
-    const particles: any[] = [];
+    const particles: SportParticle[] = [];
 
     const resize = () => {
       canvas.width = canvas.offsetWidth * window.devicePixelRatio;
@@ -98,7 +113,7 @@ export default function Preloader() {
       }
     };
 
-    const timers: any[] = [];
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const run = () => {
       sports.forEach((emoji, idx) => {
         timers.push(

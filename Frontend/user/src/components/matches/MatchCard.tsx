@@ -1,9 +1,10 @@
 import { Users, MapPin, Calendar, CircleDollarSign, Award } from 'lucide-react';
 import { formatMatchTime } from '../../utils/time';
 import { getDisplayCourtName } from '../../utils/match';
+import type { MatchDto } from '../../types/match';
 
 interface MatchCardProps {
-  match: any;
+  match: MatchDto;
   onJoin: (matchId: string, e: React.MouseEvent) => void;
   onClick: () => void;
 }

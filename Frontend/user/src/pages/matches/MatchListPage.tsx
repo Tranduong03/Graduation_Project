@@ -10,6 +10,7 @@ import MatchCard2 from '../../components/matches/MatchCard2';
 import { getCurrentUserId } from '../../utils/auth';
 import { TabUnderline } from '../../components/ui/AnimatedTabs';
 import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage, type ApiResponse, type MatchDto } from '../../types';
 import './matches.css';
 
 export default function MatchListPage() {
@@ -19,7 +20,7 @@ export default function MatchListPage() {
   const [searchTerm, setSearchTerm] = useState<string>('');
   
   // AI Recommendation states
-  const [, setRecommendations] = useState<any[]>([]);
+  const [, setRecommendations] = useState<MatchDto[]>([]);
   const [showQuickMatchModal, setShowQuickMatchModal] = useState(false);
   const [quickSport, setQuickSport] = useState('Cầu lông');
   const [quickLevel, setQuickLevel] = useState('Trung bình');
@@ -30,13 +31,15 @@ export default function MatchListPage() {
 
   useEffect(() => {
     if (token) {
-      axiosClient.get('/users/recommendations/matches')
-        .then((res: any) => {
+      axiosClient
+        .get('/users/recommendations/matches')
+        .then((raw) => {
+          const res = raw as unknown as ApiResponse<MatchDto[]>;
           if (res.isSuccess) {
-            setRecommendations(res.data);
+            setRecommendations(res.data ?? []);
           }
         })
-        .catch(err => console.error("Error loading recommendations:", err));
+        .catch((err) => console.error('Error loading recommendations:', err));
     }
   }, [token]);
 
@@ -50,21 +53,24 @@ export default function MatchListPage() {
 
     setQuickMatching(true);
     try {
-      const res: any = await axiosClient.post('/users/quick-match', {
+      const res = (await axiosClient.post('/users/quick-match', {
         sportType: quickSport,
         skillLevel: quickLevel,
-        preferredLocation: quickLocation
-      });
+        preferredLocation: quickLocation,
+      })) as unknown as ApiResponse<MatchDto | null>;
 
       if (res.isSuccess && res.data) {
         toast.success('Đã tìm thấy kèo đấu hoàn hảo! Đang chuyển hướng bạn...');
         setShowQuickMatchModal(false);
         navigate(`/matches/${res.data.id}`);
       } else {
-        toast.info(res.message || 'Không tìm thấy kèo đấu nào phù hợp với yêu cầu hiện tại. Bạn có thể tự tạo kèo đấu mới hoặc xem các gợi ý khác!');
+        toast.info(
+          res.message ||
+            'Không tìm thấy kèo đấu nào phù hợp với yêu cầu hiện tại. Bạn có thể tự tạo kèo đấu mới hoặc xem các gợi ý khác!',
+        );
       }
-    } catch (err: any) {
-      toast.error('Lỗi ghép đối nhanh: ' + (err.response?.data?.message || err.message));
+    } catch (err: unknown) {
+      toast.error('Lỗi ghép đối nhanh: ' + getApiErrorMessage(err));
     } finally {
       setQuickMatching(false);
     }
@@ -87,7 +93,7 @@ export default function MatchListPage() {
   console.log('MatchListPage Debug:', {
     currentUserId,
     matchesCount: matchesData.length,
-    matches: matchesData.map((m: any) => ({ id: m.id, title: m.title, hostId: m.hostId, status: m.status })),
+    matches: matchesData.map((m) => ({ id: m.id, title: m.title, hostId: m.hostId, status: m.status })),
     statusFilter
   });
 
@@ -96,12 +102,12 @@ export default function MatchListPage() {
     try {
       await cancelMutation.mutateAsync(matchId);
       toast.success('Đã hủy kèo đấu thành công!');
-    } catch (error: any) {
-      toast.error('Lỗi khi hủy kèo: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi khi hủy kèo: ' + getApiErrorMessage(error));
     }
   };
 
-  const filteredMatches = matchesData.filter((match: any) => {
+  const filteredMatches = matchesData.filter((match) => {
     // Search Term Filter
     if (searchTerm) {
       const lowerSearch = searchTerm.toLowerCase();
@@ -133,8 +139,8 @@ export default function MatchListPage() {
     try {
       await joinMutation.mutateAsync(matchId);
       toast.success('Đã gửi yêu cầu tham gia thành công. Vui lòng chờ host phê duyệt!');
-    } catch (error: any) {
-      toast.error('Lỗi khi tham gia kèo: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      toast.error('Lỗi khi tham gia kèo: ' + getApiErrorMessage(error));
     }
   };
 
@@ -289,7 +295,7 @@ export default function MatchListPage() {
           </div>
         ) : (
           <div className="match-list-grid">
-            {filteredMatches.map((match: any) => {
+            {filteredMatches.map((match) => {
               const isMyHost = match.hostId && currentUserId && match.hostId.toLowerCase() === currentUserId.toLowerCase();
               return (
                 <MatchCard2
@@ -373,7 +379,7 @@ export default function MatchListPage() {
                     onChange={(e) => setQuickSport(e.target.value)}
                     className="quick-match-select"
                   >
-                    {sportsData.map((cat: any) => (
+                    {sportsData.map((cat) => (
                       <option key={cat.id || cat.name} value={cat.name}>{cat.name}</option>
                     ))}
                   </select>

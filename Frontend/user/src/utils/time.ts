@@ -47,3 +47,20 @@ export const formatMatchTime = (
   const timeStr = `${startVal.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} - ${new Date(endTimeStr).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
   return { dateStr, timeStr };
 };
+
+export const formatTimeShort = (timeStr: string): string => {
+  const date = new Date(timeStr);
+  if (Number.isNaN(date.getTime())) return timeStr;
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  return minutes === 0 ? `${hours}h` : `${hours}h${minutes.toString().padStart(2, '0')}`;
+};
+
+export const formatDateShort = (timeStr: string): string => {
+  const date = new Date(timeStr);
+  if (Number.isNaN(date.getTime())) return timeStr;
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+};

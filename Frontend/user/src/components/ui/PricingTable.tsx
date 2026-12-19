@@ -1,3 +1,4 @@
+import { formatOperatingHour } from '../../utils/time';
 import './PricingTable.css';
 
 interface PriceRule {
@@ -7,19 +8,6 @@ interface PriceRule {
   price: number;
   description?: string | null;
 }
-
-const formatOperatingHour = (timeStr?: string) => {
-  if (!timeStr) return '';
-  const parts = timeStr.split(':');
-  if (parts.length < 2) return timeStr;
-  const hour = parseInt(parts[0], 10);
-  const min = parseInt(parts[1], 10);
-  if (hour === 23 && min === 59) {
-    return '24:00';
-  }
-  const minStr = min.toString().padStart(2, '0');
-  return `${hour}:${minStr}`;
-};
 
 interface PricingTableProps {
   priceRules: PriceRule[];

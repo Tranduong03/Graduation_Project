@@ -19,7 +19,7 @@ export default function SubPageHeader({ title, onBack }: SubPageHeaderProps) {
 
   return (
     <div className="settings-header">
-      <button className="settings-back-btn" onClick={handleBack}>
+      <button type="button" aria-label="Quay lại" className="settings-back-btn" onClick={handleBack}>
         <ChevronLeft color="#fff" size={24} />
       </button>
       <h1 className="settings-title">{title}</h1>

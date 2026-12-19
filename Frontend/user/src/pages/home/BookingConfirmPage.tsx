@@ -7,6 +7,7 @@ import { useCreateBooking } from '../../hooks/mutations/useBookingMutations';
 import axiosClient from '../../api/axiosClient';
 import ConfirmModal from '../../components/venue/ConfirmModal';
 import { useToast } from '../../context/ToastContext';
+import type { ApiResponse } from '../../types';
 
 export default function BookingConfirmPage() {
   const location = useLocation();
@@ -53,8 +54,10 @@ export default function BookingConfirmPage() {
       return;
     }
 
-    axiosClient.get('/users/profile')
-      .then((res: any) => {
+    axiosClient
+      .get('/users/profile')
+      .then((raw) => {
+        const res = raw as unknown as ApiResponse<{ fullName?: string | null; phone?: string | null }>;
         if (res?.data) {
           setBookerName(res.data.fullName || '');
           setBookerPhone(res.data.phone || '');
@@ -118,7 +121,7 @@ export default function BookingConfirmPage() {
 
       // Open success modal
       setIsSuccessModalOpen(true);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Lỗi đặt lịch:', error);
       setIsFailureModalOpen(true);
     } finally {
@@ -131,7 +134,7 @@ export default function BookingConfirmPage() {
       <div className="booking-confirm-container">
         {/* Header bar */}
         <div className="booking-confirm-header">
-          <button onClick={() => navigate(-1)} className="booking-confirm-back-btn">
+          <button type="button" aria-label="Quay lại" onClick={() => navigate(-1)} className="booking-confirm-back-btn">
             <ChevronLeft size={24} color="#ffffff" />
           </button>
           <h1 className="booking-confirm-header-title">Đặt lịch ngày trực quan</h1>

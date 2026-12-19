@@ -8,8 +8,7 @@ export default function BottomNavOwner() {
 
   // Get pending count for badge
   const { data: bookingsData } = useOwnerBookings();
-  const bookingsList = Array.isArray(bookingsData) ? bookingsData : (bookingsData as any)?.data || [];
-  const pendingCount = bookingsList.filter((b: any) => b.status === 'PENDING').length || 0;
+  const pendingCount = (bookingsData ?? []).filter((b) => b.status === 'PENDING').length;
 
   // Active status flags
   const isHomeActive = location.pathname === '/owner' ||

@@ -1,9 +1,10 @@
 import { Star } from 'lucide-react';
+import type { ReviewDto } from '../../types/review';
 import './ReviewsTab.css';
 
 interface ReviewsTabProps {
-  venue?: any; // For owner view: contains averageRating, reviewCount
-  reviews?: any[]; // For user view: list of review objects
+  venue?: { id?: string; averageRating?: number; reviewCount?: number } | null;
+  reviews?: ReviewDto[];
   isOwner: boolean;
 }
 
@@ -47,7 +48,7 @@ export default function ReviewsTab({
   return (
     <div className="user-venue-reviews-tab">
       {reviews && reviews.length > 0 ? (
-        reviews.map((review: any) => (
+        reviews.map((review) => (
           <div key={review.id} className="sheet-review-item">
             <div className="sheet-review-header">
               <div className="sheet-review-user">
