@@ -3,12 +3,12 @@
 > Đánh dấu `[x]` sau khi người học xác nhận hoàn thành từng mục.
 
 ## Giai đoạn 0 - Bức tranh tổng thể
-- [ ] Đọc README, tài liệu có sẵn, file solution (.sln), package.json
-- [ ] Liệt kê cây thư mục cấp 1-2 của toàn repo (backend, frontend, infra, docs)
-- [ ] Xác định tech stack thực tế: version .NET, DB, ORM, thư viện chính cả BE và FE
-- [ ] Cách chạy dự án local: biến môi trường, database, lệnh chạy BE/FE
-- [ ] Vẽ sơ đồ kiến trúc tổng thể: FE <-> API <-> DB <-> dịch vụ ngoài (payment, email, storage...)
-- [ ] Rà nhanh: README/tài liệu có khớp với code thực tế không, biến môi trường FE/BE có khớp không
+- [x] Đọc README, tài liệu có sẵn, file solution (.sln), package.json
+- [x] Liệt kê cây thư mục cấp 1-2 của toàn repo (backend, frontend, infra, docs)
+- [x] Xác định tech stack thực tế: version .NET, DB, ORM, thư viện chính cả BE và FE
+- [x] Cách chạy dự án local: biến môi trường, database, lệnh chạy BE/FE
+- [x] Vẽ sơ đồ kiến trúc tổng thể: FE <-> API <-> DB <-> dịch vụ ngoài (payment, email, storage...)
+- [x] Rà nhanh: README/tài liệu có khớp với code thực tế không, biến môi trường FE/BE có khớp không
 
 ## Giai đoạn 1 - Backend: Cấu trúc & điểm khởi đầu
 - [ ] Danh sách project trong solution và quan hệ phụ thuộc giữa chúng
