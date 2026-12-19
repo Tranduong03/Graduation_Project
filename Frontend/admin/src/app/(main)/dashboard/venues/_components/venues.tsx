@@ -3,7 +3,22 @@
 
 import * as React from "react";
 
-import { Award, Building2, Clock, Landmark, MapPin, Phone, Search, ShieldAlert, Star } from "lucide-react";
+import {
+  Award,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Landmark,
+  ListFilter,
+  MapPin,
+  Phone,
+  Power,
+  Search,
+  ShieldAlert,
+  Star,
+  User,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -18,73 +33,97 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import apiClient from "@/lib/api-client";
-import type { ApiResponse } from "@/types/admin";
+import { cn } from "@/lib/utils";
+import type { AdminVenueDetailDto, AdminVenueListItemDto, ApiResponse, PagedResult } from "@/types/admin";
 
-export type PublicCourtDto = {
-  id: string;
-  courtName: string;
-  status: string;
-};
+const STATUS_FILTER_OPTIONS = [
+  { label: "Tất cả trạng thái", value: "All" },
+  { label: "Đang hoạt động", value: "ACTIVE" },
+  { label: "Tạm ngưng", value: "INACTIVE" },
+  { label: "Chờ phê duyệt", value: "PENDING_APPROVAL" },
+  { label: "Bị từ chối", value: "REJECTED" },
+];
 
-export type PublicPriceRuleDto = {
-  dayOfWeek: number | null;
-  startHour: string;
-  endHour: string;
-  price: number;
-};
+const PAGE_SIZE = 12;
 
-export type PublicVenueDto = {
-  id: string;
-  name: string;
-  address: string;
-  description: string | null;
-  operatingStartHour: string;
-  operatingEndHour: string;
-  venueScale: number;
-  minPrice: number;
-  rating: number;
-  reviewCount: number;
-  avatarUrl: string | null;
-  sportTypes: string[];
-};
-
-export type PublicVenueDetailDto = PublicVenueDto & {
-  bankQrUrl: string | null;
-  contactPhone: string | null;
-  galleryImages: string[];
-  courts: PublicCourtDto[];
-  priceRules: PublicPriceRuleDto[];
-};
+function VenueStatusBadge({ status }: { readonly status: string }) {
+  const normalized = status.toUpperCase();
+  if (normalized === "ACTIVE") {
+    return (
+      <Badge
+        variant="outline"
+        className="border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+      >
+        Đang hoạt động
+      </Badge>
+    );
+  }
+  if (normalized === "INACTIVE") {
+    return (
+      <Badge variant="outline" className="border-destructive/20 bg-destructive/10 text-destructive">
+        Tạm ngưng
+      </Badge>
+    );
+  }
+  if (normalized === "PENDING_APPROVAL") {
+    return (
+      <Badge variant="outline" className="border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+        Chờ duyệt
+      </Badge>
+    );
+  }
+  return <Badge variant="secondary">{status}</Badge>;
+}
 
 export function Venues() {
-  const [venues, setVenues] = React.useState<PublicVenueDto[]>([]);
+  const [venues, setVenues] = React.useState<AdminVenueListItemDto[]>([]);
+  const [totalCount, setTotalCount] = React.useState(0);
+  const [totalPages, setTotalPages] = React.useState(1);
+  const [page, setPage] = React.useState(1);
+  const [statusFilter, setStatusFilter] = React.useState("All");
+  const [searchInput, setSearchInput] = React.useState("");
+  const [appliedSearch, setAppliedSearch] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(true);
-  const [searchQuery, setSearchQuery] = React.useState("");
+  const [togglingId, setTogglingId] = React.useState<string | null>(null);
 
-  // Detail modal state
-  const [detailData, setDetailData] = React.useState<PublicVenueDetailDto | null>(null);
+  const [detailData, setDetailData] = React.useState<AdminVenueDetailDto | null>(null);
   const [isDetailOpen, setIsDetailOpen] = React.useState(false);
   const [isDetailLoading, setIsDetailLoading] = React.useState(false);
 
-  const fetchVenues = React.useCallback(async (search?: string) => {
+  const fetchVenues = React.useCallback(async () => {
     setIsLoading(true);
     try {
-      const url = search ? `/api/public/venues?search=${encodeURIComponent(search)}` : "/api/public/venues";
-      const res = (await apiClient.get(url)) as unknown as ApiResponse<PublicVenueDto[]>;
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(PAGE_SIZE),
+      });
+      if (statusFilter !== "All") {
+        params.set("status", statusFilter);
+      }
+      if (appliedSearch) {
+        params.set("search", appliedSearch);
+      }
+
+      const res = (await apiClient.get(`/api/admin/venues?${params.toString()}`)) as unknown as ApiResponse<
+        PagedResult<AdminVenueListItemDto>
+      >;
+
       if (res?.isSuccess && res.data) {
-        setVenues(res.data);
+        setVenues(res.data.items ?? []);
+        setTotalCount(res.data.totalCount ?? 0);
+        setTotalPages(Math.max(res.data.totalPages ?? 1, 1));
       } else {
         setVenues([]);
       }
     } catch (err) {
-      console.error("Failed to fetch active venues:", err);
+      console.error("Failed to fetch admin venues:", err);
       toast.error("Không thể tải danh sách cơ sở sân.");
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [page, statusFilter, appliedSearch]);
 
   React.useEffect(() => {
     void fetchVenues();
@@ -92,14 +131,42 @@ export function Venues() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void fetchVenues(searchQuery);
+    setPage(1);
+    setAppliedSearch(searchInput.trim());
+  };
+
+  const handleToggleStatus = async (venue: AdminVenueListItemDto) => {
+    const canToggle = venue.status === "ACTIVE" || venue.status === "INACTIVE";
+    if (!canToggle) return;
+
+    setTogglingId(venue.id);
+    try {
+      const res = (await apiClient.post(`/api/admin/venues/${venue.id}/toggle-status`)) as unknown as ApiResponse<{
+        id: string;
+        status: string;
+      }>;
+
+      if (res?.isSuccess && res.data) {
+        const nextStatus = res.data.status;
+        toast.success(res.message || "Đã cập nhật trạng thái cơ sở sân.");
+        setDetailData((prev) => (prev && prev.id === venue.id ? { ...prev, status: nextStatus } : prev));
+        await fetchVenues();
+      } else {
+        toast.error(res?.message || "Không thể thay đổi trạng thái sân.");
+      }
+    } catch (err) {
+      console.error("Error toggling venue status:", err);
+      toast.error("Lỗi khi thay đổi trạng thái cơ sở sân.");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const handleViewDetails = async (id: string) => {
     setIsDetailLoading(true);
     setIsDetailOpen(true);
     try {
-      const res = (await apiClient.get(`/api/public/venues/${id}`)) as unknown as ApiResponse<PublicVenueDetailDto>;
+      const res = (await apiClient.get(`/api/admin/venues/${id}`)) as unknown as ApiResponse<AdminVenueDetailDto>;
       if (res?.isSuccess && res.data) {
         setDetailData(res.data);
       } else {
@@ -127,26 +194,25 @@ export function Venues() {
 
   return (
     <div className="space-y-4">
-      {/* Search Header Card */}
       <Card>
         <CardHeader className="border-b has-data-[slot=card-action]:grid-cols-1 md:has-data-[slot=card-action]:grid-cols-[1fr_auto]">
           <div>
             <CardTitle className="text-xl leading-none">Cơ sở Sân Thể Thao</CardTitle>
             <CardDescription className="max-w-sm leading-snug">
-              Xem danh sách các sân thể thao đã phê duyệt và đang hoạt động trên hệ thống.
+              Quản lý toàn bộ cơ sở sân trên hệ thống, lọc theo trạng thái và bật/tắt hoạt động.
             </CardDescription>
           </div>
           <CardAction className="col-start-1 row-start-auto flex w-full flex-wrap justify-start gap-2 justify-self-stretch md:col-start-2 md:row-span-2 md:row-start-1 md:w-auto md:flex-nowrap md:justify-end md:justify-self-end">
-            <form onSubmit={handleSearchSubmit} className="flex gap-2 w-full md:w-auto">
+            <form onSubmit={handleSearchSubmit} className="flex w-full gap-2 md:w-auto">
               <InputGroup className="h-7 w-full md:w-64">
                 <InputGroupAddon align="inline-start">
                   <Search className="size-3.5" />
                 </InputGroupAddon>
                 <InputGroupInput
                   className="h-7"
-                  placeholder="Tìm kiếm sân..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm tên sân, địa chỉ, chủ sân..."
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
                 />
               </InputGroup>
               <Button type="submit" variant="default" size="sm">
@@ -155,127 +221,221 @@ export function Venues() {
             </form>
           </CardAction>
         </CardHeader>
-        <CardContent className="py-4 px-4">
-          <div className="text-muted-foreground text-sm">
-            Tổng số cơ sở hoạt động: <span className="font-semibold text-foreground">{venues.length}</span>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Select
+              value={statusFilter}
+              onValueChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger size="sm" className="w-[200px]">
+                <span className="mr-1 flex items-center gap-1 text-muted-foreground">
+                  <ListFilter className="size-3.5" /> Trạng thái:
+                </span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="start">
+                <SelectGroup>
+                  {STATUS_FILTER_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="text-muted-foreground text-sm tabular-nums">
+            Tổng số cơ sở: <span className="font-semibold text-foreground">{totalCount}</span>
           </div>
         </CardContent>
       </Card>
 
-      {/* Grid List */}
       {isLoading ? (
-        <div className="flex justify-center items-center py-20 text-muted-foreground">
+        <div className="flex items-center justify-center py-20 text-muted-foreground">
           Đang tải danh sách cơ sở sân thể thao...
         </div>
       ) : venues.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 border rounded-lg bg-card text-muted-foreground space-y-2">
+        <div className="flex flex-col items-center justify-center space-y-2 rounded-lg border bg-card py-20 text-muted-foreground">
           <ShieldAlert className="size-8 text-muted-foreground/60" />
-          <span>Chưa có cơ sở sân nào hoạt động hoặc khớp với tìm kiếm.</span>
+          <span>Không tìm thấy cơ sở sân nào khớp với bộ lọc hiện tại.</span>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {venues.map((venue) => (
-            <Card
-              key={venue.id}
-              className="overflow-hidden border bg-card hover:shadow-md hover:border-primary/30 transition-all duration-300 flex flex-col"
-            >
-              {/* Cover Image placeholder / real avatar */}
-              <div className="relative aspect-video w-full bg-muted/60 border-b flex items-center justify-center overflow-hidden group">
-                {venue.avatarUrl ? (
-                  <img
-                    src={venue.avatarUrl}
-                    alt={venue.name}
-                    className="size-full object-cover transition-transform group-hover:scale-105 duration-500"
-                  />
-                ) : (
-                  <Building2 className="size-12 text-muted-foreground/30" />
-                )}
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+            {venues.map((venue) => {
+              const canToggle = venue.status === "ACTIVE" || venue.status === "INACTIVE";
+              const isToggling = togglingId === venue.id;
 
-                {venue.rating > 0 && (
-                  <div className="absolute top-2 right-2 bg-black/60 text-yellow-400 backdrop-blur-sm px-2 py-0.5 rounded text-xs font-semibold flex items-center gap-1 shadow">
-                    <Star className="size-3 fill-current" />
-                    <span>{venue.rating.toFixed(1)}</span>
-                    <span className="text-white/60 font-normal">({venue.reviewCount})</span>
-                  </div>
-                )}
-              </div>
+              return (
+                <Card
+                  key={venue.id}
+                  className={cn(
+                    "flex flex-col overflow-hidden border bg-card transition-all duration-300 hover:border-primary/30 hover:shadow-md",
+                    venue.status === "INACTIVE" && "opacity-80",
+                  )}
+                >
+                  <div className="group relative flex aspect-video w-full items-center justify-center overflow-hidden border-b bg-muted/60">
+                    {venue.avatarUrl ? (
+                      <img
+                        src={venue.avatarUrl}
+                        alt={venue.name}
+                        className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <Building2 className="size-12 text-muted-foreground/30" />
+                    )}
 
-              <CardContent className="p-4 flex-1 flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <div className="space-y-1">
-                    <h3 className="font-semibold text-base leading-tight text-foreground line-clamp-1 group-hover:text-primary transition-colors">
-                      {venue.name}
-                    </h3>
-                    <p className="text-xs text-muted-foreground flex items-start gap-1">
-                      <MapPin className="size-3 mt-0.5 shrink-0" />
-                      <span className="line-clamp-2">{venue.address}</span>
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1">
-                    {venue.sportTypes &&
-                      venue.sportTypes.map((sport) => (
-                        <Badge key={sport} variant="secondary" className="text-[10px] py-0 px-1.5 font-medium">
-                          {sport}
-                        </Badge>
-                      ))}
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t flex items-center justify-between text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Clock className="size-3.5" />
-                    <span>
-                      {venue.operatingStartHour.substring(0, 5)} - {venue.operatingEndHour.substring(0, 5)}
-                    </span>
-                  </div>
-                  <div>
-                    Quy mô: <span className="font-semibold text-foreground">{venue.venueScale} sân</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <div className="text-xs">
-                    <div className="text-muted-foreground">Giá chỉ từ</div>
-                    <div className="font-bold text-sm text-primary">
-                      {formatPrice(venue.minPrice)}
-                      <span className="font-normal text-[10px] text-muted-foreground">/h</span>
+                    <div className="absolute top-2 left-2 rounded bg-background/90 backdrop-blur-sm">
+                      <VenueStatusBadge status={venue.status} />
                     </div>
+
+                    {venue.averageRating > 0 && (
+                      <div className="absolute top-2 right-2 flex items-center gap-1 rounded bg-black/60 px-2 py-0.5 font-semibold text-xs text-yellow-400 shadow backdrop-blur-sm">
+                        <Star className="size-3 fill-current" />
+                        <span>{venue.averageRating.toFixed(1)}</span>
+                        <span className="font-normal text-white/60">({venue.reviewCount})</span>
+                      </div>
+                    )}
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => handleViewDetails(venue.id)}>
-                    Chi tiết
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+
+                  <CardContent className="flex flex-1 flex-col justify-between space-y-4 p-4">
+                    <div className="space-y-2">
+                      <div className="space-y-1">
+                        <h3 className="line-clamp-1 font-semibold text-base text-foreground leading-tight">
+                          {venue.name}
+                        </h3>
+                        <p className="flex items-start gap-1 text-muted-foreground text-xs">
+                          <MapPin className="mt-0.5 size-3 shrink-0" />
+                          <span className="line-clamp-2">{venue.address}</span>
+                        </p>
+                        <p className="flex items-center gap-1 text-muted-foreground text-xs">
+                          <User className="size-3 shrink-0" />
+                          <span className="truncate">
+                            Chủ sân: <strong className="text-foreground">{venue.ownerName || "—"}</strong>
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1">
+                        {venue.sportTypes?.map((sport) => (
+                          <Badge key={sport} variant="secondary" className="px-1.5 py-0 font-medium text-[10px]">
+                            {sport}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t pt-2 text-muted-foreground text-xs">
+                      <div className="flex items-center gap-1">
+                        <Clock className="size-3.5" />
+                        <span>
+                          {venue.operatingStartHour.substring(0, 5)} - {venue.operatingEndHour.substring(0, 5)}
+                        </span>
+                      </div>
+                      <div>
+                        Sân con:{" "}
+                        <span className="font-semibold text-foreground">
+                          {venue.courtCount} / {venue.venueScale}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="text-xs">
+                        <div className="text-muted-foreground">Giá chỉ từ</div>
+                        <div className="font-bold text-primary text-sm">
+                          {formatPrice(venue.minPrice)}
+                          <span className="font-normal text-[10px] text-muted-foreground">/h</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {canToggle && (
+                          <Button
+                            size="sm"
+                            variant={venue.status === "ACTIVE" ? "destructive" : "default"}
+                            disabled={isToggling}
+                            onClick={() => void handleToggleStatus(venue)}
+                          >
+                            <Power className="size-3.5" />
+                            {venue.status === "ACTIVE" ? "Tạm ngưng" : "Kích hoạt"}
+                          </Button>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => void handleViewDetails(venue.id)}>
+                          Chi tiết
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between rounded-lg border bg-card px-4 py-3 text-sm">
+              <span className="text-muted-foreground">
+                Trang {page} / {totalPages}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="size-4" />
+                  Trước
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Sau
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Details Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg">Chi tiết Cơ sở Sân Thể Thao</DialogTitle>
-            <DialogDescription>Xem thông tin chi tiết, sơ đồ danh sách sân nhỏ và cấu hình bảng giá.</DialogDescription>
+            <DialogDescription>
+              Xem thông tin chủ sở hữu, danh sách sân nhỏ, cấu hình bảng giá và trạng thái vận hành.
+            </DialogDescription>
           </DialogHeader>
 
           {isDetailLoading || !detailData ? (
-            <div className="flex flex-col items-center justify-center py-10 space-y-2 text-muted-foreground">
-              <span className="animate-spin size-6 border-2 border-primary border-t-transparent rounded-full" />
+            <div className="flex flex-col items-center justify-center space-y-2 py-10 text-muted-foreground">
+              <span className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
               <span>Đang tải thông tin chi tiết cơ sở...</span>
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Name & Basic Info banner */}
-              <div className="border rounded-lg p-4 bg-muted/30 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 rounded-lg border bg-muted/30 p-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <h2 className="text-xl font-bold text-foreground">{detailData.name}</h2>
-                  <p className="text-sm text-muted-foreground flex items-start gap-1">
-                    <MapPin className="size-4 mt-0.5 shrink-0" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-bold text-foreground text-xl">{detailData.name}</h2>
+                    <VenueStatusBadge status={detailData.status} />
+                  </div>
+                  <p className="flex items-start gap-1 text-muted-foreground text-sm">
+                    <MapPin className="mt-0.5 size-4 shrink-0" />
                     <span>{detailData.address}</span>
                   </p>
-                  <div className="flex items-center gap-4 text-xs pt-1">
+                  <p className="flex items-center gap-1 text-muted-foreground text-xs">
+                    <User className="size-3.5" /> Chủ sân:{" "}
+                    <strong className="text-foreground">{detailData.ownerName}</strong> ({detailData.ownerEmail})
+                  </p>
+                  <div className="flex flex-wrap items-center gap-4 pt-1 text-xs">
                     <span className="flex items-center gap-1 text-muted-foreground">
                       <Phone className="size-3.5" /> Hotline:{" "}
                       <strong className="text-foreground">{detailData.contactPhone || "Chưa cập nhật"}</strong>
@@ -289,33 +449,32 @@ export function Venues() {
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-center md:items-end gap-2 border-t md:border-t-0 md:border-l pt-3 md:pt-0 md:pl-4">
+                <div className="flex flex-col justify-center gap-2 border-t pt-3 md:items-end md:border-t-0 md:border-l md:pt-0 md:pl-4">
                   <div className="flex items-center gap-1.5">
                     <Award className="size-4 text-yellow-500" />
-                    <span className="text-sm font-semibold">Đánh giá trung bình:</span>
-                    <span className="font-bold text-sm bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 px-2 py-0.5 rounded">
-                      {detailData.rating > 0 ? `${detailData.rating.toFixed(1)} / 5.0` : "Chưa có"}
+                    <span className="font-semibold text-sm">Đánh giá trung bình:</span>
+                    <span className="rounded bg-yellow-500/10 px-2 py-0.5 font-bold text-sm text-yellow-600 dark:text-yellow-400">
+                      {detailData.averageRating > 0 ? `${detailData.averageRating.toFixed(1)} / 5.0` : "Chưa có"}
                     </span>
                   </div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-muted-foreground text-xs">
                     ({detailData.reviewCount} lượt đánh giá từ khách hàng)
                   </div>
                 </div>
               </div>
 
-              {/* Gallery Images */}
               {detailData.galleryImages && detailData.galleryImages.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="font-semibold text-sm text-foreground/80">
+                  <h4 className="font-semibold text-foreground/80 text-sm">
                     Thư viện ảnh ({detailData.galleryImages.length})
                   </h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {detailData.galleryImages.map((imgUrl, idx) => (
-                      <div key={idx} className="aspect-video rounded-lg overflow-hidden border bg-muted">
+                      <div key={imgUrl} className="aspect-video overflow-hidden rounded-lg border bg-muted">
                         <img
                           src={imgUrl}
-                          alt={`Gallery ${idx + 1}`}
-                          className="size-full object-cover hover:scale-105 transition duration-300"
+                          alt={`Minh họa sân ${idx + 1}`}
+                          className="size-full object-cover transition duration-300 hover:scale-105"
                         />
                       </div>
                     ))}
@@ -323,30 +482,32 @@ export function Venues() {
                 </div>
               )}
 
-              {/* Description */}
               {detailData.description && (
                 <div className="space-y-1.5">
-                  <h4 className="font-semibold text-sm text-foreground/80">Giới thiệu</h4>
-                  <div className="p-3 border rounded-lg bg-card text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                  <h4 className="font-semibold text-foreground/80 text-sm">Giới thiệu</h4>
+                  <div className="whitespace-pre-wrap rounded-lg border bg-card p-3 text-muted-foreground text-sm leading-relaxed">
                     {detailData.description}
                   </div>
                 </div>
               )}
 
-              {/* Grid 2 Columns for Courts and Prices */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Column 1: Courts List */}
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div className="space-y-3">
-                  <h4 className="font-semibold text-sm flex items-center gap-1.5 text-foreground/80">
+                  <h4 className="flex items-center gap-1.5 font-semibold text-foreground/80 text-sm">
                     <Building2 className="size-4 text-primary" /> Danh sách sân ({detailData.courts.length})
                   </h4>
-                  <div className="border rounded-lg divide-y max-h-[250px] overflow-y-auto bg-card">
+                  <div className="max-h-[250px] divide-y overflow-y-auto rounded-lg border bg-card">
                     {detailData.courts.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-muted-foreground italic">Chưa cấu hình sân nhỏ</div>
+                      <div className="p-4 text-center text-muted-foreground text-xs italic">Chưa cấu hình sân nhỏ</div>
                     ) : (
                       detailData.courts.map((court) => (
-                        <div key={court.id} className="p-3 flex items-center justify-between text-sm">
-                          <span className="font-medium text-foreground">{court.courtName}</span>
+                        <div key={court.id} className="flex items-center justify-between p-3 text-sm">
+                          <div>
+                            <span className="font-medium text-foreground">{court.courtName}</span>
+                            {court.sportType ? (
+                              <span className="ml-2 text-muted-foreground text-xs">({court.sportType})</span>
+                            ) : null}
+                          </div>
                           <Badge
                             variant="outline"
                             className={
@@ -363,20 +524,22 @@ export function Venues() {
                   </div>
                 </div>
 
-                {/* Column 2: Price Rules */}
                 <div className="space-y-3">
-                  <h4 className="font-semibold text-sm flex items-center gap-1.5 text-foreground/80">
+                  <h4 className="flex items-center gap-1.5 font-semibold text-foreground/80 text-sm">
                     <Landmark className="size-4 text-primary" /> Khung giờ & Bảng giá
                   </h4>
-                  <div className="border rounded-lg divide-y max-h-[250px] overflow-y-auto bg-card">
+                  <div className="max-h-[250px] divide-y overflow-y-auto rounded-lg border bg-card">
                     {detailData.priceRules.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-muted-foreground italic">Chưa cấu hình bảng giá</div>
+                      <div className="p-4 text-center text-muted-foreground text-xs italic">Chưa cấu hình bảng giá</div>
                     ) : (
-                      detailData.priceRules.map((rule, idx) => (
-                        <div key={idx} className="p-3 flex items-center justify-between text-sm">
+                      detailData.priceRules.map((rule) => (
+                        <div
+                          key={`${rule.dayOfWeek ?? "all"}-${rule.startHour}-${rule.endHour}-${rule.sportType}`}
+                          className="flex items-center justify-between p-3 text-sm"
+                        >
                           <div className="space-y-0.5">
                             <span className="font-medium text-foreground">{getDayName(rule.dayOfWeek)}</span>
-                            <div className="text-xs text-muted-foreground flex items-center gap-1">
+                            <div className="flex items-center gap-1 text-muted-foreground text-xs">
                               <Clock className="size-3" />
                               <span>
                                 {rule.startHour.substring(0, 5)} - {rule.endHour.substring(0, 5)}
@@ -385,7 +548,7 @@ export function Venues() {
                           </div>
                           <span className="font-semibold text-primary">
                             {formatPrice(rule.price)}
-                            <span className="text-[10px] font-normal text-muted-foreground">/h</span>
+                            <span className="font-normal text-[10px] text-muted-foreground">/h</span>
                           </span>
                         </div>
                       ))
@@ -394,24 +557,18 @@ export function Venues() {
                 </div>
               </div>
 
-              {/* QR Bank */}
-              {detailData.bankQrUrl && (
-                <div className="space-y-2">
-                  <h4 className="font-semibold text-sm text-foreground/80">QR thanh toán/Nhận cọc</h4>
-                  <div className="flex justify-start">
-                    <div className="border rounded-lg p-2 bg-white max-w-[160px]">
-                      <img
-                        src={detailData.bankQrUrl}
-                        alt="Bank QR Code"
-                        className="w-full aspect-square object-contain"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <DialogFooter className="border-t pt-4">
-                <Button variant="default" onClick={() => setIsDetailOpen(false)}>
+              <DialogFooter className="flex justify-end gap-2 border-t pt-4">
+                {(detailData.status === "ACTIVE" || detailData.status === "INACTIVE") && (
+                  <Button
+                    variant={detailData.status === "ACTIVE" ? "destructive" : "default"}
+                    disabled={togglingId === detailData.id}
+                    onClick={() => void handleToggleStatus(detailData)}
+                  >
+                    <Power className="size-4" />
+                    {detailData.status === "ACTIVE" ? "Tạm ngưng cơ sở này" : "Kích hoạt lại cơ sở"}
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
                   Đóng
                 </Button>
               </DialogFooter>

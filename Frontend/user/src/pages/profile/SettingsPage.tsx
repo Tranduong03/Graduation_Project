@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import SubPageHeader from '../../components/common/SubPageHeader';
 import { useTranslation } from 'react-i18next';
 import LanguageSelectModal from '../../components/common/LanguageSelectModal';
-import { clearAuthTokens } from '../../utils/authSession';
+import { logoutSession } from '../../utils/auth';
 
 export default function SettingsPage() {
   const navigate = useNavigate();
@@ -14,8 +14,8 @@ export default function SettingsPage() {
   const [isLogoutPopupOpen, setIsLogoutPopupOpen] = useState(false);
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
 
-  const handleLogout = () => {
-    clearAuthTokens();
+  const handleLogout = async () => {
+    await logoutSession();
     queryClient.clear();
     navigate('/account');
   };

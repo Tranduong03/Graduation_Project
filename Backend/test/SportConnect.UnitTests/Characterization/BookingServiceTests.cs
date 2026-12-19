@@ -140,7 +140,7 @@ public class BookingServiceTests
         var ownerId = Guid.NewGuid();
         var venueId = Guid.NewGuid();
         var courtId = Guid.NewGuid();
-        var now = DateTime.UtcNow;
+        var now = SportConnect.Core.Constants.VietnamTime.Now;
 
         db.Venues.Add(new Venue { Id = venueId, OwnerId = ownerId, Name = "V", Address = "A" });
         db.Courts.Add(new Court { Id = courtId, VenueId = venueId, CourtName = "C1" });

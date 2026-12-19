@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
 using SportConnect.Application.DTOs.Auth;
 using Microsoft.AspNetCore.Authorization;
@@ -88,6 +89,30 @@ public class AuthController : ControllerBase
     {
         var result = await _authService.RefreshAsync(dto);
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Đăng xuất — thu hồi Refresh Token trên cơ sở dữ liệu
+    /// </summary>
+    [HttpPost("logout")]
+    [EnableRateLimiting("auth-strict")]
+    public async Task<IActionResult> Logout(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshTokenDto? dto = null)
+    {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrEmpty(userIdClaim) && Guid.TryParse(userIdClaim, out var userId))
+        {
+            await _authService.LogoutAsync(userId);
+            return Ok(new { isSuccess = true, message = "Đăng xuất thành công." });
+        }
+
+        if (dto != null && !string.IsNullOrWhiteSpace(dto.AccessToken) && !string.IsNullOrWhiteSpace(dto.RefreshToken))
+        {
+            await _authService.LogoutWithTokensAsync(dto);
+            return Ok(new { isSuccess = true, message = "Đăng xuất thành công." });
+        }
+
+        return Unauthorized(new { isSuccess = false, message = "Phiên đăng nhập không hợp lệ." });
     }
 
     [Authorize]

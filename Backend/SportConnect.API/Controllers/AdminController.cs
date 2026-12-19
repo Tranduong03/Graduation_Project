@@ -20,6 +20,72 @@ public class AdminController : ControllerBase
     }
 
     /// <summary>
+    /// Lấy số liệu thống kê tổng quan cho trang Dashboard Admin
+    /// </summary>
+    [HttpGet("stats")]
+    public async Task<IActionResult> GetDashboardStats()
+    {
+        var stats = await _adminService.GetDashboardStatsAsync();
+        return Ok(new { isSuccess = true, data = stats });
+    }
+
+    /// <summary>
+    /// Lấy danh sách tất cả cơ sở sân (mọi trạng thái, có phân trang & lọc)
+    /// </summary>
+    [HttpGet("venues")]
+    public async Task<IActionResult> GetAllVenues(
+        [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
+        var (items, total) = await _adminService.GetAllVenuesAsync(search, status, page, pageSize);
+        return Ok(new
+        {
+            isSuccess = true,
+            data = new
+            {
+                items,
+                totalCount = total,
+                page,
+                pageSize,
+                totalPages = (int)Math.Ceiling((double)total / pageSize)
+            }
+        });
+    }
+
+    /// <summary>
+    /// Xem chi tiết một cơ sở sân (dành cho Admin — xem được mọi trạng thái sân)
+    /// </summary>
+    [HttpGet("venues/{venueId:guid}")]
+    public async Task<IActionResult> GetVenueDetail(Guid venueId)
+    {
+        var detail = await _adminService.GetVenueDetailAsync(venueId);
+        return Ok(new { isSuccess = true, data = detail });
+    }
+
+    /// <summary>
+    /// Bật / Tắt hoạt động của cơ sở sân (ACTIVE ↔ INACTIVE)
+    /// </summary>
+    [HttpPost("venues/{venueId:guid}/toggle-status")]
+    public async Task<IActionResult> ToggleVenueStatus(Guid venueId)
+    {
+        var newStatus = await _adminService.ToggleVenueStatusAsync(venueId);
+        var msg = newStatus == "ACTIVE"
+            ? "Đã mở hoạt động cơ sở sân thành công."
+            : "Đã tạm ngưng hoạt động cơ sở sân.";
+        return Ok(new
+        {
+            isSuccess = true,
+            data = new { id = venueId, status = newStatus },
+            message = msg
+        });
+    }
+
+    /// <summary>
     /// Lấy danh sách tất cả người dùng (có phân trang và tìm kiếm)
     /// </summary>
     [HttpGet("users")]

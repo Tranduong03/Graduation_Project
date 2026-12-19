@@ -89,6 +89,8 @@ public static class ErrorCodes
     public const string AdminOwnerProfileNotFound = "ADMIN_OWNER_PROFILE_NOT_FOUND";
     public const string AdminRejectReasonRequired = "ADMIN_REJECT_REASON_REQUIRED";
     public const string AdminInvalidRole = "ADMIN_INVALID_ROLE";
+    public const string AdminVenueNotFound = "ADMIN_VENUE_NOT_FOUND";
+    public const string AdminVenueInvalidStatusTransition = "ADMIN_VENUE_INVALID_STATUS_TRANSITION";
 
     // Payment
     public const string PaymentOrderNotFound = "PAYMENT_ORDER_NOT_FOUND";

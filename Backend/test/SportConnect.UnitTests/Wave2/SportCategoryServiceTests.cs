@@ -95,14 +95,15 @@ public class SportCategoryServiceTests
         keyedGuidRepo.Should().BeSameAs(guidRepo);
         intKeyedRepo.Should().BeAssignableTo<IReadRepository<SportCategory>>();
         intKeyedRepo.Should().BeAssignableTo<IWriteRepository<SportCategory>>();
-        readRepo.Should().BeOfType<ReadWriteRepository<FavoriteVenue>>();
-        readRepo.Should().BeSameAs(writeRepo);
+        readRepo.Should().BeOfType<ReadOnlyRepository<FavoriteVenue>>();
+        writeRepo.Should().BeOfType<ReadWriteRepository<FavoriteVenue>>();
+        readRepo.Should().NotBeAssignableTo<IWriteRepository<FavoriteVenue>>();
         readRepo.Should().NotBeAssignableTo<IGenericRepository<FavoriteVenue>>();
 
         // Verify DI open-generic and T4 service resolution with validateScopes: true
         var services = new ServiceCollection();
         services.AddDbContext<MyDbContext>(opt => opt.UseInMemoryDatabase(Guid.NewGuid().ToString("N")));
-        services.AddScoped(typeof(IReadRepository<>), typeof(ReadWriteRepository<>));
+        services.AddScoped(typeof(IReadRepository<>), typeof(ReadOnlyRepository<>));
         services.AddScoped(typeof(IWriteRepository<>), typeof(ReadWriteRepository<>));
         services.AddScoped(typeof(IKeyedRepository<,>), typeof(GenericRepository<,>));
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));

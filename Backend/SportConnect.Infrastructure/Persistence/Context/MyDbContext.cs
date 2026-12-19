@@ -307,6 +307,9 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .HasColumnName("status")
                 .HasMaxLength(50)
                 .HasDefaultValue("ACTIVE");
+
+            entity.HasIndex(e => e.Status)
+                .HasDatabaseName("IX_Venues_status");
         });
 
         modelBuilder.Entity<VenueImage>(entity =>
@@ -452,6 +455,12 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .WithMany(u => u.Bookings)
                 .HasForeignKey(b => b.BookerId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(b => new { b.CourtId, b.StartTime, b.EndTime })
+                .HasDatabaseName("IX_Bookings_court_id_start_time_end_time");
+
+            entity.HasIndex(b => new { b.BookerId, b.StartTime })
+                .HasDatabaseName("IX_Bookings_booker_id_start_time");
         });
 
         // ==========================================
@@ -562,6 +571,9 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .WithMany(u => u.HostedMatches)
                 .HasForeignKey(m => m.HostId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(m => new { m.Status, m.CreatedAt })
+                .HasDatabaseName("IX_Matches_status_created_at");
         });
 
         modelBuilder.Entity<MatchPlayer>(entity =>
@@ -686,6 +698,9 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .WithMany(u => u.Notifications)
                 .HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => new { e.UserId, e.IsRead })
+                .HasDatabaseName("IX_Notifications_UserId_IsRead");
         });
 
         modelBuilder.Entity<FavoriteVenue>(entity =>

@@ -33,4 +33,8 @@ export const authService = {
   changePassword: (data: ChangePasswordRequest): Promise<ApiMessageResponse> => {
     return axiosClient.put('/Auth/change-password', data) as unknown as Promise<ApiMessageResponse>;
   },
+
+  logout: (tokens?: { accessToken?: string | null; refreshToken?: string | null }): Promise<ApiMessageResponse> => {
+    return axiosClient.post('/Auth/logout', tokens ?? {}) as unknown as Promise<ApiMessageResponse>;
+  },
 };

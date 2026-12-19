@@ -42,12 +42,13 @@ public static class ServiceCollectionExtensions
         services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
         services.Configure<VnPaySettings>(configuration.GetSection(VnPaySettings.SectionName));
         services.Configure<AdminSettings>(configuration.GetSection(AdminSettings.SectionName));
+        services.Configure<CorsSettings>(configuration.GetSection(CorsSettings.SectionName));
 
         // Localization
         services.AddSingleton<ILocalizationService>(_ => new JsonLocalizationService(localizationFilePath));
 
         // Repositories & UnitOfWork
-        services.AddScoped(typeof(IReadRepository<>), typeof(ReadWriteRepository<>));
+        services.AddScoped(typeof(IReadRepository<>), typeof(ReadOnlyRepository<>));
         services.AddScoped(typeof(IWriteRepository<>), typeof(ReadWriteRepository<>));
         services.AddScoped(typeof(IKeyedRepository<,>), typeof(GenericRepository<,>));
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));

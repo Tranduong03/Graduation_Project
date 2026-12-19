@@ -124,9 +124,11 @@ namespace SportConnect.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BookerId");
+                    b.HasIndex("BookerId", "StartTime")
+                        .HasDatabaseName("IX_Bookings_booker_id_start_time");
 
-                    b.HasIndex("CourtId");
+                    b.HasIndex("CourtId", "StartTime", "EndTime")
+                        .HasDatabaseName("IX_Bookings_court_id_start_time_end_time");
 
                     b.ToTable("Bookings", (string)null);
                 });
@@ -333,6 +335,9 @@ namespace SportConnect.Infrastructure.Migrations
 
                     b.HasIndex("HostId");
 
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("IX_Matches_status_created_at");
+
                     b.ToTable("Matches", (string)null);
                 });
 
@@ -395,7 +400,8 @@ namespace SportConnect.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "IsRead")
+                        .HasDatabaseName("IX_Notifications_UserId_IsRead");
 
                     b.ToTable("Notifications", (string)null);
                 });
@@ -1026,6 +1032,9 @@ namespace SportConnect.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Venues_status");
 
                     b.ToTable("Venues", (string)null);
                 });

@@ -48,8 +48,17 @@ public class UnitOfWork : IUnitOfWork
         return (IKeyedRepository<TEntity, TKey>)instance;
     }
 
-    public IReadRepository<TEntity> ReadRepository<TEntity>() where TEntity : class =>
-        GetOrCreateReadWriteRepository<TEntity>();
+    public IReadRepository<TEntity> ReadRepository<TEntity>() where TEntity : class
+    {
+        var key = (typeof(TEntity), typeof(IReadRepository<TEntity>));
+        if (!_repositories.TryGetValue(key, out var instance))
+        {
+            instance = new ReadOnlyRepository<TEntity>(_context);
+            _repositories[key] = instance;
+        }
+
+        return (IReadRepository<TEntity>)instance;
+    }
 
     public IWriteRepository<TEntity> WriteRepository<TEntity>() where TEntity : class =>
         GetOrCreateReadWriteRepository<TEntity>();

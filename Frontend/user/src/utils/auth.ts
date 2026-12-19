@@ -80,3 +80,31 @@ export function getCurrentUserId(): string | null {
 
   return decoded.sub || decoded.nameid || decoded[ASPNET_NAMEID_CLAIM] || null;
 }
+
+export async function logoutSession(): Promise<void> {
+  const accessToken = getAccessToken();
+  const refreshToken = getRefreshToken();
+
+  try {
+    if (accessToken || refreshToken) {
+      await axios.post(
+        '/api/auth/logout',
+        {
+          accessToken: accessToken ?? '',
+          refreshToken: refreshToken ?? '',
+        },
+        accessToken
+          ? {
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+              },
+            }
+          : undefined,
+      );
+    }
+  } catch (err) {
+    console.warn('Server logout warning:', err);
+  } finally {
+    clearAuthTokens();
+  }
+}

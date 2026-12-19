@@ -124,19 +124,25 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-// CORS — cho phép Frontend gọi API
+// CORS — đọc danh sách origin từ CorsSettings (appsettings.json) và biến môi trường (.env)
+var corsSettings = builder.Configuration.GetSection(CorsSettings.SectionName).Get<CorsSettings>() ?? new CorsSettings();
+var allowedCorsOrigins = corsSettings.ResolveAllowedOrigins(
+    builder.Configuration["CORS_ALLOWED_ORIGINS"],
+    builder.Configuration[$"{CorsSettings.SectionName}:AllowedOrigins"]);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
-        policy
-            .WithOrigins(
-                "http://localhost:5173",   // Vite dev server
-                "http://localhost:3000",   // CRA dev server (dự phòng)
-                "https://sportconnect.vercel.app" // Production domain (cập nhật sau)
-            )
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials());
+    {
+        if (allowedCorsOrigins.Length > 0)
+        {
+            policy
+                .WithOrigins(allowedCorsOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
+        }
+    });
 });
 
 // ==================== BUILD ====================

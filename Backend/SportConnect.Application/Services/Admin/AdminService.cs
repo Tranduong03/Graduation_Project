@@ -16,6 +16,58 @@ public class AdminService : IAdminService
         _adminRepository = adminRepository;
     }
 
+    public async Task<AdminDashboardStatsDto> GetDashboardStatsAsync()
+    {
+        return await _adminRepository.GetDashboardStatsAsync(VietnamTime.Now);
+    }
+
+    public async Task<(List<AdminVenueListItemDto> Items, int TotalCount)> GetAllVenuesAsync(
+        string? search, string? status, int page, int pageSize)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
+        return await _adminRepository.GetVenuesPagedAsync(search, status, page, pageSize);
+    }
+
+    public async Task<AdminVenueDetailDto> GetVenueDetailAsync(Guid venueId)
+    {
+        var detail = await _adminRepository.GetVenueDetailByIdAsync(venueId);
+        if (detail == null)
+        {
+            throw new NotFoundException("Không tìm thấy thông tin cơ sở sân.", ErrorCodes.AdminVenueNotFound);
+        }
+
+        return detail;
+    }
+
+    public async Task<string> ToggleVenueStatusAsync(Guid venueId)
+    {
+        var venue = await _adminRepository.GetVenueByIdAsync(venueId);
+        if (venue == null)
+        {
+            throw new NotFoundException("Không tìm thấy thông tin cơ sở sân.", ErrorCodes.AdminVenueNotFound);
+        }
+
+        if (string.Equals(venue.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase))
+        {
+            venue.Status = "INACTIVE";
+        }
+        else if (string.Equals(venue.Status, "INACTIVE", StringComparison.OrdinalIgnoreCase))
+        {
+            venue.Status = "ACTIVE";
+        }
+        else
+        {
+            throw new BadRequestException(
+                $"Chỉ có thể bật/tắt cơ sở sân đang ở trạng thái ACTIVE hoặc INACTIVE (trạng thái hiện tại: '{venue.Status}'). Vui lòng xét duyệt tại mục Yêu cầu Owner.",
+                ErrorCodes.AdminVenueInvalidStatusTransition);
+        }
+
+        await _adminRepository.SaveChangesAsync();
+        return venue.Status;
+    }
+
     public async Task<(List<UserListItemDto> Items, int TotalCount)> GetAllUsersAsync(
         string? search, int page, int pageSize)
     {

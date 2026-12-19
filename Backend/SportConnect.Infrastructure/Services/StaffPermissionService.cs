@@ -12,8 +12,10 @@ public class StaffPermissionService : IStaffPermissionService
     public StaffPermissionService(MyDbContext db) => _db = db;
 
     public async Task<bool> HasPermission(Guid staffUserId, Guid venueId, string code)
-        => await _db.StaffVenuePermissions.AnyAsync(x =>
-            x.StaffUserId == staffUserId &&
-            x.VenueId     == venueId    &&
-            x.Permission  == code);
+        => await _db.StaffVenuePermissions
+            .AsNoTracking()
+            .AnyAsync(x =>
+                x.StaffUserId == staffUserId &&
+                x.VenueId     == venueId    &&
+                x.Permission  == code);
 }

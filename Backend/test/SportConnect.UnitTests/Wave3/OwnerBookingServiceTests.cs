@@ -35,7 +35,7 @@ public class OwnerBookingServiceTests
         db.Venues.Add(new Venue { Id = venueId, OwnerId = ownerId, Name = "Sân Owner", Address = "123 Lê Lợi" });
         db.Courts.Add(new Court { Id = courtId, VenueId = venueId, CourtName = "C1" });
 
-        var now = DateTime.UtcNow;
+        var now = SportConnect.Core.Constants.VietnamTime.Now;
         var b1 = new Booking
         {
             BookerId = bookerId,
@@ -89,7 +89,7 @@ public class OwnerBookingServiceTests
         using var db = TestDbContextFactory.CreateInMemoryContext();
         var ownerId = Guid.NewGuid();
         var venueId = Guid.NewGuid();
-        var now = DateTime.UtcNow;
+        var now = SportConnect.Core.Constants.VietnamTime.Now;
         var lastWeek = OwnerBookingService.GetStartOfWeekMonday(now).AddDays(-2);
 
         db.Venues.Add(new Venue { Id = venueId, OwnerId = ownerId, Name = "V Zero Court", Address = "A" });

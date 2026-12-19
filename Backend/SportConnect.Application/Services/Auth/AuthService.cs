@@ -208,6 +208,58 @@ public class AuthService : IAuthService
         return await IssueAuthTokensAsync(user);
     }
 
+    public async Task<bool> LogoutAsync(Guid userId)
+    {
+        var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
+        if (user == null)
+        {
+            return false;
+        }
+
+        user.RefreshToken = null;
+        user.RefreshTokenExpiry = null;
+        _unitOfWork.Repository<User>().Update(user);
+        await _unitOfWork.CompleteAsync();
+        return true;
+    }
+
+    public async Task<bool> LogoutWithTokensAsync(RefreshTokenDto dto)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.AccessToken) || string.IsNullOrWhiteSpace(dto.RefreshToken))
+        {
+            throw new UnauthorizedException("Thông tin phiên đăng nhập không hợp lệ.", ErrorCodes.AuthInvalidRefreshToken);
+        }
+
+        ClaimsPrincipal principal;
+        try
+        {
+            principal = _jwtTokenService.GetPrincipalFromExpiredToken(dto.AccessToken);
+        }
+        catch (Exception ex) when (ex is SecurityTokenException or ArgumentException)
+        {
+            throw new UnauthorizedException("Token không hợp lệ.", ErrorCodes.AuthInvalidToken);
+        }
+
+        var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier) ?? principal.FindFirst(JwtRegisteredClaimNames.Sub);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            throw new UnauthorizedException("Token không hợp lệ.", ErrorCodes.AuthInvalidToken);
+        }
+
+        var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
+        if (user == null || string.IsNullOrEmpty(user.RefreshToken) ||
+            !AuthUserGuard.FixedTimeEquals(user.RefreshToken, dto.RefreshToken))
+        {
+            throw new UnauthorizedException("Refresh Token không hợp lệ hoặc đã thu hồi.", ErrorCodes.AuthInvalidRefreshToken);
+        }
+
+        user.RefreshToken = null;
+        user.RefreshTokenExpiry = null;
+        _unitOfWork.Repository<User>().Update(user);
+        await _unitOfWork.CompleteAsync();
+        return true;
+    }
+
     private async Task<User> VerifyPasswordCredentialsAsync(string identifier, string password, bool isAdminLogin)
     {
         var invalidMsg = isAdminLogin ? "Tài khoản hoặc mật khẩu không đúng." : "Invalid username/email or password.";

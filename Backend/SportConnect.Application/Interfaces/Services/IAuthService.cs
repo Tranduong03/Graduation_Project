@@ -14,4 +14,6 @@ public interface IAuthService
     Task<bool> ResetPasswordAsync(ResetPasswordDto dto);
     Task<string> RefreshTokenAsync(Guid userId); // Cấp lại JWT với roles mới nhất từ DB
     Task<AuthResultDto> RefreshAsync(RefreshTokenDto dto); // Silent refresh ngầm bằng Refresh Token
+    Task<bool> LogoutAsync(Guid userId); // Thu hồi Refresh Token theo userId đã xác thực
+    Task<bool> LogoutWithTokensAsync(RefreshTokenDto dto); // Thu hồi Refresh Token khi Access Token đã hết hạn
 }
