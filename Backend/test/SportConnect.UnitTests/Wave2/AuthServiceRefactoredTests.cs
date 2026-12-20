@@ -37,9 +37,6 @@ public class AuthServiceRefactoredTests
             RefreshTokenExpiryDays = 7
         });
 
-    private static IOptions<AdminSettings> BuildAdminOptions() =>
-        Options.Create(new AdminSettings { SecretKey = "ADMIN_SECRET" });
-
     private static string BuildExpiredJwt(Guid userId)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret));
@@ -92,7 +89,6 @@ public class AuthServiceRefactoredTests
         var service = new AuthService(
             uow,
             BuildJwtOptions(),
-            BuildAdminOptions(),
             jwtMock.Object,
             Mock.Of<IPasswordResetService>(),
             new[] { googleProviderMock.Object, facebookProviderMock.Object });
@@ -148,7 +144,6 @@ public class AuthServiceRefactoredTests
         var service = new AuthService(
             uow,
             jwtOptions,
-            BuildAdminOptions(),
             jwtService,
             new PasswordResetService(uow, Mock.Of<IEmailService>(), jwtOptions),
             Array.Empty<IExternalAuthProvider>());
@@ -188,7 +183,6 @@ public class AuthServiceRefactoredTests
         var service = new AuthService(
             uow,
             jwtOptions,
-            BuildAdminOptions(),
             new JwtTokenService(uow, jwtOptions),
             Mock.Of<IPasswordResetService>(),
             Array.Empty<IExternalAuthProvider>());
@@ -239,7 +233,6 @@ public class AuthServiceRefactoredTests
             opt.ExpiryMinutes = 15;
             opt.RefreshTokenExpiryDays = 7;
         });
-        services.Configure<AdminSettings>(opt => opt.SecretKey = "ADMIN_SECRET");
         services.AddScoped(_ => Mock.Of<IEmailService>());
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();

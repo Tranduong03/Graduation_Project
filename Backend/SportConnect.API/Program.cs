@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using DotNetEnv;
 using SportConnect.API.Extensions;
 using SportConnect.API.Hubs;
 using SportConnect.API.Middleware;
@@ -12,38 +13,12 @@ using SportConnect.Application.Options;
 using SportConnect.Infrastructure.Persistence.Context;
 
 // Load env configuration from .env file
-var currentDirectory = Directory.GetCurrentDirectory();
-var envFilePath = Path.Combine(currentDirectory, ".env");
-if (!File.Exists(envFilePath))
-{
-    var parentDirectory = Directory.GetParent(currentDirectory)?.FullName;
-    if (parentDirectory != null)
-    {
-        envFilePath = Path.Combine(parentDirectory, ".env");
-    }
-}
+Env.TraversePath().Load();
 
-if (File.Exists(envFilePath))
-{
-    foreach (var line in File.ReadAllLines(envFilePath))
-    {
-        if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#"))
-            continue;
-
-        var parts = line.Split('=', 2);
-        if (parts.Length == 2)
-        {
-            var key = parts[0].Trim();
-            var val = parts[1].Trim().Trim('"').Trim('\'');
-            Environment.SetEnvironmentVariable(key, val);
-        }
-    }
-}
-
+// Khởi tạo builder để cấu hình app (config, logging, DI)
 var builder = WebApplication.CreateBuilder(args);
 
 // ==================== SERVICES ====================
-
 // Database
 builder.Services.AddDbContext<MyDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

@@ -21,18 +21,16 @@ public class AuthService : IAuthService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly JwtSettings _jwtSettings;
-    private readonly AdminSettings _adminSettings;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IPasswordResetService _passwordResetService;
     private readonly Dictionary<string, IExternalAuthProvider> _externalProviders;
 
     public AuthService(
-        IUnitOfWork unitOfWork, IOptions<JwtSettings> jwtOptions, IOptions<AdminSettings> adminOptions,
+        IUnitOfWork unitOfWork, IOptions<JwtSettings> jwtOptions,
         IJwtTokenService jwtTokenService, IPasswordResetService passwordResetService, IEnumerable<IExternalAuthProvider> externalProviders)
     {
         _unitOfWork = unitOfWork;
         _jwtSettings = jwtOptions.Value;
-        _adminSettings = adminOptions.Value;
         _jwtTokenService = jwtTokenService;
         _passwordResetService = passwordResetService;
         _externalProviders = new Dictionary<string, IExternalAuthProvider>(StringComparer.OrdinalIgnoreCase);
@@ -55,13 +53,7 @@ public class AuthService : IAuthService
 
     public async Task<AuthResultDto> AdminLoginAsync(AdminLoginDto adminLoginDto)
     {
-        var expectedKey = _adminSettings.SecretKey;
-        if (string.IsNullOrWhiteSpace(expectedKey) ||
-            expectedKey.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase) ||
-            !AuthUserGuard.FixedTimeEquals(adminLoginDto?.AdminKey, expectedKey))
-            throw new UnauthorizedException("Admin key không hợp lệ.", ErrorCodes.AuthInvalidAdminKey);
-
-        if (string.IsNullOrWhiteSpace(adminLoginDto!.Username) || string.IsNullOrEmpty(adminLoginDto.Password))
+        if (adminLoginDto == null || string.IsNullOrWhiteSpace(adminLoginDto.Username) || string.IsNullOrEmpty(adminLoginDto.Password))
             throw new BadRequestException("Tài khoản hoặc mật khẩu không đúng.", ErrorCodes.AuthInvalidCredentials);
 
         var user = await VerifyPasswordCredentialsAsync(adminLoginDto.Username, adminLoginDto.Password, isAdminLogin: true);

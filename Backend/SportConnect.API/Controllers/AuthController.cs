@@ -28,7 +28,7 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Admin login — yêu cầu thêm AdminKey, xác thực role Admin trong DB
+    /// Admin login — xác thực tài khoản và role Admin trong DB
     /// </summary>
     [HttpPost("admin-login")]
     [EnableRateLimiting("auth-strict")]

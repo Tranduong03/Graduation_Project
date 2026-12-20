@@ -5,7 +5,7 @@ namespace SportConnect.Application.Interfaces.Services;
 public interface IAuthService
 {
     Task<AuthResultDto> LoginAsync(LoginDto loginDto);
-    Task<AuthResultDto> AdminLoginAsync(AdminLoginDto adminLoginDto); // Login + kiểm tra AdminKey + role Admin
+    Task<AuthResultDto> AdminLoginAsync(AdminLoginDto adminLoginDto); // Login + kiểm tra role Admin trong DB
     Task<AuthResultDto> RegisterAsync(RegisterDto registerDto);
     Task<AuthResultDto> GoogleLoginAsync(GoogleLoginDto googleLoginDto);
     Task<AuthResultDto> ExternalLoginAsync(string provider, string token);

@@ -27,7 +27,6 @@ public static class ErrorCodes
     public const string AuthGoogleAccountMismatch = "AUTH_GOOGLE_ACCOUNT_MISMATCH";
     public const string AuthInvalidToken = "AUTH_INVALID_TOKEN";
     public const string AuthInvalidRefreshToken = "AUTH_INVALID_REFRESH_TOKEN";
-    public const string AuthInvalidAdminKey = "AUTH_INVALID_ADMIN_KEY";
     public const string AuthUnsupportedExternalProvider = "AUTH_UNSUPPORTED_EXTERNAL_PROVIDER";
 
     // Booking

@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/input";
 const formSchema = z.object({
   username: z.string().min(2, { message: "Tên đăng nhập phải có ít nhất 2 ký tự." }),
   password: z.string().min(4, { message: "Mật khẩu phải có ít nhất 4 ký tự." }),
-  adminKey: z.string().min(1, { message: "Mã Admin Key là bắt buộc." }),
 });
 
 export function LoginForm() {
@@ -29,7 +28,6 @@ export function LoginForm() {
     defaultValues: {
       username: "",
       password: "",
-      adminKey: "",
     },
   });
 
@@ -39,7 +37,6 @@ export function LoginForm() {
       const res = await axios.post("/api/auth/login", {
         username: data.username,
         password: data.password,
-        adminKey: data.adminKey,
       });
 
       if (res.data?.isSuccess) {
@@ -55,7 +52,7 @@ export function LoginForm() {
       }
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
-      const errMsg = err.response?.data?.message || "Thông tin đăng nhập hoặc Admin Key không chính xác.";
+      const errMsg = err.response?.data?.message || "Thông tin đăng nhập không chính xác.";
       toast.error("Lỗi đăng nhập", {
         description: errMsg,
       });
@@ -98,24 +95,6 @@ export function LoginForm() {
                 type="password"
                 placeholder="••••••••"
                 autoComplete="current-password"
-                disabled={isLoading}
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          control={form.control}
-          name="adminKey"
-          render={({ field, fieldState }) => (
-            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="login-adminkey">Admin Secret Key</FieldLabel>
-              <Input
-                {...field}
-                id="login-adminkey"
-                type="password"
-                placeholder="Nhập mã Admin Key"
                 disabled={isLoading}
                 aria-invalid={fieldState.invalid}
               />

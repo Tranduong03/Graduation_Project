@@ -10,7 +10,7 @@ import {
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json()) as { username?: string; password?: string; adminKey?: string };
+    const body = (await req.json()) as { username?: string; password?: string };
 
     const backendRes = await fetch(`${getBackendBaseUrl()}/api/auth/admin-login`, {
       method: "POST",
@@ -18,7 +18,6 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         username: body.username ?? "",
         password: body.password ?? "",
-        adminKey: body.adminKey ?? "",
       }),
       cache: "no-store",
     });

@@ -83,10 +83,6 @@
     "vi": "Refresh Token không hợp lệ hoặc đã hết hạn.",
     "en": "Invalid or expired refresh token."
   },
-  "AUTH_INVALID_ADMIN_KEY": {
-    "vi": "Admin key không hợp lệ.",
-    "en": "Invalid admin key."
-  },
   "AUTH_UNSUPPORTED_EXTERNAL_PROVIDER": {
     "vi": "Phương thức đăng nhập không được hỗ trợ: {0}.",
     "en": "Unsupported external login provider: {0}."

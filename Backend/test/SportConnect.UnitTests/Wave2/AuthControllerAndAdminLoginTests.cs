@@ -35,13 +35,12 @@ public class AuthControllerAndAdminLoginTests
             RefreshTokenExpiryDays = 7
         });
 
-    private static AuthService CreateAuthService(IUnitOfWork uow, IOptions<AdminSettings> adminOptions)
+    private static AuthService CreateAuthService(IUnitOfWork uow)
     {
         var jwtOptions = BuildJwtOptions();
         return new AuthService(
             uow,
             jwtOptions,
-            adminOptions,
             new JwtTokenService(uow, jwtOptions),
             new PasswordResetService(uow, Mock.Of<IEmailService>(), jwtOptions),
             Array.Empty<IExternalAuthProvider>());
@@ -60,52 +59,10 @@ public class AuthControllerAndAdminLoginTests
         ctorParams.Should().NotContain(typeof(IConfiguration));
     }
 
-    [Theory]
-    [InlineData("WRONG_KEY", "SUPER_SECRET_ADMIN_KEY")]
-    [InlineData("", "SUPER_SECRET_ADMIN_KEY")]
-    [InlineData("YOUR_ADMIN_SECRET_KEY", "YOUR_ADMIN_SECRET_KEY")]
-    [InlineData("ANY", "")]
-    public async Task AuthService_AdminLoginAsync_RejectsInvalidOrPlaceholderAdminKeyWith401(
-        string providedKey,
-        string configuredKey)
-    {
-        using var db = TestDbContextFactory.CreateInMemoryContext();
-        using var uow = new UnitOfWork(db);
-        var adminOptions = Options.Create(new AdminSettings { SecretKey = configuredKey });
-        var authService = CreateAuthService(uow, adminOptions);
-
-        var ex = await Assert.ThrowsAsync<UnauthorizedException>(() =>
-            authService.AdminLoginAsync(new AdminLoginDto
-            {
-                Username = "admin",
-                Password = "123",
-                AdminKey = providedKey
-            }));
-
-        ex.ErrorCode.Should().Be(ErrorCodes.AuthInvalidAdminKey);
-
-        // Verify exact 401 JSON payload via GlobalExceptionMiddleware
-        var context = new DefaultHttpContext();
-        context.Response.Body = new MemoryStream();
-        context.Request.Headers["Accept-Language"] = "vi";
-
-        var middleware = new GlobalExceptionMiddleware(
-            _ => throw ex,
-            NullLogger<GlobalExceptionMiddleware>.Instance,
-            new JsonLocalizationService());
-
-        await middleware.InvokeAsync(context);
-        context.Response.StatusCode.Should().Be(401);
-        context.Response.Body.Seek(0, SeekOrigin.Begin);
-        using var doc = JsonDocument.Parse(await new StreamReader(context.Response.Body).ReadToEndAsync());
-        doc.RootElement.GetProperty("isSuccess").GetBoolean().Should().BeFalse();
-        doc.RootElement.GetProperty("message").GetString().Should().Be("Admin key không hợp lệ.");
-    }
-
     [Fact]
     public async Task AuthController_AdminLogin_DelegatesDirectlyToIAuthService()
     {
-        var dto = new AdminLoginDto { Username = "admin", Password = "123", AdminKey = "SECRET" };
+        var dto = new AdminLoginDto { Username = "admin", Password = "123" };
         var authMock = new Mock<IAuthService>();
         authMock.Setup(a => a.AdminLoginAsync(dto))
             .ReturnsAsync(new AuthResultDto { Token = "jwt-token", RefreshToken = "refresh-token" });
@@ -118,7 +75,7 @@ public class AuthControllerAndAdminLoginTests
     }
 
     [Fact]
-    public async Task AuthService_AdminLoginAsync_Localizes401ToEnglish_AndHandlesNullOrEmailInputs()
+    public async Task AuthService_AdminLoginAsync_HandlesNullOrEmailInputs_AndRejectsLockedOrNoPasswordAdmin()
     {
         using var db = TestDbContextFactory.CreateInMemoryContext();
         var adminRole = new Role { RoleName = AppRoles.Admin };
@@ -135,13 +92,13 @@ public class AuthControllerAndAdminLoginTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var adminOptions = Options.Create(new AdminSettings { SecretKey = "REAL_ADMIN_SECRET" });
-        var authService = CreateAuthService(uow, adminOptions);
+        var authService = CreateAuthService(uow);
 
-        // Null DTO throws UnauthorizedException (not NullReferenceException)
-        var nullEx = await Assert.ThrowsAsync<UnauthorizedException>(() => authService.AdminLoginAsync(null!));
+        // Null DTO throws BadRequestException (not NullReferenceException)
+        var nullEx = await Assert.ThrowsAsync<BadRequestException>(() => authService.AdminLoginAsync(null!));
+        nullEx.ErrorCode.Should().Be(ErrorCodes.AuthInvalidCredentials);
 
-        // Verify English 401 translation via GlobalExceptionMiddleware
+        // Verify English 400 translation via GlobalExceptionMiddleware
         var context = new DefaultHttpContext();
         context.Response.Body = new MemoryStream();
         context.Request.Headers["Accept-Language"] = "en-US";
@@ -150,25 +107,23 @@ public class AuthControllerAndAdminLoginTests
             NullLogger<GlobalExceptionMiddleware>.Instance,
             new JsonLocalizationService());
         await middleware.InvokeAsync(context);
-        context.Response.StatusCode.Should().Be(401);
+        context.Response.StatusCode.Should().Be(400);
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         using var doc = JsonDocument.Parse(await new StreamReader(context.Response.Body).ReadToEndAsync());
-        doc.RootElement.GetProperty("message").GetString().Should().Be("Invalid admin key.");
+        doc.RootElement.GetProperty("isSuccess").GetBoolean().Should().BeFalse();
 
         // Null/blank username or password returns BadRequestException cleanly
         await Assert.ThrowsAsync<BadRequestException>(() => authService.AdminLoginAsync(new AdminLoginDto
         {
             Username = null!,
-            Password = null!,
-            AdminKey = "REAL_ADMIN_SECRET"
+            Password = null!
         }));
 
         // Valid admin login by Email succeeds
         var loginResult = await authService.AdminLoginAsync(new AdminLoginDto
         {
             Username = "root@test.com",
-            Password = "Pass123!",
-            AdminKey = "REAL_ADMIN_SECRET"
+            Password = "Pass123!"
         });
         loginResult.Token.Should().NotBeNullOrWhiteSpace();
 
@@ -196,15 +151,13 @@ public class AuthControllerAndAdminLoginTests
         await Assert.ThrowsAsync<ForbiddenException>(() => authService.AdminLoginAsync(new AdminLoginDto
         {
             Username = "lockedadmin",
-            Password = "Pass123!",
-            AdminKey = "REAL_ADMIN_SECRET"
+            Password = "Pass123!"
         }));
 
         (await Assert.ThrowsAsync<BadRequestException>(() => authService.AdminLoginAsync(new AdminLoginDto
         {
             Username = "googleadmin",
-            Password = "Pass123!",
-            AdminKey = "REAL_ADMIN_SECRET"
+            Password = "Pass123!"
         }))).ErrorCode.Should().Be(ErrorCodes.AuthNoValidPassword);
     }
 }

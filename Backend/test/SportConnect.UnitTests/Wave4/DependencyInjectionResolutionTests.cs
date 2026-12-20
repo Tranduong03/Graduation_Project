@@ -46,7 +46,6 @@ public class DependencyInjectionResolutionTests
             ["VnPaySettings:HashSecret"] = "TESTHASHSECRET1234567890",
             ["VnPaySettings:BaseUrl"] = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
             ["VnPaySettings:ReturnUrl"] = "https://localhost:5000/api/payments/vnpay-return",
-            ["AdminSettings:SecretKey"] = "unit-test-admin-key",
             ["AdminSettings:DefaultAdminPassword"] = ""
         });
 

@@ -36,19 +36,12 @@ public class AuthServiceTests
             RefreshTokenExpiryDays = 7
         });
 
-    private static IOptions<AdminSettings> BuildAdminOptions() =>
-        Options.Create(new AdminSettings
-        {
-            SecretKey = "SUPER_SECRET_ADMIN_KEY"
-        });
-
     private static AuthService CreateAuthService(IUnitOfWork uow, IEmailService? emailService = null)
     {
         var jwtOptions = BuildJwtOptions();
         return new AuthService(
             uow,
             jwtOptions,
-            BuildAdminOptions(),
             new JwtTokenService(uow, jwtOptions),
             new PasswordResetService(uow, emailService ?? Mock.Of<IEmailService>(), jwtOptions),
             Array.Empty<IExternalAuthProvider>());
@@ -158,8 +151,7 @@ public class AuthServiceTests
         Func<Task> nonAdminCall = () => authService.AdminLoginAsync(new AdminLoginDto
         {
             Username = "normal",
-            Password = "Pass123!",
-            AdminKey = "SUPER_SECRET_ADMIN_KEY"
+            Password = "Pass123!"
         });
         await nonAdminCall.Should().ThrowAsync<BadRequestException>()
             .WithMessage("Bạn không có quyền truy cập trang quản trị.");
@@ -167,34 +159,9 @@ public class AuthServiceTests
         var adminResult = await authService.AdminLoginAsync(new AdminLoginDto
         {
             Username = "superadmin",
-            Password = "Pass123!",
-            AdminKey = "SUPER_SECRET_ADMIN_KEY"
+            Password = "Pass123!"
         });
         adminResult.Token.Should().NotBeNullOrWhiteSpace();
-    }
-
-    [Fact]
-    public async Task AuthService_And_Controller_RejectInvalidAdminKeyWith401()
-    {
-        using var db = TestDbContextFactory.CreateInMemoryContext();
-        using var uow = new UnitOfWork(db);
-        var authService = CreateAuthService(uow);
-
-        var ex = await Assert.ThrowsAsync<UnauthorizedException>(() => authService.AdminLoginAsync(new AdminLoginDto
-        {
-            Username = "admin",
-            Password = "123",
-            AdminKey = "WRONG_KEY"
-        }));
-        ex.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-
-        var controller = new AuthController(authService);
-        await Assert.ThrowsAsync<UnauthorizedException>(() => controller.AdminLogin(new AdminLoginDto
-        {
-            Username = "admin",
-            Password = "123",
-            AdminKey = "WRONG_KEY"
-        }));
     }
 
     [Fact]
