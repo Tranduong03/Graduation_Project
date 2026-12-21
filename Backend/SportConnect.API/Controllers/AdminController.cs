@@ -1,16 +1,15 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SportConnect.Core.Constants;
 using SportConnect.Application.DTOs.Admin;
+using SportConnect.Application.DTOs.Common;
 using SportConnect.Application.Interfaces.Services;
+using SportConnect.Core.Constants;
 
 namespace SportConnect.API.Controllers;
 
 [Route("api/[controller]")]
-[ApiController]
 [Authorize(Roles = AppRoles.Admin)]
-public class AdminController : ControllerBase
+public class AdminController : BaseApiController
 {
     private readonly IAdminService _adminService;
 
@@ -26,7 +25,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetDashboardStats()
     {
         var stats = await _adminService.GetDashboardStatsAsync();
-        return Ok(new { isSuccess = true, data = stats });
+        return OkResponse(stats);
     }
 
     /// <summary>
@@ -39,22 +38,10 @@ public class AdminController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
-        if (page < 1) page = 1;
-        if (pageSize < 1 || pageSize > 100) pageSize = 20;
+        (page, pageSize) = PagedResponse.Normalize(page, pageSize);
 
         var (items, total) = await _adminService.GetAllVenuesAsync(search, status, page, pageSize);
-        return Ok(new
-        {
-            isSuccess = true,
-            data = new
-            {
-                items,
-                totalCount = total,
-                page,
-                pageSize,
-                totalPages = (int)Math.Ceiling((double)total / pageSize)
-            }
-        });
+        return OkResponse(PagedResponse.Create(items, total, page, pageSize));
     }
 
     /// <summary>
@@ -64,7 +51,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetVenueDetail(Guid venueId)
     {
         var detail = await _adminService.GetVenueDetailAsync(venueId);
-        return Ok(new { isSuccess = true, data = detail });
+        return OkResponse(detail);
     }
 
     /// <summary>
@@ -77,12 +64,7 @@ public class AdminController : ControllerBase
         var msg = newStatus == "ACTIVE"
             ? "Đã mở hoạt động cơ sở sân thành công."
             : "Đã tạm ngưng hoạt động cơ sở sân.";
-        return Ok(new
-        {
-            isSuccess = true,
-            data = new { id = venueId, status = newStatus },
-            message = msg
-        });
+        return OkResponse(new { id = venueId, status = newStatus }, msg);
     }
 
     /// <summary>
@@ -94,22 +76,10 @@ public class AdminController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
-        if (page < 1) page = 1;
-        if (pageSize < 1 || pageSize > 100) pageSize = 20;
+        (page, pageSize) = PagedResponse.Normalize(page, pageSize);
 
         var (items, total) = await _adminService.GetAllUsersAsync(search, page, pageSize);
-        return Ok(new
-        {
-            isSuccess = true,
-            data = new
-            {
-                items,
-                totalCount = total,
-                page,
-                pageSize,
-                totalPages = (int)Math.Ceiling((double)total / pageSize)
-            }
-        });
+        return OkResponse(PagedResponse.Create(items, total, page, pageSize));
     }
 
     /// <summary>
@@ -119,7 +89,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetOwnerRequests([FromQuery] string? status = null)
     {
         var requests = await _adminService.GetOwnerRequestsAsync(status);
-        return Ok(new { isSuccess = true, data = requests });
+        return OkResponse(requests);
     }
 
     /// <summary>
@@ -130,9 +100,9 @@ public class AdminController : ControllerBase
     {
         var detail = await _adminService.GetOwnerRequestDetailAsync(userId);
         if (detail == null)
-            return NotFound(new { isSuccess = false, message = "Không tìm thấy yêu cầu." });
+            return FailNotFound("Không tìm thấy yêu cầu.");
 
-        return Ok(new { isSuccess = true, data = detail });
+        return OkResponse(detail);
     }
 
     /// <summary>
@@ -142,7 +112,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> ApproveOwner(Guid userId)
     {
         await _adminService.ApproveOwnerAsync(userId);
-        return Ok(new { isSuccess = true, message = "Đã phê duyệt thành công. Người dùng đã được cấp quyền Owner." });
+        return OkMessage("Đã phê duyệt thành công. Người dùng đã được cấp quyền Owner.");
     }
 
     /// <summary>
@@ -152,10 +122,10 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> RejectOwner(Guid userId, [FromBody] RejectOwnerRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Reason))
-            return BadRequest(new { isSuccess = false, message = "Vui lòng nhập lý do từ chối." });
+            return FailBadRequest("Vui lòng nhập lý do từ chối.");
 
         await _adminService.RejectOwnerAsync(userId, request.Reason);
-        return Ok(new { isSuccess = true, message = "Đã từ chối yêu cầu." });
+        return OkMessage("Đã từ chối yêu cầu.");
     }
 
     /// <summary>
@@ -165,7 +135,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> ToggleUserStatus(Guid userId)
     {
         await _adminService.ToggleUserStatusAsync(userId);
-        return Ok(new { isSuccess = true, message = "Đã thay đổi trạng thái tài khoản thành công." });
+        return OkMessage("Đã thay đổi trạng thái tài khoản thành công.");
     }
 
     /// <summary>
@@ -175,7 +145,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> UpdateUserRoles(Guid userId, [FromBody] UpdateUserRolesDto dto)
     {
         await _adminService.UpdateUserRolesAsync(userId, dto.Roles);
-        return Ok(new { isSuccess = true, message = "Đã cập nhật phân quyền người dùng thành công." });
+        return OkMessage("Đã cập nhật phân quyền người dùng thành công.");
     }
 
     /// <summary>
@@ -185,7 +155,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetRoles()
     {
         var roles = await _adminService.GetRolesAsync();
-        return Ok(new { isSuccess = true, data = roles });
+        return OkResponse(roles);
     }
 }
 

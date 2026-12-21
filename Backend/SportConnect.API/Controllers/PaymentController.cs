@@ -6,15 +6,13 @@ using Microsoft.Extensions.Options;
 using SportConnect.Application.Options;
 using System;
 using System.Collections.Generic;
-using System.Security.Claims;
 using System.Threading.Tasks;
 using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
 [Route("api/[controller]")]
-[ApiController]
-public class PaymentController : ControllerBase
+public class PaymentController : BaseApiController
 {
     private readonly IPaymentService _paymentService;
     private readonly VnPaySettings _vnPaySettings;
@@ -30,17 +28,11 @@ public class PaymentController : ControllerBase
         _env = env;
     }
 
-    private Guid? GetUserIdOrNull()
-    {
-        var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return Guid.TryParse(idClaim, out var userId) ? userId : null;
-    }
-
     [HttpGet("vnpay/{bookingId:guid}")]
     [Authorize]
     public async Task<IActionResult> CreateVnPayUrl(Guid bookingId)
     {
-        var userId = GetUserIdOrNull();
+        var userId = TryGetUserId();
         if (userId == null)
         {
             return Unauthorized();

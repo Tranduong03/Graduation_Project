@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportConnect.Application.Interfaces.Services;
@@ -6,9 +5,8 @@ using SportConnect.Application.Interfaces.Services;
 namespace SportConnect.API.Controllers;
 
 [Route("api/[controller]")]
-[ApiController]
 [Authorize]
-public class NotificationsController : ControllerBase
+public class NotificationsController : BaseApiController
 {
     private readonly INotificationService _notificationService;
 
@@ -17,49 +15,43 @@ public class NotificationsController : ControllerBase
         _notificationService = notificationService;
     }
 
-    private Guid GetUserId()
-    {
-        var idStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        return Guid.TryParse(idStr, out var id) ? id : Guid.Empty;
-    }
-
     [HttpGet]
     public async Task<IActionResult> GetMyNotifications()
     {
-        var userId = GetUserId();
-        if (userId == Guid.Empty) return Unauthorized();
+        var userId = TryGetUserId();
+        if (!userId.HasValue) return Unauthorized();
 
-        var notifications = await _notificationService.GetUserNotificationsAsync(userId);
-        return Ok(new { isSuccess = true, data = notifications });
+        var notifications = await _notificationService.GetUserNotificationsAsync(userId.Value);
+        return OkResponse(notifications);
     }
 
     [HttpGet("unread-count")]
     public async Task<IActionResult> GetUnreadCount()
     {
-        var userId = GetUserId();
-        if (userId == Guid.Empty) return Unauthorized();
+        var userId = TryGetUserId();
+        if (!userId.HasValue) return Unauthorized();
 
-        var count = await _notificationService.GetUnreadCountAsync(userId);
-        return Ok(new { isSuccess = true, data = count });
+        var count = await _notificationService.GetUnreadCountAsync(userId.Value);
+        return OkResponse(count);
     }
 
     [HttpPost("{id}/read")]
     public async Task<IActionResult> MarkAsRead(Guid id)
     {
-        var userId = GetUserId();
-        if (userId == Guid.Empty) return Unauthorized();
+        var userId = TryGetUserId();
+        if (!userId.HasValue) return Unauthorized();
 
-        await _notificationService.MarkAsReadAsync(id, userId);
-        return Ok(new { isSuccess = true });
+        await _notificationService.MarkAsReadAsync(id, userId.Value);
+        return OkMessage();
     }
 
     [HttpPost("read-all")]
     public async Task<IActionResult> MarkAllAsRead()
     {
-        var userId = GetUserId();
-        if (userId == Guid.Empty) return Unauthorized();
+        var userId = TryGetUserId();
+        if (!userId.HasValue) return Unauthorized();
 
-        await _notificationService.MarkAllAsReadAsync(userId);
-        return Ok(new { isSuccess = true });
+        await _notificationService.MarkAllAsReadAsync(userId.Value);
+        return OkMessage();
     }
 }

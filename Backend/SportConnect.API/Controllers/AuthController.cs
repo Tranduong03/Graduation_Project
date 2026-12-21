@@ -3,14 +3,12 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
 using SportConnect.Application.DTOs.Auth;
 using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
 using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
-[ApiController]
 [Route("api/[controller]")]
-public class AuthController : ControllerBase
+public class AuthController : BaseApiController
 {
     private readonly IAuthService _authService;
 
@@ -58,12 +56,12 @@ public class AuthController : ControllerBase
     [HttpGet("me")]
     public async Task<IActionResult> Me()
     {
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        var userId = TryGetUserId();
+        if (!userId.HasValue)
             return Unauthorized();
 
         // Trả về token mới với roles cập nhật từ DB
-        var newToken = await _authService.RefreshTokenAsync(userId);
+        var newToken = await _authService.RefreshTokenAsync(userId.Value);
         return Ok(new { isSuccess = true, token = newToken });
     }
 
@@ -75,11 +73,11 @@ public class AuthController : ControllerBase
     [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> RefreshToken()
     {
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        var userId = TryGetUserId();
+        if (!userId.HasValue)
             return Unauthorized();
 
-        var newToken = await _authService.RefreshTokenAsync(userId);
+        var newToken = await _authService.RefreshTokenAsync(userId.Value);
         return Ok(new { isSuccess = true, token = newToken });
     }
 
@@ -99,17 +97,17 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> Logout(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshTokenDto? dto = null)
     {
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!string.IsNullOrEmpty(userIdClaim) && Guid.TryParse(userIdClaim, out var userId))
+        var userId = TryGetUserId();
+        if (userId.HasValue)
         {
-            await _authService.LogoutAsync(userId);
-            return Ok(new { isSuccess = true, message = "Đăng xuất thành công." });
+            await _authService.LogoutAsync(userId.Value);
+            return OkMessage("Đăng xuất thành công.");
         }
 
         if (dto != null && !string.IsNullOrWhiteSpace(dto.AccessToken) && !string.IsNullOrWhiteSpace(dto.RefreshToken))
         {
             await _authService.LogoutWithTokensAsync(dto);
-            return Ok(new { isSuccess = true, message = "Đăng xuất thành công." });
+            return OkMessage("Đăng xuất thành công.");
         }
 
         return Unauthorized(new { isSuccess = false, message = "Phiên đăng nhập không hợp lệ." });
@@ -119,11 +117,11 @@ public class AuthController : ControllerBase
     [HttpPut("change-password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
     {
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        var userId = TryGetUserId();
+        if (!userId.HasValue)
             return Unauthorized(new { Message = "User is not authorized." });
 
-        await _authService.ChangePasswordAsync(userId, dto);
+        await _authService.ChangePasswordAsync(userId.Value, dto);
         return Ok(new { Message = "Đổi mật khẩu thành công!" });
     }
 
@@ -132,7 +130,7 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
         await _authService.ForgotPasswordAsync(dto);
-        return Ok(new { isSuccess = true, message = "Nếu email tồn tại trong hệ thống, mã xác thực đã được gửi vào email của bạn." });
+        return OkMessage("Nếu email tồn tại trong hệ thống, mã xác thực đã được gửi vào email của bạn.");
     }
 
     [HttpPost("reset-password")]
@@ -140,6 +138,6 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
     {
         await _authService.ResetPasswordAsync(dto);
-        return Ok(new { isSuccess = true, message = "Đặt lại mật khẩu thành công!" });
+        return OkMessage("Đặt lại mật khẩu thành công!");
     }
 }

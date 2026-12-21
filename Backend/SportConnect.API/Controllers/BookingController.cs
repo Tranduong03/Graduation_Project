@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -9,8 +8,7 @@ using SportConnect.Application.Interfaces.Services;
 namespace SportConnect.API.Controllers;
 
 [Route("api/bookings")]
-[ApiController]
-public class BookingController : ControllerBase
+public class BookingController : BaseApiController
 {
     private readonly IBookingService _bookingService;
     private readonly IOwnerBookingService _ownerBookingService;
@@ -21,17 +19,12 @@ public class BookingController : ControllerBase
         _ownerBookingService = ownerBookingService;
     }
 
-    private Guid GetUserId()
-    {
-        return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-    }
-
     // Public endpoint for viewing availability without logging in
     [HttpGet("venues/{venueId}/availability")]
     public async Task<IActionResult> GetAvailability(Guid venueId, [FromQuery] DateTime date)
     {
         var result = await _bookingService.GetAvailabilityAsync(venueId, date);
-        return Ok(new { isSuccess = true, data = result });
+        return OkResponse(result);
     }
 
     [HttpPost]
@@ -40,7 +33,7 @@ public class BookingController : ControllerBase
     public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
     {
         var booking = await _bookingService.CreateBookingAsync(GetUserId(), dto);
-        return Ok(new { isSuccess = true, message = "Đặt lịch thành công!", data = booking });
+        return OkResponse(booking, "Đặt lịch thành công!");
     }
 
     [HttpGet("my-bookings")]
@@ -48,7 +41,7 @@ public class BookingController : ControllerBase
     public async Task<IActionResult> GetMyBookings()
     {
         var bookings = await _bookingService.GetMyBookingsAsync(GetUserId());
-        return Ok(new { isSuccess = true, data = bookings });
+        return OkResponse(bookings);
     }
 
     // Owner endpoints
@@ -57,7 +50,7 @@ public class BookingController : ControllerBase
     public async Task<IActionResult> GetOwnerBookings()
     {
         var bookings = await _ownerBookingService.GetOwnerBookingsAsync(GetUserId());
-        return Ok(new { isSuccess = true, data = bookings });
+        return OkResponse(bookings);
     }
 
     [HttpPut("owner/{id}/status")]
@@ -65,8 +58,8 @@ public class BookingController : ControllerBase
     public async Task<IActionResult> UpdateBookingStatus(Guid id, [FromBody] UpdateBookingStatusRequest req)
     {
         var success = await _ownerBookingService.UpdateBookingStatusAsync(id, GetUserId(), req.Status);
-        if (!success) return BadRequest(new { isSuccess = false, message = "Không thể cập nhật trạng thái đơn đặt sân" });
-        return Ok(new { isSuccess = true, message = "Cập nhật thành công" });
+        if (!success) return FailBadRequest("Không thể cập nhật trạng thái đơn đặt sân");
+        return OkMessage("Cập nhật thành công");
     }
 
     [HttpGet("owner/stats")]
@@ -74,7 +67,7 @@ public class BookingController : ControllerBase
     public async Task<IActionResult> GetOwnerStats()
     {
         var stats = await _ownerBookingService.GetOwnerDashboardStatsAsync(GetUserId());
-        return Ok(new { isSuccess = true, data = stats });
+        return OkResponse(stats);
     }
 }
 
