@@ -16,7 +16,6 @@ import type { UserListItem } from "@/types/admin";
 const ROLE_LABELS: Record<string, string> = {
   Admin: "Quản trị viên",
   Owner: "Chủ sân",
-  Staff: "Nhân viên",
   Default: "Người chơi",
 };
 

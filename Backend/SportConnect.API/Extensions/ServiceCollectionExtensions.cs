@@ -94,7 +94,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITeamScoringRule, TeamLocationScoringRule>();
         services.AddScoped<IRecommendationService, RecommendationService>();
         services.AddScoped<IClientInfoProvider, HttpClientInfoProvider>();
-        services.AddScoped<IStaffPermissionService, StaffPermissionService>();
         services.AddScoped<IActivityLogService, ActivityLogService>();
         services.AddScoped<IPaymentGateway, VnPayPaymentGateway>();
         services.AddScoped<IPaymentGatewayFactory, PaymentGatewayFactory>();

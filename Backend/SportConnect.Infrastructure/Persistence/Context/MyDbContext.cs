@@ -14,7 +14,6 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Match> Matches => Set<Match>();
     public DbSet<MatchPlayer> MatchPlayers => Set<MatchPlayer>();
-    public DbSet<StaffVenuePermission> StaffVenuePermissions => Set<StaffVenuePermission>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<VenueImage> VenueImages => Set<VenueImage>();
     public DbSet<OwnerProfile> OwnerProfiles => Set<OwnerProfile>();
@@ -599,30 +598,8 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
         });
 
         // ==========================================
-        // 4. CẤU HÌNH BẢNG QUẢN LÝ QUYỀN NHÂN VIÊN VÀ LOG
+        // 4. CẤU HÌNH BẢNG NHẬT KÝ HOẠT ĐỘNG (LOG)
         // ==========================================
-        modelBuilder.Entity<StaffVenuePermission>(entity =>
-        {
-            entity.ToTable("StaffVenuePermissions");
-
-            entity.HasKey(e => new { e.StaffUserId, e.VenueId, e.Permission });
-
-            entity.HasOne(e => e.Staff)
-                .WithMany()
-                .HasForeignKey(e => e.StaffUserId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            entity.HasOne(e => e.Venue)
-                .WithMany()
-                .HasForeignKey(e => e.VenueId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity.HasOne(e => e.Granter)
-                .WithMany()
-                .HasForeignKey(e => e.GrantedBy)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
-
         modelBuilder.Entity<ActivityLog>(entity =>
         {
             entity.ToTable("ActivityLogs");

@@ -44,27 +44,6 @@ public class ActivityLogServiceTests
     }
 
     [Fact]
-    public async Task StaffPermissionService_ImplementsInterface_AndChecksDatabasePermissions()
-    {
-        using var db = TestDbContextFactory.CreateInMemoryContext();
-        var staffId = Guid.NewGuid();
-        var venueId = Guid.NewGuid();
-        db.StaffVenuePermissions.Add(new StaffVenuePermission
-        {
-            StaffUserId = staffId,
-            VenueId = venueId,
-            Permission = "MANAGE_BOOKINGS",
-            GrantedBy = Guid.NewGuid()
-        });
-        await db.SaveChangesAsync();
-
-        IStaffPermissionService permissionService = new StaffPermissionService(db);
-
-        (await permissionService.HasPermission(staffId, venueId, "MANAGE_BOOKINGS")).Should().BeTrue();
-        (await permissionService.HasPermission(staffId, venueId, "DELETE_VENUE")).Should().BeFalse();
-    }
-
-    [Fact]
     public void HttpClientInfoProvider_ExtractsIpAndUserAgent_AndHandlesNullHttpContext()
     {
         var nullAccessor = new Mock<IHttpContextAccessor>();

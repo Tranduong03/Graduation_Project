@@ -120,7 +120,6 @@ public class DependencyInjectionResolutionTests
             typeof(IUserProfileService),
             typeof(IRecommendationService),
             typeof(IClientInfoProvider),
-            typeof(IStaffPermissionService),
             typeof(IActivityLogService),
             typeof(IPaymentGatewayFactory),
             typeof(IPaymentOrderHandlerFactory),

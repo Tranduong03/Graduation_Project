@@ -672,32 +672,6 @@ namespace SportConnect.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SportConnect.Core.Entities.StaffVenuePermission", b =>
-                {
-                    b.Property<Guid>("StaffUserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("VenueId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Permission")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("GrantedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("GrantedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("StaffUserId", "VenueId", "Permission");
-
-                    b.HasIndex("GrantedBy");
-
-                    b.HasIndex("VenueId");
-
-                    b.ToTable("StaffVenuePermissions", (string)null);
-                });
-
             modelBuilder.Entity("SportConnect.Core.Entities.Team", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1223,33 +1197,6 @@ namespace SportConnect.Infrastructure.Migrations
                     b.Navigation("Booking");
 
                     b.Navigation("User");
-
-                    b.Navigation("Venue");
-                });
-
-            modelBuilder.Entity("SportConnect.Core.Entities.StaffVenuePermission", b =>
-                {
-                    b.HasOne("SportConnect.Core.Entities.User", "Granter")
-                        .WithMany()
-                        .HasForeignKey("GrantedBy")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("SportConnect.Core.Entities.User", "Staff")
-                        .WithMany()
-                        .HasForeignKey("StaffUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("SportConnect.Core.Entities.Venue", "Venue")
-                        .WithMany()
-                        .HasForeignKey("VenueId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Granter");
-
-                    b.Navigation("Staff");
 
                     b.Navigation("Venue");
                 });

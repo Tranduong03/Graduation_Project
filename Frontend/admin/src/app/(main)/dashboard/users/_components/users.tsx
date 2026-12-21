@@ -39,7 +39,6 @@ const roleFilterOptions = [
   { label: "Tất cả vai trò", value: "All" },
   { label: "Quản trị viên", value: "Admin" },
   { label: "Chủ sân", value: "Owner" },
-  { label: "Nhân viên", value: "Staff" },
   { label: "Người chơi", value: "Default" },
 ];
 
@@ -51,14 +50,12 @@ const statusFilterOptions = [
 
 const ROLE_MODAL_LABELS: Record<string, string> = {
   Default: "Người chơi (Default)",
-  Staff: "Nhân viên (Staff)",
   Owner: "Chủ sân (Owner)",
   Admin: "Quản trị viên (Admin)",
 };
 
 const ROLE_MODAL_DESCS: Record<string, string> = {
   Default: "Môn sinh, người chơi đặt sân cơ bản",
-  Staff: "Nhân viên hỗ trợ quản lý vận hành",
   Owner: "Quản lý cơ sở thể thao, cấu hình sân, lịch đặt",
   Admin: "Quyền tối cao quản lý toàn hệ thống",
 };
