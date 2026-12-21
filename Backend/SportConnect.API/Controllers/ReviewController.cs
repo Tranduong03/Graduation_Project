@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.Interfaces.Services;
+using SportConnect.Core.Constants;
 
 namespace SportConnect.API.Controllers;
 
@@ -28,5 +29,22 @@ public class ReviewController : BaseApiController
     {
         var review = await _reviewService.CreateReviewAsync(GetUserId(), dto);
         return OkResponse(review, "Đánh giá thành công!");
+    }
+
+    [HttpPut("{id:guid}")]
+    [Authorize]
+    public async Task<IActionResult> UpdateReview(Guid id, [FromBody] UpdateReviewDto dto)
+    {
+        var review = await _reviewService.UpdateReviewAsync(id, GetUserId(), dto);
+        return OkResponse(review, "Cập nhật đánh giá thành công!");
+    }
+
+    [HttpDelete("{id:guid}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteReview(Guid id)
+    {
+        var isAdmin = User.IsInRole(AppRoles.Admin);
+        await _reviewService.DeleteReviewAsync(id, GetUserId(), isAdmin);
+        return OkMessage("Xóa đánh giá thành công!");
     }
 }

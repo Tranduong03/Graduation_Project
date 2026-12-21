@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Core.Constants;
 using SportConnect.Application.Interfaces.Services;
@@ -44,6 +45,25 @@ public class BookingController : BaseApiController
         return OkResponse(bookings);
     }
 
+    [HttpGet("{id:guid}")]
+    [Authorize]
+    public async Task<IActionResult> GetBookingById(Guid id)
+    {
+        var isAdmin = User.IsInRole(AppRoles.Admin);
+        var booking = await _bookingService.GetBookingByIdAsync(id, GetUserId(), isAdmin);
+        return OkResponse(booking);
+    }
+
+    [HttpPut("{id:guid}/cancel")]
+    [HttpPost("{id:guid}/cancel")]
+    [Authorize]
+    [EnableRateLimiting("booking-write")]
+    public async Task<IActionResult> CancelBooking(Guid id)
+    {
+        await _bookingService.CancelBookingAsync(id, GetUserId());
+        return OkMessage("Hủy đơn đặt sân thành công.");
+    }
+
     // Owner endpoints
     [HttpGet("owner")]
     [Authorize(Roles = AppRoles.Owner)]
@@ -51,6 +71,15 @@ public class BookingController : BaseApiController
     {
         var bookings = await _ownerBookingService.GetOwnerBookingsAsync(GetUserId());
         return OkResponse(bookings);
+    }
+
+    [HttpPost("owner")]
+    [Authorize(Roles = AppRoles.Owner)]
+    [EnableRateLimiting("booking-write")]
+    public async Task<IActionResult> CreateOwnerBooking([FromBody] CreateOwnerBookingDto dto)
+    {
+        var booking = await _ownerBookingService.CreateOwnerBookingAsync(GetUserId(), dto);
+        return OkResponse(booking, "Tạo đơn đặt sân hộ khách thành công!");
     }
 
     [HttpPut("owner/{id}/status")]

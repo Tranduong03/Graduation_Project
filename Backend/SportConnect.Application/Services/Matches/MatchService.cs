@@ -43,6 +43,28 @@ public class MatchService : IMatchService
         return await MatchDtoMapper.MapToDtosAsync(_unitOfWork, matches);
     }
 
+    public async Task<IEnumerable<MatchDto>> GetMyMatchesAsync(Guid userId, string? status)
+    {
+        var playerEntries = await _unitOfWork.ReadRepository<MatchPlayer>()
+            .FindAsync(mp => mp.UserId == userId);
+        var joinedMatchIds = playerEntries.Select(mp => mp.MatchId).ToHashSet();
+
+        var matches = (await _unitOfWork.ReadRepository<MatchEntity>()
+            .FindAsync(m => m.HostId == userId || joinedMatchIds.Contains(m.Id)))
+            .ToList();
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var normalizedStatus = status.Trim();
+            matches = matches
+                .Where(m => string.Equals(m.Status, normalizedStatus, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        matches = matches.OrderByDescending(m => m.CreatedAt).ToList();
+        return await MatchDtoMapper.MapToDtosAsync(_unitOfWork, matches);
+    }
+
     public async Task<MatchDto?> GetMatchByIdAsync(Guid matchId)
     {
         var match = await _unitOfWork.Repository<MatchEntity>().GetByIdAsync(matchId);
@@ -103,6 +125,67 @@ public class MatchService : IMatchService
         await _unitOfWork.CompleteAsync();
 
         return await GetMatchByIdAsync(match.Id) ?? throw new InvalidOperationException("Failed to retrieve created match");
+    }
+
+    public async Task<MatchDto> UpdateMatchAsync(Guid matchId, Guid hostId, UpdateMatchDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        var match = await GetMatchOwnedByHostAsync(matchId, hostId);
+        if (match.Status is MatchStatuses.Cancelled or MatchStatuses.Completed)
+        {
+            throw new BadRequestException("Không thể cập nhật kèo đấu đã hủy hoặc đã hoàn tất.", ErrorCodes.MatchCannotUpdateClosed);
+        }
+
+        var activePlayersCount = await _unitOfWork.ReadRepository<MatchPlayer>().CountAsync(mp =>
+            mp.MatchId == matchId &&
+            (mp.Status == MatchStatuses.PlayerApproved ||
+             mp.Status == MatchStatuses.PlayerAttended ||
+             mp.Status == MatchStatuses.PlayerNoShow));
+
+        var currentTotalPlayers = activePlayersCount + 1; // +1 Host
+        if (dto.MaxPlayers < 2 || dto.MaxPlayers < currentTotalPlayers)
+        {
+            throw new BadRequestException(
+                "Số lượng người chơi tối đa không hợp lệ hoặc nhỏ hơn số người đã tham gia hiện tại.",
+                ErrorCodes.MatchInvalidMaxPlayers);
+        }
+
+        match.Title = dto.Title;
+        match.SkillLevel = dto.SkillLevel;
+        match.MaxPlayers = dto.MaxPlayers;
+        match.FeePerPlayer = dto.FeePerPlayer;
+        match.SportType = dto.SportType;
+        match.Province = dto.Province;
+        match.District = dto.District;
+        match.GoogleMapUrl = dto.GoogleMapUrl;
+        match.CourtCount = dto.CourtCount;
+        match.GenderPreference = dto.GenderPreference;
+        match.MaleFee = dto.MaleFee;
+        match.FemaleFee = dto.FemaleFee;
+        match.FeeVariance = dto.FeeVariance;
+        match.MaleSkillLevels = dto.MaleSkillLevels;
+        match.FemaleSkillLevels = dto.FemaleSkillLevels;
+        match.MaleSkillNotes = dto.MaleSkillNotes;
+        match.FemaleSkillNotes = dto.FemaleSkillNotes;
+
+        // Chỉ cho phép sửa địa điểm/thời gian tùy chỉnh nếu kèo không gắn với Booking cố định
+        if (!match.BookingId.HasValue)
+        {
+            match.CustomVenueName = dto.CustomVenueName;
+            match.CustomCourtName = dto.CustomCourtName;
+            match.CustomStartTime = dto.CustomStartTime;
+            match.CustomEndTime = dto.CustomEndTime;
+        }
+
+        match.Status = currentTotalPlayers >= match.MaxPlayers
+            ? MatchStatuses.Full
+            : MatchStatuses.Open;
+
+        _unitOfWork.WriteRepository<MatchEntity>().Update(match);
+        await _unitOfWork.CompleteAsync();
+
+        return await GetMatchByIdAsync(match.Id) ?? throw new InvalidOperationException("Failed to retrieve updated match");
     }
 
     public async Task<bool> JoinMatchAsync(Guid matchId, Guid userId)
@@ -237,6 +320,65 @@ public class MatchService : IMatchService
             matchId,
             "Người chơi rời kèo 🚪",
             $"{playerName} đã rời khỏi kèo '{match.Title}' của bạn.");
+
+        return true;
+    }
+
+    public async Task<bool> RemovePlayerAsync(Guid matchId, Guid hostId, Guid playerUserId)
+    {
+        var match = await GetMatchOwnedByHostAsync(matchId, hostId);
+        if (match.Status is MatchStatuses.Cancelled or MatchStatuses.Completed)
+        {
+            throw new BadRequestException("Không thể xóa người chơi khỏi kèo đấu đã hủy hoặc đã hoàn tất.", ErrorCodes.MatchCannotUpdateClosed);
+        }
+
+        var matchPlayer = (await _unitOfWork.ReadRepository<MatchPlayer>()
+            .FindAsync(mp => mp.MatchId == matchId && mp.UserId == playerUserId))
+            .FirstOrDefault()
+            ?? throw new NotFoundException("Player not found in this match", ErrorCodes.MatchPlayerNotFound);
+
+        var wasActive = MatchStatuses.IsActiveParticipant(matchPlayer.Status);
+
+        _unitOfWork.WriteRepository<MatchPlayer>().Remove(matchPlayer);
+        await _unitOfWork.CompleteAsync();
+
+        if (wasActive && match.Status == MatchStatuses.Full)
+        {
+            match.Status = MatchStatuses.Open;
+            _unitOfWork.WriteRepository<MatchEntity>().Update(match);
+            await _unitOfWork.CompleteAsync();
+        }
+
+        var removedUser = await _unitOfWork.Repository<User>().GetByIdAsync(playerUserId);
+        if (removedUser != null && !MatchStatuses.IsGuestEmail(removedUser.Email))
+        {
+            await TryNotifyAsync(
+                playerUserId,
+                matchId,
+                "Bạn đã bị xóa khỏi kèo đấu",
+                $"Host đã xóa bạn khỏi danh sách tham gia kèo '{match.Title}'.");
+        }
+
+        return true;
+    }
+
+    public async Task<bool> CompleteMatchAsync(Guid matchId, Guid hostId)
+    {
+        var match = await GetMatchOwnedByHostAsync(matchId, hostId);
+
+        if (match.Status == MatchStatuses.Cancelled)
+        {
+            throw new BadRequestException("Kèo đấu đã bị hủy.", ErrorCodes.MatchCancelled);
+        }
+
+        if (match.Status == MatchStatuses.Completed)
+        {
+            throw new BadRequestException("Kèo đấu này đã hoàn tất trước đó.", ErrorCodes.MatchAlreadyCompleted);
+        }
+
+        match.Status = MatchStatuses.Completed;
+        _unitOfWork.WriteRepository<MatchEntity>().Update(match);
+        await _unitOfWork.CompleteAsync();
 
         return true;
     }

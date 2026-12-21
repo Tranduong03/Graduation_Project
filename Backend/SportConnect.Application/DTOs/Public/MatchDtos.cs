@@ -77,3 +77,30 @@ public class CreateMatchDto
     public string? MaleSkillNotes { get; set; }
     public string? FemaleSkillNotes { get; set; }
 }
+
+public class UpdateMatchDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string? SkillLevel { get; set; }
+    public int MaxPlayers { get; set; }
+    public decimal FeePerPlayer { get; set; }
+
+    public string? CustomVenueName { get; set; }
+    public string? CustomCourtName { get; set; }
+    public DateTime? CustomStartTime { get; set; }
+    public DateTime? CustomEndTime { get; set; }
+    public string? SportType { get; set; }
+
+    public string? Province { get; set; }
+    public string? District { get; set; }
+    public string? GoogleMapUrl { get; set; }
+    public int CourtCount { get; set; }
+    public string GenderPreference { get; set; } = "ALL";
+    public decimal MaleFee { get; set; }
+    public decimal FemaleFee { get; set; }
+    public decimal FeeVariance { get; set; }
+    public string? MaleSkillLevels { get; set; }
+    public string? FemaleSkillLevels { get; set; }
+    public string? MaleSkillNotes { get; set; }
+    public string? FemaleSkillNotes { get; set; }
+}

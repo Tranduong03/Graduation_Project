@@ -102,4 +102,69 @@ public class ReviewService : IReviewService
             CreatedAt = review.CreatedAt
         };
     }
+
+    public async Task<ReviewDto> UpdateReviewAsync(Guid reviewId, Guid userId, UpdateReviewDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        if (dto.Rating < 1 || dto.Rating > 5)
+            throw new BadRequestException("Rating must be between 1 and 5.", ErrorCodes.ReviewInvalidRating);
+
+        var review = await _unitOfWork.Repository<Review>().GetByIdAsync(reviewId)
+            ?? throw new NotFoundException("Không tìm thấy đánh giá.", ErrorCodes.ReviewNotFound);
+
+        if (review.UserId != userId)
+            throw new ForbiddenException("Bạn không có quyền sửa đánh giá này.", ErrorCodes.ReviewForbidden);
+
+        review.Rating = dto.Rating;
+        review.Comment = dto.Comment;
+        _unitOfWork.Repository<Review>().Update(review);
+        await _unitOfWork.CompleteAsync();
+
+        await RecalculateVenueRatingAsync(review.VenueId);
+
+        var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
+        return new ReviewDto
+        {
+            Id = review.Id,
+            VenueId = review.VenueId,
+            UserId = review.UserId,
+            UserName = user?.FullName ?? user?.Username ?? "Unknown",
+            UserAvatar = user?.AvatarUrl,
+            Rating = review.Rating,
+            Comment = review.Comment,
+            CreatedAt = review.CreatedAt
+        };
+    }
+
+    public async Task<bool> DeleteReviewAsync(Guid reviewId, Guid requesterId, bool isAdmin)
+    {
+        var review = await _unitOfWork.Repository<Review>().GetByIdAsync(reviewId)
+            ?? throw new NotFoundException("Không tìm thấy đánh giá.", ErrorCodes.ReviewNotFound);
+
+        if (!isAdmin && review.UserId != requesterId)
+            throw new ForbiddenException("Bạn không có quyền xóa đánh giá này.", ErrorCodes.ReviewForbidden);
+
+        var venueId = review.VenueId;
+        _unitOfWork.Repository<Review>().Remove(review);
+        await _unitOfWork.CompleteAsync();
+
+        await RecalculateVenueRatingAsync(venueId);
+        return true;
+    }
+
+    private async Task RecalculateVenueRatingAsync(Guid venueId)
+    {
+        var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(venueId);
+        if (venue == null) return;
+
+        var allReviews = (await _unitOfWork.Repository<Review>().FindAsync(r => r.VenueId == venueId)).ToList();
+        venue.ReviewCount = allReviews.Count;
+        venue.AverageRating = allReviews.Count == 0
+            ? 0
+            : Math.Round(allReviews.Average(r => r.Rating), 1);
+
+        _unitOfWork.Repository<Venue>().Update(venue);
+        await _unitOfWork.CompleteAsync();
+    }
 }

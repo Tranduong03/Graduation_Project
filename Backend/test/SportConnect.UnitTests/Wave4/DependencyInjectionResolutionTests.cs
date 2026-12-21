@@ -61,14 +61,14 @@ public class DependencyInjectionResolutionTests
         using var scope = app.Services.CreateScope();
         var sp = scope.ServiceProvider;
 
-        // 1. Resolve toàn bộ 14 Controllers từ SportConnect.API
+        // 1. Resolve toàn bộ 15 Controllers từ SportConnect.API (bao gồm MediaController)
         var controllerTypes = typeof(AuthController).Assembly
             .GetTypes()
             .Where(t => !t.IsAbstract && typeof(ControllerBase).IsAssignableFrom(t))
             .OrderBy(t => t.Name)
             .ToList();
 
-        controllerTypes.Should().HaveCount(14);
+        controllerTypes.Should().HaveCount(15);
         foreach (var controllerType in controllerTypes)
         {
             sp.GetRequiredService(controllerType).Should().BeOfType(controllerType);

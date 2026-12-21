@@ -219,4 +219,54 @@ public class BookingService : IBookingService
 
         return await BookingDtoMapper.MapToDtosAsync(_unitOfWork, bookings);
     }
+
+    public async Task<BookingDto> GetBookingByIdAsync(Guid bookingId, Guid requesterId, bool isAdmin)
+    {
+        var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(bookingId)
+            ?? throw new NotFoundException("Không tìm thấy đơn đặt sân.", ErrorCodes.BookingNotFound);
+
+        var court = await _unitOfWork.Repository<Court>().GetByIdAsync(booking.CourtId);
+        var venue = court != null ? await _unitOfWork.Repository<Venue>().GetByIdAsync(court.VenueId) : null;
+        var isOwner = venue != null && venue.OwnerId == requesterId;
+
+        if (!isAdmin && booking.BookerId != requesterId && !isOwner)
+        {
+            throw new ForbiddenException("Bạn không có quyền xem đơn đặt sân này.", ErrorCodes.BookingForbidden);
+        }
+
+        var mapped = await BookingDtoMapper.MapToDtosAsync(
+            _unitOfWork,
+            new List<Booking> { booking },
+            includeBookerDetails: isAdmin || isOwner,
+            preloadedCourts: court != null ? new Dictionary<Guid, Court> { [court.Id] = court } : null,
+            preloadedVenues: venue != null ? new Dictionary<Guid, Venue> { [venue.Id] = venue } : null);
+
+        return mapped.First();
+    }
+
+    public async Task<bool> CancelBookingAsync(Guid bookingId, Guid userId)
+    {
+        var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(bookingId)
+            ?? throw new NotFoundException("Không tìm thấy đơn đặt sân.", ErrorCodes.BookingNotFound);
+
+        if (booking.BookerId != userId)
+        {
+            throw new ForbiddenException("Bạn không có quyền hủy đơn đặt sân này.", ErrorCodes.BookingForbidden);
+        }
+
+        var isUnpaid = string.Equals(booking.Status, "PENDING", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(booking.Status, "HOLDING", StringComparison.OrdinalIgnoreCase);
+
+        if (!isUnpaid)
+        {
+            throw new BadRequestException(
+                "Chỉ có thể tự hủy đơn chưa thanh toán (PENDING/HOLDING). Đơn đã xác nhận vui lòng liên hệ chủ sân.",
+                ErrorCodes.BookingCancelUnpaidOnly);
+        }
+
+        booking.Status = "CANCELLED";
+        _unitOfWork.WriteRepository<Booking>().Update(booking);
+        await _unitOfWork.CompleteAsync();
+        return true;
+    }
 }

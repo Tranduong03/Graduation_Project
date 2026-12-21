@@ -358,5 +358,65 @@
   "NOTIF_MATCH_CANCELLED_TITLE": {
     "vi": "Kèo đấu bị HỦY ⚠️",
     "en": "Match CANCELLED ⚠️"
+  },
+  "BOOKING_NOT_FOUND": {
+    "vi": "Không tìm thấy đơn đặt sân.",
+    "en": "Booking not found."
+  },
+  "BOOKING_FORBIDDEN": {
+    "vi": "Bạn không có quyền thao tác với đơn đặt sân này.",
+    "en": "You do not have permission to access or modify this booking."
+  },
+  "BOOKING_CANCEL_UNPAID_ONLY": {
+    "vi": "Chỉ có thể tự hủy đơn chưa thanh toán (PENDING/HOLDING). Đơn đã xác nhận vui lòng liên hệ chủ sân.",
+    "en": "Only unpaid bookings (PENDING/HOLDING) can be cancelled by the user. Please contact the venue owner for confirmed bookings."
+  },
+  "BOOKING_INVALID_STATUS": {
+    "vi": "Trạng thái đơn đặt sân không hợp lệ.",
+    "en": "Invalid booking status."
+  },
+  "OWNER_VENUE_INVALID_STATUS_TRANSITION": {
+    "vi": "Chỉ có thể chuyển trạng thái cơ sở giữa ACTIVE và INACTIVE.",
+    "en": "Venue status can only be toggled between ACTIVE and INACTIVE."
+  },
+  "MATCH_CANNOT_UPDATE_CLOSED": {
+    "vi": "Không thể cập nhật kèo đấu đã hủy hoặc đã hoàn tất.",
+    "en": "Cannot update a cancelled or completed match."
+  },
+  "MATCH_INVALID_MAX_PLAYERS": {
+    "vi": "Số lượng người chơi tối đa không hợp lệ hoặc nhỏ hơn số người đã tham gia hiện tại.",
+    "en": "Max players is invalid or less than the current number of active participants."
+  },
+  "MATCH_ALREADY_COMPLETED": {
+    "vi": "Kèo đấu này đã hoàn tất trước đó.",
+    "en": "This match is already completed."
+  },
+  "REVIEW_NOT_FOUND": {
+    "vi": "Không tìm thấy đánh giá.",
+    "en": "Review not found."
+  },
+  "REVIEW_FORBIDDEN": {
+    "vi": "Bạn không có quyền sửa hoặc xóa đánh giá này.",
+    "en": "You do not have permission to modify or delete this review."
+  },
+  "MEDIA_FILE_REQUIRED": {
+    "vi": "Vui lòng chọn tệp hình ảnh để tải lên.",
+    "en": "Please provide an image file to upload."
+  },
+  "MEDIA_FILE_TOO_LARGE": {
+    "vi": "Kích thước tệp vượt quá giới hạn cho phép (tối đa 5MB).",
+    "en": "File size exceeds the maximum allowed limit (5MB)."
+  },
+  "MEDIA_INVALID_FILE_TYPE": {
+    "vi": "Định dạng tệp không hợp lệ. Chỉ chấp nhận ảnh JPG, JPEG, PNG, WEBP.",
+    "en": "Invalid file type. Only JPG, JPEG, PNG, and WEBP images are allowed."
+  },
+  "MEDIA_UPLOAD_FAILED": {
+    "vi": "Tải tệp lên Cloudinary thất bại. Vui lòng thử lại sau.",
+    "en": "Failed to upload file to Cloudinary. Please try again later."
+  },
+  "MEDIA_NOT_CONFIGURED": {
+    "vi": "Hệ thống chưa cấu hình dịch vụ lưu trữ Cloudinary.",
+    "en": "Cloudinary media storage is not configured."
   }
 }

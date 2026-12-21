@@ -23,6 +23,29 @@ public class UserProfileService : IUserProfileService
         return user == null ? null : MapToProfileDto(user);
     }
 
+    public async Task<PublicUserProfileDto?> GetPublicUserProfileAsync(Guid userId)
+    {
+        var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId);
+        if (user == null || !user.Status || MatchStatuses.IsGuestEmail(user.Email))
+        {
+            return null;
+        }
+
+        return new PublicUserProfileDto
+        {
+            Id = user.Id,
+            Username = user.Username,
+            FullName = user.FullName,
+            AvatarUrl = user.AvatarUrl,
+            TrustScore = user.TrustScore,
+            FavPosition = user.FavPosition,
+            SportsLevel = user.SportsLevel,
+            PreferredSports = user.PreferredSports,
+            PreferredLocations = user.PreferredLocations,
+            CreatedAt = user.CreatedAt
+        };
+    }
+
     public async Task<UserProfileDto> UpdateUserProfileAsync(Guid userId, UpdateProfileDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);

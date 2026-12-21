@@ -31,6 +31,15 @@ public class UserController : BaseApiController
         return OkResponse(profile);
     }
 
+    [HttpGet("{id:guid}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetPublicProfile(Guid id)
+    {
+        var profile = await _userProfileService.GetPublicUserProfileAsync(id);
+        if (profile == null) return FailNotFound("Không tìm thấy người dùng.");
+        return OkResponse(profile);
+    }
+
     [HttpPut("profile")]
     [Authorize]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)

@@ -7,7 +7,7 @@ public class StaffVenuePermission
     public string Permission  { get; set; } = string.Empty;
     public Guid GrantedBy     { get; set; }
     public DateTime GrantedAt { get; set; } = DateTime.Now;
-    public User Staff   { get; set; } = null!;
-    public Venue Venue  { get; set; } = null!;
-    public User Granter { get; set; } = null!;
+    public User Staff         { get; set; } = null!;
+    public Venue Venue        { get; set; } = null!;
+    public User Granter       { get; set; } = null!;
 }

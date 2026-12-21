@@ -22,7 +22,15 @@ public class MatchController : BaseApiController
         return OkResponse(matches);
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("my-matches")]
+    [Authorize]
+    public async Task<IActionResult> GetMyMatches([FromQuery] string? status)
+    {
+        var matches = await _matchService.GetMyMatchesAsync(GetUserId(), status);
+        return OkResponse(matches);
+    }
+
+    [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetMatch(Guid id)
     {
         var match = await _matchService.GetMatchByIdAsync(id);
@@ -36,6 +44,14 @@ public class MatchController : BaseApiController
     {
         var match = await _matchService.CreateMatchAsync(GetUserId(), dto);
         return OkResponse(match, "Tạo trận đấu thành công!");
+    }
+
+    [HttpPut("{id:guid}")]
+    [Authorize]
+    public async Task<IActionResult> UpdateMatch(Guid id, [FromBody] UpdateMatchDto dto)
+    {
+        var match = await _matchService.UpdateMatchAsync(id, GetUserId(), dto);
+        return OkResponse(match, "Cập nhật trận đấu thành công!");
     }
 
     [HttpPost("{id}/join")]
@@ -68,6 +84,22 @@ public class MatchController : BaseApiController
     {
         await _matchService.LeaveMatchAsync(id, GetUserId());
         return OkMessage("Đã rời trận đấu thành công!");
+    }
+
+    [HttpDelete("{id:guid}/players/{userId:guid}")]
+    [Authorize]
+    public async Task<IActionResult> RemovePlayer(Guid id, Guid userId)
+    {
+        await _matchService.RemovePlayerAsync(id, GetUserId(), userId);
+        return OkMessage("Đã xóa người chơi khỏi trận đấu!");
+    }
+
+    [HttpPut("{id:guid}/complete")]
+    [Authorize]
+    public async Task<IActionResult> CompleteMatch(Guid id)
+    {
+        await _matchService.CompleteMatchAsync(id, GetUserId());
+        return OkMessage("Đã đánh dấu trận đấu hoàn tất!");
     }
 
     [HttpDelete("{id}")]

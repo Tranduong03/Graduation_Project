@@ -126,7 +126,7 @@ public class BookingServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new OwnerBookingService(uow);
+        var service = new OwnerBookingService(uow, new PricingRuleSelector());
 
         (await service.UpdateBookingStatusAsync(booking.Id, Guid.NewGuid(), "CONFIRMED")).Should().BeFalse();
         (await service.UpdateBookingStatusAsync(booking.Id, ownerId, "CONFIRMED")).Should().BeTrue();
@@ -158,7 +158,7 @@ public class BookingServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new OwnerBookingService(uow);
+        var service = new OwnerBookingService(uow, new PricingRuleSelector());
 
         var stats = await service.GetOwnerDashboardStatsAsync(ownerId);
         stats.TodayBookings.Should().Be(1);

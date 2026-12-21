@@ -43,6 +43,7 @@ public static class ServiceCollectionExtensions
         services.Configure<VnPaySettings>(configuration.GetSection(VnPaySettings.SectionName));
         services.Configure<AdminSettings>(configuration.GetSection(AdminSettings.SectionName));
         services.Configure<CorsSettings>(configuration.GetSection(CorsSettings.SectionName));
+        services.Configure<CloudinarySettings>(configuration.GetSection(CloudinarySettings.SectionName));
 
         // Localization
         services.AddSingleton<ILocalizationService>(_ => new JsonLocalizationService(localizationFilePath));
@@ -62,6 +63,10 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IExternalAuthProvider, GoogleAuthProvider>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        services.AddHttpClient<IMediaStorageService, CloudinaryMediaStorageService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
         });
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailService, EmailService>();

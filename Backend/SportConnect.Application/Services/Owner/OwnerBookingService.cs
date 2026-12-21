@@ -2,6 +2,7 @@ using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 using SportConnect.Application.Interfaces.Repositories;
 using SportConnect.Application.Interfaces.Services;
 using SportConnect.Application.Services.Bookings;
@@ -19,12 +20,22 @@ public class OwnerBookingService : IOwnerBookingService
         "COMPLETED"
     };
 
-    private readonly IUnitOfWork _unitOfWork;
+    private static readonly HashSet<string> AllowedOwnerCreateStatuses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "HOLDING",
+        "PENDING",
+        "CONFIRMED"
+    };
 
-    public OwnerBookingService(IUnitOfWork unitOfWork)
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IPricingRuleSelector _pricingRuleSelector;
+
+    public OwnerBookingService(IUnitOfWork unitOfWork, IPricingRuleSelector pricingRuleSelector)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(pricingRuleSelector);
         _unitOfWork = unitOfWork;
+        _pricingRuleSelector = pricingRuleSelector;
     }
 
     public async Task<IEnumerable<BookingDto>> GetOwnerBookingsAsync(Guid ownerId)
@@ -51,6 +62,118 @@ public class OwnerBookingService : IOwnerBookingService
             includeBookerDetails: true,
             preloadedCourts: courts.ToDictionary(c => c.Id),
             preloadedVenues: venues.ToDictionary(v => v.Id));
+    }
+
+    public async Task<BookingDto> CreateOwnerBookingAsync(Guid ownerId, CreateOwnerBookingDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        var normalizedStatus = string.IsNullOrWhiteSpace(dto.Status)
+            ? "CONFIRMED"
+            : dto.Status.Trim().ToUpperInvariant();
+
+        if (!AllowedOwnerCreateStatuses.Contains(normalizedStatus))
+        {
+            throw new BadRequestException("Trạng thái khởi tạo đơn đặt sân không hợp lệ.", ErrorCodes.BookingInvalidStatus);
+        }
+
+        var court = await _unitOfWork.Repository<Court>().GetByIdAsync(dto.CourtId)
+            ?? throw new NotFoundException("Court not found", ErrorCodes.BookingCourtNotFound);
+
+        if (!string.Equals(court.Status, "AVAILABLE", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException("Sân con hiện không khả dụng để đặt lịch.", ErrorCodes.BookingCourtUnavailable);
+        }
+
+        var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(court.VenueId)
+            ?? throw new NotFoundException("Venue not found", ErrorCodes.BookingVenueNotFound);
+
+        if (venue.OwnerId != ownerId)
+        {
+            throw new ForbiddenException("Bạn không có quyền tạo đơn cho cơ sở này.", ErrorCodes.OwnerVenueUnauthorized);
+        }
+
+        if (!string.Equals(venue.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException("Cơ sở thể thao hiện chưa được kích hoạt hoặc đang tạm ngưng.", ErrorCodes.BookingVenueInactive);
+        }
+
+        if (dto.EndTime <= dto.StartTime)
+        {
+            throw new BadRequestException("End time must be after start time", ErrorCodes.BookingInvalidTimeRange);
+        }
+
+        if (dto.StartTime.Date != dto.EndTime.Date ||
+            dto.StartTime.TimeOfDay < venue.OperatingStartHour ||
+            dto.EndTime.TimeOfDay > venue.OperatingEndHour)
+        {
+            throw new BadRequestException("Khung giờ đặt nằm ngoài giờ hoạt động của cơ sở.", ErrorCodes.BookingOutsideOperatingHours);
+        }
+
+        if (dto.StartTime < VietnamTime.Now)
+        {
+            throw new BadRequestException("Cannot book in the past", ErrorCodes.BookingPastTime);
+        }
+
+        var bookerId = ownerId;
+        if (dto.BookerId.HasValue && dto.BookerId.Value != Guid.Empty)
+        {
+            var customer = await _unitOfWork.Repository<User>().GetByIdAsync(dto.BookerId.Value)
+                ?? throw new NotFoundException("Không tìm thấy tài khoản khách hàng.", ErrorCodes.AuthUserNotFound);
+            bookerId = customer.Id;
+        }
+
+        var priceRules = (await _unitOfWork.ReadRepository<PriceRule>()
+            .FindAsync(p => p.VenueId == court.VenueId))
+            .ToList();
+
+        var totalPrice = _pricingRuleSelector.CalculateTotalPrice(dto.StartTime, dto.EndTime, priceRules);
+
+        var booking = new Booking
+        {
+            BookerId = bookerId,
+            CourtId = dto.CourtId,
+            StartTime = dto.StartTime,
+            EndTime = dto.EndTime,
+            TotalPrice = totalPrice,
+            Status = normalizedStatus,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _unitOfWork.BeginTransactionAsync();
+        try
+        {
+            await _unitOfWork.AcquireAppLockAsync($"booking:court:{dto.CourtId}");
+
+            var existingBookings = await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
+                b.CourtId == dto.CourtId &&
+                b.Status != "CANCELLED" &&
+                b.StartTime < dto.EndTime &&
+                b.EndTime > dto.StartTime);
+
+            if (existingBookings.Any())
+            {
+                throw new BadRequestException("The selected time slot is no longer available.", ErrorCodes.BookingSlotUnavailable);
+            }
+
+            await _unitOfWork.WriteRepository<Booking>().AddAsync(booking);
+            await _unitOfWork.CompleteAsync();
+            await _unitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync();
+            throw;
+        }
+
+        var mapped = await BookingDtoMapper.MapToDtosAsync(
+            _unitOfWork,
+            new List<Booking> { booking },
+            includeBookerDetails: true,
+            preloadedCourts: new Dictionary<Guid, Court> { [court.Id] = court },
+            preloadedVenues: new Dictionary<Guid, Venue> { [venue.Id] = venue });
+
+        return mapped.First();
     }
 
     public async Task<bool> UpdateBookingStatusAsync(Guid bookingId, Guid ownerId, string status)

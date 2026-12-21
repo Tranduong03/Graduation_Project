@@ -38,6 +38,10 @@ public static class ErrorCodes
     public const string BookingVenueInactive = "BOOKING_VENUE_INACTIVE";
     public const string BookingCourtUnavailable = "BOOKING_COURT_UNAVAILABLE";
     public const string BookingOutsideOperatingHours = "BOOKING_OUTSIDE_OPERATING_HOURS";
+    public const string BookingNotFound = "BOOKING_NOT_FOUND";
+    public const string BookingForbidden = "BOOKING_FORBIDDEN";
+    public const string BookingCancelUnpaidOnly = "BOOKING_CANCEL_UNPAID_ONLY";
+    public const string BookingInvalidStatus = "BOOKING_INVALID_STATUS";
 
     // Match
     public const string MatchNotFound = "MATCH_NOT_FOUND";
@@ -56,6 +60,9 @@ public static class ErrorCodes
     public const string MatchInvalidAttendanceStatus = "MATCH_INVALID_ATTENDANCE_STATUS";
     public const string MatchCancelled = "MATCH_CANCELLED";
     public const string MatchAlreadyFull = "MATCH_ALREADY_FULL";
+    public const string MatchCannotUpdateClosed = "MATCH_CANNOT_UPDATE_CLOSED";
+    public const string MatchInvalidMaxPlayers = "MATCH_INVALID_MAX_PLAYERS";
+    public const string MatchAlreadyCompleted = "MATCH_ALREADY_COMPLETED";
 
     // Owner Venue
     public const string OwnerVenueNotFound = "OWNER_VENUE_NOT_FOUND";
@@ -63,6 +70,7 @@ public static class ErrorCodes
     public const string OwnerVenueImageNotFound = "OWNER_VENUE_IMAGE_NOT_FOUND";
     public const string OwnerVenueCourtNotFound = "OWNER_VENUE_COURT_NOT_FOUND";
     public const string OwnerVenueUnsupportedSportType = "OWNER_VENUE_UNSUPPORTED_SPORT_TYPE";
+    public const string OwnerVenueInvalidStatusTransition = "OWNER_VENUE_INVALID_STATUS_TRANSITION";
 
     // Review
     public const string ReviewInvalidRating = "REVIEW_INVALID_RATING";
@@ -70,6 +78,8 @@ public static class ErrorCodes
     public const string ReviewOwnBookingOnly = "REVIEW_OWN_BOOKING_ONLY";
     public const string ReviewConfirmedBookingOnly = "REVIEW_CONFIRMED_BOOKING_ONLY";
     public const string ReviewAlreadyExists = "REVIEW_ALREADY_EXISTS";
+    public const string ReviewNotFound = "REVIEW_NOT_FOUND";
+    public const string ReviewForbidden = "REVIEW_FORBIDDEN";
 
     // Team
     public const string TeamCreatorNotFound = "TEAM_CREATOR_NOT_FOUND";
@@ -97,4 +107,11 @@ public static class ErrorCodes
     public const string PaymentInvalidOrderStatus = "PAYMENT_INVALID_ORDER_STATUS";
     public const string PaymentUnsupportedProvider = "PAYMENT_UNSUPPORTED_PROVIDER";
     public const string PaymentUnsupportedServiceType = "PAYMENT_UNSUPPORTED_SERVICE_TYPE";
+
+    // Media
+    public const string MediaFileRequired = "MEDIA_FILE_REQUIRED";
+    public const string MediaFileTooLarge = "MEDIA_FILE_TOO_LARGE";
+    public const string MediaInvalidFileType = "MEDIA_INVALID_FILE_TYPE";
+    public const string MediaUploadFailed = "MEDIA_UPLOAD_FAILED";
+    public const string MediaNotConfigured = "MEDIA_NOT_CONFIGURED";
 }

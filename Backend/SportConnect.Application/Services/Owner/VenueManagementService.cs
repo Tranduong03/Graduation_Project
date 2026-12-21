@@ -1,5 +1,7 @@
 using SportConnect.Application.DTOs.Owner;
+using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
+using SportConnect.Core.Exceptions;
 using SportConnect.Application.Interfaces.Repositories;
 using SportConnect.Application.Interfaces.Services;
 
@@ -73,6 +75,30 @@ public class VenueManagementService : IVenueManagementService
         await _unitOfWork.CompleteAsync();
 
         return await GetVenueDetailAsync(venueId, ownerId);
+    }
+
+    public async Task<VenueDto> UpdateVenueStatusAsync(Guid venueId, Guid ownerId, string status)
+    {
+        var venue = await OwnerVenueAccessHelper.EnsureVenueOwnershipAsync(_unitOfWork, venueId, ownerId);
+
+        var currentAllowed = string.Equals(venue.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(venue.Status, "INACTIVE", StringComparison.OrdinalIgnoreCase);
+
+        var normalizedTarget = (status ?? string.Empty).Trim().ToUpperInvariant();
+        var targetAllowed = normalizedTarget is "ACTIVE" or "INACTIVE";
+
+        if (!currentAllowed || !targetAllowed)
+        {
+            throw new BadRequestException(
+                "Chỉ có thể chuyển trạng thái cơ sở giữa ACTIVE và INACTIVE.",
+                ErrorCodes.OwnerVenueInvalidStatusTransition);
+        }
+
+        venue.Status = normalizedTarget;
+        _unitOfWork.WriteRepository<Venue>().Update(venue);
+        await _unitOfWork.CompleteAsync();
+
+        return (await GetVenueDetailAsync(venueId, ownerId))!;
     }
 
     private static VenueDto MapToVenueDto(Venue venue, IEnumerable<VenueImage> images)

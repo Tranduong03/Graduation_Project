@@ -3,6 +3,7 @@ using SportConnect.Core.Entities;
 using SportConnect.Infrastructure.Persistence.Repositories;
 using SportConnect.UnitTests.Helpers;
 using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Services.Bookings;
 using SportConnect.Application.Services.Owner;
 
 namespace SportConnect.UnitTests.Wave3;
@@ -59,7 +60,7 @@ public class OwnerBookingServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        IOwnerBookingService service = new OwnerBookingService(uow);
+        IOwnerBookingService service = new OwnerBookingService(uow, new PricingRuleSelector());
 
         (await service.GetOwnerBookingsAsync(otherOwnerId)).Should().BeEmpty();
         var ownerBookings = (await service.GetOwnerBookingsAsync(ownerId)).ToList();
@@ -100,7 +101,7 @@ public class OwnerBookingServiceTests
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
-        var service = new OwnerBookingService(uow);
+        var service = new OwnerBookingService(uow, new PricingRuleSelector());
 
         var stats = await service.GetOwnerDashboardStatsAsync(ownerId);
         stats.TodayBookings.Should().Be(0);

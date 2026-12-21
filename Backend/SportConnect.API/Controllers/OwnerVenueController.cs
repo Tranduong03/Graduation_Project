@@ -50,6 +50,13 @@ public class OwnerVenueController : BaseApiController
         return OkResponse(venue, "Cập nhật thông tin cơ sở thành công.");
     }
 
+    [HttpPatch("{id:guid}/status")]
+    public async Task<IActionResult> UpdateVenueStatus(Guid id, [FromBody] UpdateVenueStatusDto dto)
+    {
+        var venue = await _venueManagementService.UpdateVenueStatusAsync(id, GetUserId(), dto.Status);
+        return OkResponse(venue, $"Cập nhật trạng thái cơ sở thành công ({venue.Status}).");
+    }
+
     // --- Venue Images Management ---
 
     [HttpPost("{id}/images")]
