@@ -29,7 +29,7 @@ public class VnPayAndPaymentControllerTests
             TmnCode = "TESTTMN01",
             HashSecret = "TEST_SECRET_KEY_1234567890ABCDEF",
             BaseUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-            ReturnUrl = "https://localhost:5001/api/payment/vnpay-callback",
+            ReturnUrl = "https://localhost:5001/api/payments/vnpay-callback",
             FrontendResultUrl = frontendResultUrl,
             AllowReturnUrlConfirm = allowReturnConfirm
         });

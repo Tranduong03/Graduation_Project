@@ -4,7 +4,7 @@ using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/notifications")]
 [Authorize]
 public class NotificationsController : BaseApiController
 {
@@ -35,7 +35,7 @@ public class NotificationsController : BaseApiController
         return OkResponse(count);
     }
 
-    [HttpPost("{id}/read")]
+    [HttpPatch("{id}/read")]
     public async Task<IActionResult> MarkAsRead(Guid id)
     {
         var userId = TryGetUserId();
@@ -45,7 +45,7 @@ public class NotificationsController : BaseApiController
         return OkMessage();
     }
 
-    [HttpPost("read-all")]
+    [HttpPatch("read-all")]
     public async Task<IActionResult> MarkAllAsRead()
     {
         var userId = TryGetUserId();

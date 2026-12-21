@@ -7,7 +7,7 @@ using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/auth")]
 public class AuthController : BaseApiController
 {
     private readonly IAuthService _authService;

@@ -7,7 +7,7 @@ using SportConnect.Core.Constants;
 
 namespace SportConnect.API.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/admin")]
 [Authorize(Roles = AppRoles.Admin)]
 public class AdminController : BaseApiController
 {
@@ -57,7 +57,7 @@ public class AdminController : BaseApiController
     /// <summary>
     /// Bật / Tắt hoạt động của cơ sở sân (ACTIVE ↔ INACTIVE)
     /// </summary>
-    [HttpPost("venues/{venueId:guid}/toggle-status")]
+    [HttpPatch("venues/{venueId:guid}/status")]
     public async Task<IActionResult> ToggleVenueStatus(Guid venueId)
     {
         var newStatus = await _adminService.ToggleVenueStatusAsync(venueId);
@@ -131,7 +131,7 @@ public class AdminController : BaseApiController
     /// <summary>
     /// Khóa / Mở khóa tài khoản người dùng
     /// </summary>
-    [HttpPost("users/{userId:guid}/toggle-status")]
+    [HttpPatch("users/{userId:guid}/status")]
     public async Task<IActionResult> ToggleUserStatus(Guid userId)
     {
         await _adminService.ToggleUserStatusAsync(userId);

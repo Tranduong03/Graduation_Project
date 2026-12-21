@@ -4,10 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportConnect.Application.DTOs.Admin;
 using SportConnect.Application.Interfaces.Services;
+using SportConnect.Core.Constants;
 
 namespace SportConnect.API.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/sport-categories")]
 [ApiController]
 public class SportCategoriesController : ControllerBase
 {
@@ -36,7 +37,7 @@ public class SportCategoriesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = AppRoles.Admin)]
     public async Task<ActionResult<SportCategoryDto>> Create([FromBody] CreateSportCategoryDto dto)
     {
         var category = await _sportCategoryService.CreateAsync(dto);
@@ -44,7 +45,7 @@ public class SportCategoriesController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = AppRoles.Admin)]
     public async Task<ActionResult> Update(int id, [FromBody] CreateSportCategoryDto dto)
     {
         var result = await _sportCategoryService.UpdateAsync(id, dto);
@@ -53,7 +54,7 @@ public class SportCategoriesController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = AppRoles.Admin)]
     public async Task<ActionResult> Delete(int id)
     {
         var result = await _sportCategoryService.DeleteAsync(id);

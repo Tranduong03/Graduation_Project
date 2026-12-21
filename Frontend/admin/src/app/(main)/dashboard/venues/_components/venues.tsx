@@ -141,7 +141,7 @@ export function Venues() {
 
     setTogglingId(venue.id);
     try {
-      const res = (await apiClient.post(`/api/admin/venues/${venue.id}/toggle-status`)) as unknown as ApiResponse<{
+      const res = (await apiClient.patch(`/api/admin/venues/${venue.id}/status`)) as unknown as ApiResponse<{
         id: string;
         status: string;
       }>;

@@ -46,7 +46,7 @@ export const bookingService = {
 
   getPaymentUrl: (bookingId: string): Promise<string> => {
     return axiosClient
-      .get(`/payment/vnpay/${bookingId}`)
+      .get(`/payments/vnpay/${bookingId}`)
       .then((res) => (res as unknown as { paymentUrl: string }).paymentUrl);
   },
 };

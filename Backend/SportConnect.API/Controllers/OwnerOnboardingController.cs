@@ -5,7 +5,7 @@ using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/owner-onboarding")]
 [Authorize]
 public class OwnerOnboardingController : BaseApiController
 {

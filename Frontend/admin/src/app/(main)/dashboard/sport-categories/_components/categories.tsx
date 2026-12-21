@@ -74,7 +74,7 @@ export function SportCategories() {
   const fetchCategories = React.useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = (await apiClient.get("/api/SportCategories")) as unknown as SportCategoryDto[];
+      const res = (await apiClient.get("/api/sport-categories")) as unknown as SportCategoryDto[];
       if (Array.isArray(res)) {
         setCategories(res);
       } else {
@@ -128,10 +128,10 @@ export function SportCategories() {
 
     try {
       if (isEditMode && currentId !== null) {
-        await apiClient.put(`/api/SportCategories/${currentId}`, payload);
+        await apiClient.put(`/api/sport-categories/${currentId}`, payload);
         toast.success("Cập nhật môn thể thao thành công!");
       } else {
-        await apiClient.post("/api/SportCategories", payload);
+        await apiClient.post("/api/sport-categories", payload);
         toast.success("Thêm môn thể thao thành công!");
       }
       setIsOpen(false);
@@ -150,7 +150,7 @@ export function SportCategories() {
   const handleDeleteSubmit = async () => {
     if (deleteId === null) return;
     try {
-      await apiClient.delete(`/api/SportCategories/${deleteId}`);
+      await apiClient.delete(`/api/sport-categories/${deleteId}`);
       toast.success("Đã xóa môn thể thao thành công.");
       setIsDeleteOpen(false);
       await fetchCategories();

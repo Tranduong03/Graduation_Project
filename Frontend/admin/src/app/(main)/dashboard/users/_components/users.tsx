@@ -179,7 +179,7 @@ export function Users() {
 
   const handleToggleStatus = async (userId: string) => {
     try {
-      const res = (await apiClient.post(`/api/admin/users/${userId}/toggle-status`)) as unknown as ApiResponse<null>;
+      const res = (await apiClient.patch(`/api/admin/users/${userId}/status`)) as unknown as ApiResponse<null>;
       if (res?.isSuccess) {
         toast.success("Cập nhật trạng thái tài khoản thành công!");
         void fetchUsers();

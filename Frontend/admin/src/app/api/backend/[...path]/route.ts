@@ -8,7 +8,7 @@ import {
   refreshAdminSession,
 } from "@/lib/admin-auth";
 
-const ALLOWED_PREFIXES = ["api/admin", "api/SportCategories", "api/public"];
+const ALLOWED_PREFIXES = ["api/admin", "api/sport-categories", "api/public"];
 
 function isAllowedPath(segments: string[]): string | null {
   if (segments.length === 0 || segments.some((s) => !s || s === "." || s === "..")) {

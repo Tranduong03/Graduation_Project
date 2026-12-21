@@ -17,13 +17,13 @@ export const notificationService = {
 
   markAsRead: (id: string): Promise<boolean> => {
     return axiosClient
-      .post(`/notifications/${id}/read`)
+      .patch(`/notifications/${id}/read`)
       .then((res) => Boolean((res as unknown as ApiResponse<boolean>).isSuccess ?? true));
   },
 
   markAllAsRead: (): Promise<boolean> => {
     return axiosClient
-      .post('/notifications/read-all')
+      .patch('/notifications/read-all')
       .then((res) => Boolean((res as unknown as ApiResponse<boolean>).isSuccess ?? true));
   },
 };

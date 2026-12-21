@@ -96,7 +96,7 @@ export default function ProfilePage() {
     }
 
     // Call refresh-token using axiosClient so the interceptor handles refresh automatically if needed
-    axiosClient.post('/Auth/refresh-token')
+    axiosClient.post('/auth/refresh-token')
       .then((resObj) => {
         const res = resObj as unknown as TokenResponse & { Token?: string };
         const freshToken = res.token || res.Token;

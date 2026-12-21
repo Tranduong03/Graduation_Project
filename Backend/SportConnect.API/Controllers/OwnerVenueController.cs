@@ -98,14 +98,14 @@ public class OwnerVenueController : BaseApiController
 
     // --- Pricing Rules Management ---
 
-    [HttpGet("{id}/pricerules")]
+    [HttpGet("{id}/price-rules")]
     public async Task<IActionResult> GetPriceRules(Guid id)
     {
         var rules = await _venuePricingService.GetPriceRulesAsync(id, GetUserId());
         return OkResponse(rules);
     }
 
-    [HttpPost("{id}/pricerules")]
+    [HttpPost("{id}/price-rules")]
     public async Task<IActionResult> UpsertPriceRules(Guid id, [FromBody] List<UpsertPriceRuleDto> dtos)
     {
         await _venuePricingService.UpsertPriceRulesAsync(id, GetUserId(), dtos);

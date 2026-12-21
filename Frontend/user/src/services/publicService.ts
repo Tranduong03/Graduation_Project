@@ -21,6 +21,6 @@ export const publicService = {
   },
 
   getSportCategories: (): Promise<SportCategoryDto[]> => {
-    return axiosClient.get('/SportCategories') as unknown as Promise<SportCategoryDto[]>;
+    return axiosClient.get('/sport-categories') as unknown as Promise<SportCategoryDto[]>;
   },
 };

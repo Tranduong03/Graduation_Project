@@ -4,7 +4,7 @@ using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/favorite-venues")]
 [Authorize]
 public class FavoriteVenuesController : BaseApiController
 {

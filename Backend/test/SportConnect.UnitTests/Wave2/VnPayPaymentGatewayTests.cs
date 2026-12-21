@@ -15,7 +15,7 @@ public class VnPayPaymentGatewayTests
             TmnCode = tmnCode,
             HashSecret = "TEST_SECRET_KEY_1234567890ABCDEF",
             BaseUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-            ReturnUrl = "https://localhost:5001/api/payment/vnpay-callback",
+            ReturnUrl = "https://localhost:5001/api/payments/vnpay-callback",
             FrontendResultUrl = "http://localhost:5173/payment-result"
         });
 

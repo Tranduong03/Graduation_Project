@@ -15,15 +15,15 @@ import type {
 
 export const ownerService = {
   getOnboardingStatus: (): Promise<ApiResponse<OwnerOnboardingStatusDto>> => {
-    return axiosClient.get('/OwnerOnboarding/status') as unknown as Promise<ApiResponse<OwnerOnboardingStatusDto>>;
+    return axiosClient.get('/owner-onboarding/status') as unknown as Promise<ApiResponse<OwnerOnboardingStatusDto>>;
   },
 
   saveDraft: (data: OwnerOnboardingPayload): Promise<ApiMessageResponse> => {
-    return axiosClient.post('/OwnerOnboarding/save-draft', data) as unknown as Promise<ApiMessageResponse>;
+    return axiosClient.post('/owner-onboarding/save-draft', data) as unknown as Promise<ApiMessageResponse>;
   },
 
   submitOnboarding: (data: OwnerOnboardingPayload): Promise<ApiMessageResponse> => {
-    return axiosClient.post('/OwnerOnboarding/submit', data) as unknown as Promise<ApiMessageResponse>;
+    return axiosClient.post('/owner-onboarding/submit', data) as unknown as Promise<ApiMessageResponse>;
   },
 
   // --- Venue Management ---
@@ -85,13 +85,13 @@ export const ownerService = {
   // --- Pricing ---
   getPriceRules: (venueId: string): Promise<PriceRuleDto[]> => {
     return axiosClient
-      .get(`/owner/venues/${venueId}/pricerules`)
+      .get(`/owner/venues/${venueId}/price-rules`)
       .then((res) => (res as unknown as ApiResponse<PriceRuleDto[]>).data);
   },
 
   upsertPriceRules: (venueId: string, data: UpsertPriceRuleDto[]): Promise<PriceRuleDto[]> => {
     return axiosClient
-      .post(`/owner/venues/${venueId}/pricerules`, data)
+      .post(`/owner/venues/${venueId}/price-rules`, data)
       .then((res) => (res as unknown as ApiResponse<PriceRuleDto[]>).data);
   },
 };

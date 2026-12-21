@@ -11,7 +11,7 @@ using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.API.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/payments")]
 public class PaymentController : BaseApiController
 {
     private readonly IPaymentService _paymentService;

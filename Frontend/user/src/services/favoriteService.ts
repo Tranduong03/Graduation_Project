@@ -5,13 +5,13 @@ import type { FavoriteVenueDto } from '../types/venue';
 export const favoriteService = {
   getMyFavorites: (): Promise<FavoriteVenueDto[]> => {
     return axiosClient
-      .get('/FavoriteVenues')
+      .get('/favorite-venues')
       .then((res) => (res as unknown as ApiResponse<FavoriteVenueDto[]>).data);
   },
 
   toggleFavorite: (venueId: string): Promise<{ isFavorite: boolean }> => {
     return axiosClient
-      .post(`/FavoriteVenues/${venueId}/toggle`)
+      .post(`/favorite-venues/${venueId}/toggle`)
       .then((res) => (res as unknown as ApiResponse<{ isFavorite: boolean }>).data);
   },
 };
