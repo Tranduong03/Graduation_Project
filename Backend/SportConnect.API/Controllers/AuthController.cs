@@ -32,7 +32,7 @@ public class AuthController : ControllerBase
     /// </summary>
     [HttpPost("admin-login")]
     [EnableRateLimiting("auth-strict")]
-    public async Task<IActionResult> AdminLogin([FromBody] AdminLoginDto dto)
+    public async Task<IActionResult> AdminLogin([FromBody] LoginDto dto)
     {
         var result = await _authService.AdminLoginAsync(dto);
         return Ok(new { isSuccess = true, token = result.Token, refreshToken = result.RefreshToken });
@@ -131,9 +131,6 @@ public class AuthController : ControllerBase
     [EnableRateLimiting("auth-strict")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Email))
-            return BadRequest(new { isSuccess = false, message = "Email không được để trống." });
-
         await _authService.ForgotPasswordAsync(dto);
         return Ok(new { isSuccess = true, message = "Nếu email tồn tại trong hệ thống, mã xác thực đã được gửi vào email của bạn." });
     }

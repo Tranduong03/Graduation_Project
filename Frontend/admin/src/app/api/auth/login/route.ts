@@ -10,14 +10,23 @@ import {
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json()) as { username?: string; password?: string };
+    const body = (await req.json()) as { username?: string; usernameOrEmail?: string; password?: string };
+    const usernameOrEmail = (body.usernameOrEmail ?? body.username ?? "").trim();
+    const password = body.password ?? "";
+
+    if (!usernameOrEmail || !password) {
+      return NextResponse.json(
+        { isSuccess: false, message: "Vui lòng nhập đầy đủ tài khoản và mật khẩu." },
+        { status: 400 },
+      );
+    }
 
     const backendRes = await fetch(`${getBackendBaseUrl()}/api/auth/admin-login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        username: body.username ?? "",
-        password: body.password ?? "",
+        usernameOrEmail,
+        password,
       }),
       cache: "no-store",
     });

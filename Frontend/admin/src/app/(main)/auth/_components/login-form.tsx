@@ -15,7 +15,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 
 const formSchema = z.object({
-  username: z.string().min(2, { message: "Tên đăng nhập phải có ít nhất 2 ký tự." }),
+  username: z.string().trim().min(2, { message: "Tên đăng nhập phải có ít nhất 2 ký tự." }),
   password: z.string().min(4, { message: "Mật khẩu phải có ít nhất 4 ký tự." }),
 });
 

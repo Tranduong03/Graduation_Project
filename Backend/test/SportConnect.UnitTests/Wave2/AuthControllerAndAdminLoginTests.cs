@@ -62,7 +62,7 @@ public class AuthControllerAndAdminLoginTests
     [Fact]
     public async Task AuthController_AdminLogin_DelegatesDirectlyToIAuthService()
     {
-        var dto = new AdminLoginDto { Username = "admin", Password = "123" };
+        var dto = new LoginDto { UsernameOrEmail = "admin", Password = "123" };
         var authMock = new Mock<IAuthService>();
         authMock.Setup(a => a.AdminLoginAsync(dto))
             .ReturnsAsync(new AuthResultDto { Token = "jwt-token", RefreshToken = "refresh-token" });
@@ -113,16 +113,16 @@ public class AuthControllerAndAdminLoginTests
         doc.RootElement.GetProperty("isSuccess").GetBoolean().Should().BeFalse();
 
         // Null/blank username or password returns BadRequestException cleanly
-        await Assert.ThrowsAsync<BadRequestException>(() => authService.AdminLoginAsync(new AdminLoginDto
+        await Assert.ThrowsAsync<BadRequestException>(() => authService.AdminLoginAsync(new LoginDto
         {
-            Username = null!,
+            UsernameOrEmail = null!,
             Password = null!
         }));
 
         // Valid admin login by Email succeeds
-        var loginResult = await authService.AdminLoginAsync(new AdminLoginDto
+        var loginResult = await authService.AdminLoginAsync(new LoginDto
         {
-            Username = "root@test.com",
+            UsernameOrEmail = "root@test.com",
             Password = "Pass123!"
         });
         loginResult.Token.Should().NotBeNullOrWhiteSpace();
@@ -148,15 +148,15 @@ public class AuthControllerAndAdminLoginTests
             new UserRole { UserId = googleOnlyAdmin.Id, RoleId = adminRole.Id });
         await db.SaveChangesAsync();
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => authService.AdminLoginAsync(new AdminLoginDto
+        await Assert.ThrowsAsync<ForbiddenException>(() => authService.AdminLoginAsync(new LoginDto
         {
-            Username = "lockedadmin",
+            UsernameOrEmail = "lockedadmin",
             Password = "Pass123!"
         }));
 
-        (await Assert.ThrowsAsync<BadRequestException>(() => authService.AdminLoginAsync(new AdminLoginDto
+        (await Assert.ThrowsAsync<BadRequestException>(() => authService.AdminLoginAsync(new LoginDto
         {
-            Username = "googleadmin",
+            UsernameOrEmail = "googleadmin",
             Password = "Pass123!"
         }))).ErrorCode.Should().Be(ErrorCodes.AuthNoValidPassword);
     }

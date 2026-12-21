@@ -148,17 +148,17 @@ public class AuthServiceTests
         using var uow = new UnitOfWork(db);
         var authService = CreateAuthService(uow);
 
-        Func<Task> nonAdminCall = () => authService.AdminLoginAsync(new AdminLoginDto
+        Func<Task> nonAdminCall = () => authService.AdminLoginAsync(new LoginDto
         {
-            Username = "normal",
+            UsernameOrEmail = "normal",
             Password = "Pass123!"
         });
         await nonAdminCall.Should().ThrowAsync<BadRequestException>()
             .WithMessage("Bạn không có quyền truy cập trang quản trị.");
 
-        var adminResult = await authService.AdminLoginAsync(new AdminLoginDto
+        var adminResult = await authService.AdminLoginAsync(new LoginDto
         {
-            Username = "superadmin",
+            UsernameOrEmail = "superadmin",
             Password = "Pass123!"
         });
         adminResult.Token.Should().NotBeNullOrWhiteSpace();

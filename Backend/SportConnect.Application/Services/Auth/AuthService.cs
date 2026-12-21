@@ -51,12 +51,12 @@ public class AuthService : IAuthService
         return await IssueAuthTokensAsync(user);
     }
 
-    public async Task<AuthResultDto> AdminLoginAsync(AdminLoginDto adminLoginDto)
+    public async Task<AuthResultDto> AdminLoginAsync(LoginDto loginDto)
     {
-        if (adminLoginDto == null || string.IsNullOrWhiteSpace(adminLoginDto.Username) || string.IsNullOrEmpty(adminLoginDto.Password))
+        if (loginDto == null || string.IsNullOrWhiteSpace(loginDto.UsernameOrEmail) || string.IsNullOrEmpty(loginDto.Password))
             throw new BadRequestException("Tài khoản hoặc mật khẩu không đúng.", ErrorCodes.AuthInvalidCredentials);
 
-        var user = await VerifyPasswordCredentialsAsync(adminLoginDto.Username, adminLoginDto.Password, isAdminLogin: true);
+        var user = await VerifyPasswordCredentialsAsync(loginDto.UsernameOrEmail, loginDto.Password, isAdminLogin: true);
         AuthUserGuard.EnsureActive(user);
 
         var userRoles = (await _unitOfWork.Repository<UserRole>().FindAsync(ur => ur.UserId == user.Id)).ToList();
