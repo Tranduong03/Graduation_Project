@@ -36,7 +36,12 @@ const VenueListCourt = lazy(() => import('./pages/owner/VenueListCourt'));
 const OwnerVenueDetailPage = lazy(() => import('./pages/owner/VenueDetailPage'));
 const OwnerBookingsPage = lazy(() => import('./pages/owner/BookingsPage'));
 const OwnerBookingServicesPage = lazy(() => import('./pages/owner/BookingServicesPage'));
-const OwnerSubFeaturePage = lazy(() => import('./pages/owner/OwnerSubFeaturePage'));
+const OwnerPosPage = lazy(() => import('./pages/owner/subfeatures/OwnerPosPage'));
+const OwnerInventoryPage = lazy(() => import('./pages/owner/subfeatures/OwnerInventoryPage'));
+const OwnerAnalyticsPage = lazy(() => import('./pages/owner/subfeatures/OwnerAnalyticsPage'));
+const OwnerCustomersPage = lazy(() => import('./pages/owner/subfeatures/OwnerCustomersPage'));
+const OwnerVouchersPage = lazy(() => import('./pages/owner/subfeatures/OwnerVouchersPage'));
+const OwnerMonthlyBookingsPage = lazy(() => import('./pages/owner/subfeatures/OwnerMonthlyBookingsPage'));
 const CreateCourtPage = lazy(() => import('./pages/owner/CreateCourtPage'));
 
 // General/Home pages
@@ -172,13 +177,13 @@ function AppRoutes() {
             <Route path="/owner/venues/:id/edit" element={withSuspense(VenuePricePage)} />
             <Route path="/owner/venues/:id/services" element={withSuspense(VenueListCourt)} />
             <Route path="/owner/venues/:id/courts" element={withSuspense(CreateCourtPage)} />
-            <Route path="/owner/pos" element={withSuspense(OwnerSubFeaturePage)} />
-            <Route path="/owner/inventory" element={withSuspense(OwnerSubFeaturePage)} />
-            <Route path="/owner/services" element={withSuspense(OwnerSubFeaturePage)} />
-            <Route path="/owner/analytics" element={withSuspense(OwnerSubFeaturePage)} />
-            <Route path="/owner/customers" element={withSuspense(OwnerSubFeaturePage)} />
-            <Route path="/owner/vouchers" element={withSuspense(OwnerSubFeaturePage)} />
-            <Route path="/owner/monthly-bookings" element={withSuspense(OwnerSubFeaturePage)} />
+            <Route path="/owner/pos" element={withSuspense(OwnerPosPage)} />
+            <Route path="/owner/inventory" element={withSuspense(OwnerInventoryPage)} />
+            <Route path="/owner/services" element={withSuspense(OwnerInventoryPage)} />
+            <Route path="/owner/analytics" element={withSuspense(OwnerAnalyticsPage)} />
+            <Route path="/owner/customers" element={withSuspense(OwnerCustomersPage)} />
+            <Route path="/owner/vouchers" element={withSuspense(OwnerVouchersPage)} />
+            <Route path="/owner/monthly-bookings" element={withSuspense(OwnerMonthlyBookingsPage)} />
           </Route>
 
           {/* Catch-all route */}

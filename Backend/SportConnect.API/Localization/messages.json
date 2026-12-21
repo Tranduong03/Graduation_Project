@@ -418,5 +418,45 @@
   "MEDIA_NOT_CONFIGURED": {
     "vi": "Hệ thống chưa cấu hình dịch vụ lưu trữ Cloudinary.",
     "en": "Cloudinary media storage is not configured."
+  },
+  "PRODUCT_NOT_FOUND": {
+    "vi": "Không tìm thấy sản phẩm trong kho.",
+    "en": "Product not found in inventory."
+  },
+  "PRODUCT_INSUFFICIENT_STOCK": {
+    "vi": "Số lượng tồn kho không đủ để thanh toán.",
+    "en": "Insufficient product stock."
+  },
+  "POS_ORDER_NOT_FOUND": {
+    "vi": "Không tìm thấy hóa đơn dịch vụ.",
+    "en": "POS order not found."
+  },
+  "POS_ORDER_EMPTY": {
+    "vi": "Giỏ hàng không được để trống.",
+    "en": "POS order must contain at least one item."
+  },
+  "VOUCHER_NOT_FOUND": {
+    "vi": "Không tìm thấy mã giảm giá.",
+    "en": "Voucher not found."
+  },
+  "VOUCHER_DUPLICATE_CODE": {
+    "vi": "Mã giảm giá đã tồn tại tại cơ sở này.",
+    "en": "Voucher code already exists for this venue."
+  },
+  "VOUCHER_INVALID_OR_EXPIRED": {
+    "vi": "Mã giảm giá không hợp lệ, đã hết hạn hoặc đã hết lượt sử dụng.",
+    "en": "Voucher is invalid, expired, or has reached its usage limit."
+  },
+  "MONTHLY_CONTRACT_NOT_FOUND": {
+    "vi": "Không tìm thấy hợp đồng đặt sân theo tháng.",
+    "en": "Monthly contract not found."
+  },
+  "MONTHLY_CONTRACT_INVALID_SCHEDULE": {
+    "vi": "Lịch đặt hợp đồng tháng không hợp lệ hoặc không có ngày phù hợp trong khoảng thời gian đã chọn.",
+    "en": "Invalid monthly contract schedule or no matching dates in range."
+  },
+  "MONTHLY_CONTRACT_SLOT_CONFLICT": {
+    "vi": "Khung giờ của hợp đồng tháng bị trùng với lịch đặt sân hiện có.",
+    "en": "Monthly contract schedule conflicts with an existing booking."
   }
 }

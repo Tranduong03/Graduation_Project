@@ -72,6 +72,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IOwnerOnboardingService, OwnerOnboardingService>();
         services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IAdminModerationService, AdminModerationService>();
         services.AddScoped<IVenueManagementService, VenueManagementService>();
         services.AddScoped<IVenueImageService, VenueImageService>();
         services.AddScoped<ICourtManagementService, CourtManagementService>();
@@ -80,6 +81,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPricingRuleSelector, PricingRuleSelector>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IOwnerBookingService, OwnerBookingService>();
+        services.AddScoped<IOwnerOperationsService, OwnerOperationsService>();
         services.AddScoped<ISportCategoryService, SportCategoryService>();
         services.AddScoped<IMatchGuestService, MatchGuestService>();
         services.AddScoped<IMatchService, MatchService>();

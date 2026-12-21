@@ -16,6 +16,7 @@ export interface CreateBookingDto {
   courtId: string;
   startTime: string;
   endTime: string;
+  voucherCode?: string;
 }
 
 export interface BookingDto {
@@ -28,6 +29,8 @@ export interface BookingDto {
   startTime: string;
   endTime: string;
   totalPrice: number;
+  discountAmount?: number;
+  receiptUrl?: string | null;
   status: string;
   createdAt: string;
   bookerName: string;

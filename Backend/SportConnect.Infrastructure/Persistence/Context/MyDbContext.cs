@@ -23,6 +23,11 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+    public DbSet<VenueProduct> VenueProducts => Set<VenueProduct>();
+    public DbSet<PosOrder> PosOrders => Set<PosOrder>();
+    public DbSet<PosOrderItem> PosOrderItems => Set<PosOrderItem>();
+    public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<MonthlyContract> MonthlyContracts => Set<MonthlyContract>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -826,6 +831,100 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .WithMany(u => u.TeamMemberships)
                 .HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ==========================================
+        // 6. CẤU HÌNH BẢNG VẬN HÀNH CHỦ SÂN (KHO, POS, VOUCHER, HỢP ĐỒNG THÁNG)
+        // ==========================================
+        modelBuilder.Entity<Booking>(entity =>
+        {
+            entity.Property(e => e.DiscountAmount)
+                .HasColumnType("decimal(18,2)")
+                .HasDefaultValue(0m);
+        });
+
+        modelBuilder.Entity<VenueProduct>(entity =>
+        {
+            entity.ToTable("VenueProducts");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Category).HasMaxLength(50).HasDefaultValue("Đồ uống");
+            entity.Property(e => e.CostPrice).HasColumnType("decimal(18,2)");
+            entity.Property(e => e.SellPrice).HasColumnType("decimal(18,2)");
+            entity.HasOne(e => e.Venue)
+                .WithMany()
+                .HasForeignKey(e => e.VenueId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => new { e.VenueId, e.IsActive });
+        });
+
+        modelBuilder.Entity<PosOrder>(entity =>
+        {
+            entity.ToTable("PosOrders");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.TotalAmount).HasColumnType("decimal(18,2)");
+            entity.Property(e => e.TotalCost).HasColumnType("decimal(18,2)");
+            entity.Property(e => e.Status).HasMaxLength(30).HasDefaultValue("PAID");
+            entity.Property(e => e.Note).HasMaxLength(500);
+            entity.HasOne(e => e.Venue)
+                .WithMany()
+                .HasForeignKey(e => e.VenueId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Court)
+                .WithMany()
+                .HasForeignKey(e => e.CourtId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasIndex(e => new { e.VenueId, e.CreatedAt });
+        });
+
+        modelBuilder.Entity<PosOrderItem>(entity =>
+        {
+            entity.ToTable("PosOrderItems");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.ProductNameSnapshot).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.UnitPrice).HasColumnType("decimal(18,2)");
+            entity.Property(e => e.UnitCost).HasColumnType("decimal(18,2)");
+            entity.HasOne(e => e.PosOrder)
+                .WithMany(o => o.Items)
+                .HasForeignKey(e => e.PosOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Product)
+                .WithMany()
+                .HasForeignKey(e => e.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Voucher>(entity =>
+        {
+            entity.ToTable("Vouchers");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Code).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("ACTIVE");
+            entity.HasOne(e => e.Venue)
+                .WithMany()
+                .HasForeignKey(e => e.VenueId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => new { e.VenueId, e.Code }).IsUnique();
+        });
+
+        modelBuilder.Entity<MonthlyContract>(entity =>
+        {
+            entity.ToTable("MonthlyContracts");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.CustomerName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.CustomerPhone).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.DaysOfWeek).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.TotalPrice).HasColumnType("decimal(18,2)");
+            entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("PENDING");
+            entity.HasOne(e => e.Venue)
+                .WithMany()
+                .HasForeignKey(e => e.VenueId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Court)
+                .WithMany()
+                .HasForeignKey(e => e.CourtId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasIndex(e => new { e.VenueId, e.CreatedAt });
         });
     }
 }

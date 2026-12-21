@@ -70,6 +70,7 @@ public class CreateBookingDto
     public Guid CourtId { get; set; }
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
+    public string? VoucherCode { get; set; }
 }
 
 public class BookingDto
@@ -82,6 +83,8 @@ public class BookingDto
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
     public decimal TotalPrice { get; set; }
+    public decimal DiscountAmount { get; set; }
+    public string? ReceiptUrl { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public string VenueAddress { get; set; } = string.Empty;

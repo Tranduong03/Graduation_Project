@@ -21,6 +21,10 @@ const pathMap: Record<string, string> = {
   "owner-requests": "Yêu cầu Owner",
   venues: "Cơ sở sân",
   "sport-categories": "Môn thể thao",
+  bookings: "Đơn đặt sân",
+  matches: "Kèo đấu",
+  teams: "Đội nhóm",
+  reviews: "Đánh giá",
 };
 
 export function DashboardBreadcrumb() {

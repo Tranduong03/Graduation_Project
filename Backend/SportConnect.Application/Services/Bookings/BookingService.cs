@@ -155,7 +155,33 @@ public class BookingService : IBookingService
             .FindAsync(p => p.VenueId == court.VenueId))
             .ToList();
 
-        var totalPrice = _pricingRuleSelector.CalculateTotalPrice(dto.StartTime, dto.EndTime, priceRules);
+        var basePrice = _pricingRuleSelector.CalculateTotalPrice(dto.StartTime, dto.EndTime, priceRules);
+        decimal discountAmount = 0m;
+        Voucher? appliedVoucher = null;
+
+        if (!string.IsNullOrWhiteSpace(dto.VoucherCode))
+        {
+            var normalizedCode = dto.VoucherCode.Trim().ToUpperInvariant();
+            appliedVoucher = (await _unitOfWork.ReadRepository<Voucher>().FindAsync(v =>
+                v.VenueId == court.VenueId &&
+                v.Code == normalizedCode))
+                .FirstOrDefault();
+
+            if (appliedVoucher == null ||
+                !string.Equals(appliedVoucher.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase) ||
+                appliedVoucher.ExpiryDate.Date < VietnamTime.Now.Date ||
+                appliedVoucher.UsedCount >= appliedVoucher.MaxUse)
+            {
+                throw new BadRequestException(
+                    "Mã giảm giá không hợp lệ, đã hết hạn hoặc đã hết lượt sử dụng.",
+                    ErrorCodes.VoucherInvalidOrExpired);
+            }
+
+            discountAmount = Math.Round(basePrice * appliedVoucher.DiscountPercent / 100m, 0, MidpointRounding.AwayFromZero);
+            if (discountAmount > basePrice) discountAmount = basePrice;
+        }
+
+        var totalPrice = basePrice - discountAmount;
 
         var booking = new Booking
         {
@@ -164,6 +190,8 @@ public class BookingService : IBookingService
             StartTime = dto.StartTime,
             EndTime = dto.EndTime,
             TotalPrice = totalPrice,
+            DiscountAmount = discountAmount,
+            VoucherId = appliedVoucher?.Id,
             Status = "PENDING",
             CreatedAt = DateTime.UtcNow
         };
@@ -182,6 +210,12 @@ public class BookingService : IBookingService
             if (existingBookings.Any())
             {
                 throw new BadRequestException("The selected time slot is no longer available.", ErrorCodes.BookingSlotUnavailable);
+            }
+
+            if (appliedVoucher != null)
+            {
+                appliedVoucher.UsedCount += 1;
+                _unitOfWork.WriteRepository<Voucher>().Update(appliedVoucher);
             }
 
             await _unitOfWork.WriteRepository<Booking>().AddAsync(booking);
@@ -205,6 +239,7 @@ public class BookingService : IBookingService
             StartTime = booking.StartTime,
             EndTime = booking.EndTime,
             TotalPrice = booking.TotalPrice,
+            DiscountAmount = booking.DiscountAmount,
             Status = booking.Status,
             CreatedAt = booking.CreatedAt,
             OrderNumber = booking.OrderNumber

@@ -8,6 +8,9 @@ public class Booking
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
     public decimal TotalPrice { get; set; }
+    public decimal DiscountAmount { get; set; }
+    public Guid? VoucherId { get; set; }
+    public Guid? MonthlyContractId { get; set; }
     public string? ReceiptUrl { get; set; }
 
     /// <summary>

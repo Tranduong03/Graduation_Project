@@ -107,3 +107,62 @@ export interface AdminVenueDetailDto extends AdminVenueListItemDto {
   courts: AdminVenueCourtItemDto[];
   priceRules: AdminVenuePriceRuleItemDto[];
 }
+
+export interface AdminBookingItemDto {
+  id: string;
+  orderNumber: number;
+  venueId: string;
+  venueName: string;
+  courtId: string;
+  courtName: string;
+  bookerId: string;
+  bookerName: string;
+  bookerPhone: string | null;
+  startTime: string;
+  endTime: string;
+  totalPrice: number;
+  status: string;
+  receiptUrl: string | null;
+  createdAt: string;
+}
+
+export interface AdminMatchItemDto {
+  id: string;
+  title: string;
+  hostId: string;
+  hostName: string;
+  sportType: string | null;
+  venueName: string;
+  startTime: string | null;
+  endTime: string | null;
+  currentPlayers: number;
+  maxPlayers: number;
+  feePerPlayer: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminTeamItemDto {
+  id: string;
+  name: string;
+  sportType: string | null;
+  skillLevel: string | null;
+  location: string | null;
+  creatorId: string;
+  creatorName: string;
+  memberCount: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminReviewItemDto {
+  id: string;
+  venueId: string;
+  venueName: string;
+  bookingId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}

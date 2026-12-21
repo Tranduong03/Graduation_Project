@@ -114,4 +114,16 @@ public static class ErrorCodes
     public const string MediaInvalidFileType = "MEDIA_INVALID_FILE_TYPE";
     public const string MediaUploadFailed = "MEDIA_UPLOAD_FAILED";
     public const string MediaNotConfigured = "MEDIA_NOT_CONFIGURED";
+
+    // Owner Operations (Inventory, POS, Voucher, Monthly Contract)
+    public const string ProductNotFound = "PRODUCT_NOT_FOUND";
+    public const string ProductInsufficientStock = "PRODUCT_INSUFFICIENT_STOCK";
+    public const string PosOrderNotFound = "POS_ORDER_NOT_FOUND";
+    public const string PosOrderEmpty = "POS_ORDER_EMPTY";
+    public const string VoucherNotFound = "VOUCHER_NOT_FOUND";
+    public const string VoucherDuplicateCode = "VOUCHER_DUPLICATE_CODE";
+    public const string VoucherInvalidOrExpired = "VOUCHER_INVALID_OR_EXPIRED";
+    public const string MonthlyContractNotFound = "MONTHLY_CONTRACT_NOT_FOUND";
+    public const string MonthlyContractInvalidSchedule = "MONTHLY_CONTRACT_INVALID_SCHEDULE";
+    public const string MonthlyContractSlotConflict = "MONTHLY_CONTRACT_SLOT_CONFLICT";
 }

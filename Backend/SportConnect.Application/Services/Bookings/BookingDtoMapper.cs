@@ -96,6 +96,8 @@ public static class BookingDtoMapper
                 StartTime = b.StartTime,
                 EndTime = b.EndTime,
                 TotalPrice = b.TotalPrice,
+                DiscountAmount = b.DiscountAmount,
+                ReceiptUrl = b.ReceiptUrl,
                 Status = b.Status,
                 CreatedAt = b.CreatedAt,
                 BookerName = includeBookerDetails ? (booker?.FullName ?? booker?.Username ?? "Unknown") : string.Empty,
