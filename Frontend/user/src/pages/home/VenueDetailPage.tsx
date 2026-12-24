@@ -4,7 +4,7 @@ import { ChevronLeft, MapPin, Clock, Star } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenueDetail } from '../../hooks/queries/usePublicQueries';
 import { useVenueAvailability } from '../../hooks/queries/useBookingQueries';
-import { useCreateBooking, useGetPaymentUrl } from '../../hooks/mutations/useBookingMutations';
+import { useCreateBooking } from '../../hooks/mutations/useBookingMutations';
 import { useVenueReviews } from '../../hooks/queries/useReviewQueries';
 import { formatOperatingHour } from '../../utils/time';
 import { useToast } from '../../context/ToastContext';
@@ -35,7 +35,6 @@ export default function VenueDetailPage() {
   const { data: reviews = [] } = useVenueReviews(venueId ?? '');
 
   const createBookingMutation = useCreateBooking();
-  const getPaymentUrlMutation = useGetPaymentUrl();
 
   const handleSlotClick = (courtId: string, slot: TimeSlotDto) => {
     if (!slot.isAvailable) return;
@@ -96,9 +95,7 @@ export default function VenueDetailPage() {
       setSelectedSlots([]);
 
       if (bookings.length > 0) {
-        const bookingId = bookings[0].id;
-        const paymentUrl = await getPaymentUrlMutation.mutateAsync(bookingId);
-        window.location.href = paymentUrl;
+        navigate('/booking-payment', { state: { bookings } });
       } else {
         toast.success('Đặt lịch thành công!');
         navigate('/reservedBooking');

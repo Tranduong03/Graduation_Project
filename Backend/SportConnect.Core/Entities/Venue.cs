@@ -7,6 +7,9 @@ public class Venue
     public string Name { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
     public string? BankQrUrl { get; set; }
+    public string? BankName { get; set; }
+    public string? BankAccountNumber { get; set; }
+    public string? BankAccountName { get; set; }
     public string? ContactPhone { get; set; }
     public string? ContactPhone2 { get; set; }
     public string? Description { get; set; }

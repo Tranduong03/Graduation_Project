@@ -24,6 +24,9 @@ public class PublicVenueDto
 public class PublicVenueDetailDto : PublicVenueDto
 {
     public string? BankQrUrl { get; set; }
+    public string? BankName { get; set; }
+    public string? BankAccountNumber { get; set; }
+    public string? BankAccountName { get; set; }
     public string? ContactPhone { get; set; }
     public string? ContactPhone2 { get; set; }
     public List<string> GalleryImages { get; set; } = new();
@@ -55,6 +58,11 @@ public class TimeSlotDto
     public DateTime EndTime { get; set; }
     public decimal Price { get; set; }
     public bool IsAvailable { get; set; }
+    /// <summary>
+    /// AVAILABLE | HELD_BY_ME | HELD_BY_OTHER | BOOKED
+    /// </summary>
+    public string SlotStatus { get; set; } = "AVAILABLE";
+    public DateTime? HoldExpiresAt { get; set; }
 }
 
 public class CourtAvailabilityDto
@@ -86,8 +94,13 @@ public class BookingDto
     public decimal DiscountAmount { get; set; }
     public string? ReceiptUrl { get; set; }
     public string Status { get; set; } = string.Empty;
+    public DateTime? HoldExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public string VenueAddress { get; set; } = string.Empty;
+    public string? VenueBankQrUrl { get; set; }
+    public string? VenueBankName { get; set; }
+    public string? VenueBankAccountNumber { get; set; }
+    public string? VenueBankAccountName { get; set; }
     
     // For Owner view
     public string BookerName { get; set; } = string.Empty;

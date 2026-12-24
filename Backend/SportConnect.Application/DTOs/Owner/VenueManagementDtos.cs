@@ -16,6 +16,9 @@ public class VenueDto
     public string? ContactPhone { get; set; }
     public string? ContactPhone2 { get; set; }
     public string? BankQrUrl { get; set; }
+    public string? BankName { get; set; }
+    public string? BankAccountNumber { get; set; }
+    public string? BankAccountName { get; set; }
     public List<string> SportTypes { get; set; } = new();
     public List<VenueImageDto> Images { get; set; } = new();
 }
@@ -35,6 +38,9 @@ public class UpdateVenueDto
     public string? ContactPhone { get; set; }
     public string? ContactPhone2 { get; set; }
     public string? BankQrUrl { get; set; }
+    public string? BankName { get; set; }
+    public string? BankAccountNumber { get; set; }
+    public string? BankAccountName { get; set; }
     public string OperatingStartHour { get; set; } = "06:00";
     public string OperatingEndHour { get; set; } = "22:00";
     public List<string> SportTypes { get; set; } = new();

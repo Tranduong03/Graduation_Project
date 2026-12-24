@@ -770,6 +770,11 @@
   background: #ff6464;
 }
 
+.booking-legend-color.holding {
+  background: repeating-linear-gradient(-45deg, #fef3c7, #fef3c7 3px, #fde68a 3px, #fde68a 6px);
+  border: 1px solid #f59e0b;
+}
+
 .booking-legend-color.locked {
   background: #999999;
 }

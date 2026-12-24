@@ -48,7 +48,7 @@ const CreateCourtPage = lazy(() => import('./pages/owner/CreateCourtPage'));
 const VenueDetailPage = lazy(() => import('./pages/home/VenueDetailPage'));
 const UserBooking = lazy(() => import('./pages/home/UserBooking'));
 const BookingConfirmPage = lazy(() => import('./pages/home/BookingConfirmPage'));
-const PaymentResultPage = lazy(() => import('./pages/home/PaymentResultPage'));
+const BookingPaymentPage = lazy(() => import('./pages/home/BookingPaymentPage'));
 const MatchListPage = lazy(() => import('./pages/matches/MatchListPage'));
 const MatchDetailPage = lazy(() => import('./pages/matches/MatchDetailPage'));
 const MapPage = lazy(() => import('./pages/home/MapPage'));
@@ -144,7 +144,8 @@ function AppRoutes() {
           <Route path="/venue/:id" element={withTransition(VenueDetailPage)} />
           <Route path="/UserBooking" element={withTransition(UserBooking)} />
           <Route path="/UserBooking/confirm" element={withTransition(BookingConfirmPage)} />
-          <Route path="/payment-result" element={withTransition(PaymentResultPage)} />
+          <Route path="/booking-payment" element={withTransition(BookingPaymentPage)} />
+          <Route path="/booking-payment/:bookingId" element={withTransition(BookingPaymentPage)} />
           <Route path="/matches" element={withTransition(MatchListPage)} />
           <Route path="/matches/:id" element={withTransition(MatchDetailPage)} />
           <Route path="/register" element={withTransition(RegisterPage)} />

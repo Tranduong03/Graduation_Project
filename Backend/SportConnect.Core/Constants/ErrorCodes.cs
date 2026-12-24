@@ -35,6 +35,8 @@ public static class ErrorCodes
     public const string BookingInvalidTimeRange = "BOOKING_INVALID_TIME_RANGE";
     public const string BookingPastTime = "BOOKING_PAST_TIME";
     public const string BookingSlotUnavailable = "BOOKING_SLOT_UNAVAILABLE";
+    public const string BookingSlotHeldByOther = "BOOKING_SLOT_HELD_BY_OTHER";
+    public const string BookingHoldExpired = "BOOKING_HOLD_EXPIRED";
     public const string BookingVenueInactive = "BOOKING_VENUE_INACTIVE";
     public const string BookingCourtUnavailable = "BOOKING_COURT_UNAVAILABLE";
     public const string BookingOutsideOperatingHours = "BOOKING_OUTSIDE_OPERATING_HOURS";

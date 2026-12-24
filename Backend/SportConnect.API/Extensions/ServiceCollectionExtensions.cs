@@ -14,7 +14,6 @@ using SportConnect.Application.Services.Admin;
 using SportConnect.Application.Services.Auth;
 using SportConnect.Application.Services.Bookings;
 using SportConnect.Application.Services.Matches;
-using SportConnect.Application.Services.Payment;
 using SportConnect.Application.Services.Public;
 using SportConnect.Application.Services.Recommendation;
 using SportConnect.Application.Services.Teams;
@@ -40,10 +39,10 @@ public static class ServiceCollectionExtensions
         // Options
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
-        services.Configure<VnPaySettings>(configuration.GetSection(VnPaySettings.SectionName));
         services.Configure<AdminSettings>(configuration.GetSection(AdminSettings.SectionName));
         services.Configure<CorsSettings>(configuration.GetSection(CorsSettings.SectionName));
         services.Configure<CloudinarySettings>(configuration.GetSection(CloudinarySettings.SectionName));
+        services.Configure<BookingHoldSettings>(configuration.GetSection(BookingHoldSettings.SectionName));
 
         // Localization
         services.AddSingleton<ILocalizationService>(_ => new JsonLocalizationService(localizationFilePath));
@@ -80,6 +79,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPublicVenueService, PublicVenueService>();
         services.AddScoped<IPricingRuleSelector, PricingRuleSelector>();
         services.AddScoped<IBookingService, BookingService>();
+        services.AddScoped<ISlotHoldService, SlotHoldService>();
         services.AddScoped<IOwnerBookingService, OwnerBookingService>();
         services.AddScoped<IOwnerOperationsService, OwnerOperationsService>();
         services.AddScoped<ISportCategoryService, SportCategoryService>();
@@ -97,15 +97,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRecommendationService, RecommendationService>();
         services.AddScoped<IClientInfoProvider, HttpClientInfoProvider>();
         services.AddScoped<IActivityLogService, ActivityLogService>();
-        services.AddScoped<IPaymentGateway, VnPayPaymentGateway>();
-        services.AddScoped<IPaymentGatewayFactory, PaymentGatewayFactory>();
-        services.AddScoped<IPaymentOrderHandler, BookingPaymentOrderHandler>();
-        services.AddScoped<IPaymentOrderHandlerFactory, PaymentOrderHandlerFactory>();
-        services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IFavoriteVenueService, FavoriteVenueService>();
         services.AddScoped<IReviewService, ReviewService>();
         services.AddSingleton<INotificationPublisher, SignalRNotificationPublisher>();
+        services.AddSingleton<ISlotHoldStore, InMemorySlotHoldStore>();
+        services.AddSingleton<IBookingRealtimePublisher, SignalRBookingRealtimePublisher>();
+        services.AddHostedService<BookingHoldExpirationWorker>();
         services.AddHttpContextAccessor();
 
         // SignalR

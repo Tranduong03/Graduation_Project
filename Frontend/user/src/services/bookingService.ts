@@ -4,7 +4,10 @@ import type {
   BookingDto,
   CourtAvailabilityDto,
   CreateBookingDto,
+  CreateSlotHoldDto,
   OwnerDashboardStatsDto,
+  ReleaseSlotHoldDto,
+  SlotHoldResultDto,
 } from '../types/booking';
 
 export const bookingService = {
@@ -14,10 +17,36 @@ export const bookingService = {
       .then((res) => (res as unknown as ApiResponse<CourtAvailabilityDto[]>).data);
   },
 
+  holdSlots: (data: CreateSlotHoldDto): Promise<SlotHoldResultDto> => {
+    return axiosClient
+      .post('/bookings/holds', data)
+      .then((res) => (res as unknown as ApiResponse<SlotHoldResultDto>).data);
+  },
+
+  releaseSlots: (data: ReleaseSlotHoldDto): Promise<void> => {
+    return axiosClient.post('/bookings/holds/release', data).then(() => undefined);
+  },
+
   createBooking: (data: CreateBookingDto): Promise<BookingDto> => {
     return axiosClient
       .post('/bookings', data)
       .then((res) => (res as unknown as ApiResponse<BookingDto>).data);
+  },
+
+  confirmBookingPayment: (bookingId: string, receiptUrl?: string): Promise<BookingDto> => {
+    return axiosClient
+      .post(`/bookings/${bookingId}/confirm-payment`, receiptUrl ? { receiptUrl } : {})
+      .then((res) => (res as unknown as ApiResponse<BookingDto>).data);
+  },
+
+  getBookingById: (bookingId: string): Promise<BookingDto> => {
+    return axiosClient
+      .get(`/bookings/${bookingId}`)
+      .then((res) => (res as unknown as ApiResponse<BookingDto>).data);
+  },
+
+  cancelBooking: (bookingId: string): Promise<void> => {
+    return axiosClient.post(`/bookings/${bookingId}/cancel`).then(() => undefined);
   },
 
   getMyBookings: (): Promise<BookingDto[]> => {
@@ -42,11 +71,5 @@ export const bookingService = {
     return axiosClient
       .get('/bookings/owner/stats')
       .then((res) => (res as unknown as ApiResponse<OwnerDashboardStatsDto>).data);
-  },
-
-  getPaymentUrl: (bookingId: string): Promise<string> => {
-    return axiosClient
-      .get(`/payments/vnpay/${bookingId}`)
-      .then((res) => (res as unknown as { paymentUrl: string }).paymentUrl);
   },
 };

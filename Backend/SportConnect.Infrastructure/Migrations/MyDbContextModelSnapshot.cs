@@ -103,6 +103,9 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("end_time");
 
+                    b.Property<DateTime?>("HoldExpiresAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid?>("MonthlyContractId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1089,6 +1092,15 @@ namespace SportConnect.Infrastructure.Migrations
 
                     b.Property<double>("AverageRating")
                         .HasColumnType("float");
+
+                    b.Property<string>("BankAccountName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BankAccountNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BankName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("BankQrUrl")
                         .HasColumnType("nvarchar(max)")

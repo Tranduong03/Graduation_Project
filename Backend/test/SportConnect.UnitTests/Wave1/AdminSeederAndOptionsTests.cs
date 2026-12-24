@@ -121,10 +121,6 @@ public class AdminSeederAndOptionsTests
                 [$"{EmailSettings.SectionName}:Port"] = "2525",
                 [$"{EmailSettings.SectionName}:Username"] = "noreply@test.local",
                 [$"{EmailSettings.SectionName}:EnableSsl"] = "false",
-                [$"{VnPaySettings.SectionName}:TmnCode"] = "TMN01",
-                [$"{VnPaySettings.SectionName}:HashSecret"] = "VNPAY_SECRET",
-                [$"{VnPaySettings.SectionName}:BaseUrl"] = "https://pay.test.local",
-                [$"{VnPaySettings.SectionName}:ReturnUrl"] = "https://app.test.local/return",
                 [$"{AdminSettings.SectionName}:DefaultAdminUsername"] = "rootadmin",
                 [$"{AdminSettings.SectionName}:DefaultAdminEmail"] = "root@test.local"
             })
@@ -133,7 +129,6 @@ public class AdminSeederAndOptionsTests
         var services = new ServiceCollection();
         services.Configure<JwtSettings>(config.GetSection(JwtSettings.SectionName));
         services.Configure<EmailSettings>(config.GetSection(EmailSettings.SectionName));
-        services.Configure<VnPaySettings>(config.GetSection(VnPaySettings.SectionName));
         services.Configure<AdminSettings>(config.GetSection(AdminSettings.SectionName));
 
         using var provider = services.BuildServiceProvider();
@@ -147,10 +142,6 @@ public class AdminSeederAndOptionsTests
         email.Host.Should().Be("smtp.test.local");
         email.Port.Should().Be(2525);
         email.EnableSsl.Should().BeFalse();
-
-        var vnpay = provider.GetRequiredService<IOptions<VnPaySettings>>().Value;
-        vnpay.TmnCode.Should().Be("TMN01");
-        vnpay.ReturnUrl.Should().Be("https://app.test.local/return");
 
         var admin = provider.GetRequiredService<IOptions<AdminSettings>>().Value;
         admin.DefaultAdminUsername.Should().Be("rootadmin");

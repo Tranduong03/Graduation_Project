@@ -18,6 +18,11 @@ public class Booking
     /// </summary>
     public string Status { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Thời điểm hết hạn giữ chỗ (UTC) cho đơn ở trạng thái HOLDING.
+    /// </summary>
+    public DateTime? HoldExpiresAt { get; set; }
+
     public int OrderNumber { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

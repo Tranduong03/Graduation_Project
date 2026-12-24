@@ -148,6 +148,7 @@ app.UseAuthentication(); // ← phải trước UseAuthorization
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<NotificationHub>("/hubs/notification");
+app.MapHub<BookingHub>("/hubs/booking");
 
 // ==================== RUN ====================
 using (var scope = app.Services.CreateScope())

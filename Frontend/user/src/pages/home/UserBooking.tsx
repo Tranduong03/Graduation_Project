@@ -4,9 +4,12 @@ import { ChevronLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenueDetail, useSportCategories } from '../../hooks/queries/usePublicQueries';
 import { useVenueAvailability } from '../../hooks/queries/useBookingQueries';
+import { useHoldSlots } from '../../hooks/mutations/useBookingMutations';
+import { useBookingRealtime } from '../../hooks/useBookingRealtime';
 import BookingGrid from '../../components/booking/BookingGrid';
 import { useToast } from '../../context/ToastContext';
-import type { TimeSlotDto } from '../../types/booking';
+import { getApiErrorMessage } from '../../types';
+import type { SlotAvailabilityEventDto, TimeSlotDto } from '../../types/booking';
 
 export default function UserBooking() {
   const [searchParams] = useSearchParams();
@@ -41,6 +44,37 @@ export default function UserBooking() {
   const { data: venue } = usePublicVenueDetail(venueId || '');
   const { data: courtsAvailability = [], isLoading: loadingAvailability } = useVenueAvailability(venueId || '', selectedDate);
   const { data: sportsCategories = [] } = useSportCategories();
+  const holdSlotsMutation = useHoldSlots();
+
+  useBookingRealtime({
+    venueId,
+    date: selectedDate,
+    onRemoteEvents: (events: SlotAvailabilityEventDto[]) => {
+      const blockingEvents = events.filter(
+        (e) => e.eventType === 'HELD' || e.eventType === 'BOOKED',
+      );
+      if (blockingEvents.length === 0) return;
+
+      setSelectedSlots((prev) => {
+        const remaining = prev.filter((sel) => {
+          const selStart = new Date(sel.startTime).getTime();
+          const selEnd = new Date(sel.endTime).getTime();
+          const conflicted = blockingEvents.some((ev) => {
+            if (ev.courtId.toLowerCase() !== sel.courtId.toLowerCase()) return false;
+            const evStart = new Date(ev.startTime).getTime();
+            const evEnd = new Date(ev.endTime).getTime();
+            return evStart < selEnd && evEnd > selStart;
+          });
+          return !conflicted;
+        });
+
+        if (remaining.length < prev.length) {
+          toast.warning('Một khung giờ bạn đang chọn vừa được người khác giữ hoặc đặt!');
+        }
+        return remaining;
+      });
+    },
+  });
 
   const slotScopeKey = `${venueId ?? ''}_${selectedDate}`;
   const [prevSlotScopeKey, setPrevSlotScopeKey] = useState(slotScopeKey);
@@ -119,8 +153,8 @@ export default function UserBooking() {
     return `${hours}h${minutes.toString().padStart(2, '0')}`;
   })();
 
-  const handleBookNext = () => {
-    if (groupedBookings.length === 0) return;
+  const handleBookNext = async () => {
+    if (groupedBookings.length === 0 || !venueId) return;
 
     const token = localStorage.getItem('token');
     if (!token) {
@@ -129,15 +163,30 @@ export default function UserBooking() {
       return;
     }
 
-    navigate('/UserBooking/confirm', {
-      state: {
+    try {
+      const holdResult = await holdSlotsMutation.mutateAsync({
         venueId,
-        selectedDate,
-        groupedBookings,
-        totalPriceSum,
-        totalHoursStr
-      }
-    });
+        slots: groupedBookings.map((b) => ({
+          courtId: b.courtId,
+          startTime: b.startTime,
+          endTime: b.endTime,
+        })),
+      });
+
+      navigate('/UserBooking/confirm', {
+        state: {
+          venueId,
+          selectedDate,
+          groupedBookings,
+          totalPriceSum,
+          totalHoursStr,
+          holdExpiresAt: holdResult.holdExpiresAt,
+          holdDurationSeconds: holdResult.holdDurationSeconds,
+        },
+      });
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error) || 'Khung giờ bạn chọn không còn trống.');
+    }
   };
 
   const formatTimeHeader = (timeStr: string) => {
@@ -218,6 +267,11 @@ export default function UserBooking() {
             <div className="booking-legend-item">
               <div className="booking-legend-color booked" />
               <span className="booking-legend-text">Đã đặt</span>
+            </div>
+
+            <div className="booking-legend-item">
+              <div className="booking-legend-color holding" />
+              <span className="booking-legend-text">Đang giữ</span>
             </div>
 
             <div className="booking-legend-item">
@@ -354,10 +408,10 @@ export default function UserBooking() {
           <div className="booking-confirm-btn-wrapper">
             <button
               onClick={handleBookNext}
-              disabled={selectedSlots.length === 0}
+              disabled={selectedSlots.length === 0 || holdSlotsMutation.isPending}
               className="booking-confirm-btn"
             >
-              TIẾP THEO
+              {holdSlotsMutation.isPending ? 'ĐANG GIỮ CHỖ...' : 'TIẾP THEO'}
             </button>
           </div>
         </div>

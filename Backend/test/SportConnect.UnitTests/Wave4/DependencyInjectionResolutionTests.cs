@@ -42,10 +42,6 @@ public class DependencyInjectionResolutionTests
             ["EmailSettings:Host"] = "smtp.test.local",
             ["EmailSettings:Port"] = "587",
             ["EmailSettings:FromEmail"] = "noreply@test.local",
-            ["VnPaySettings:TmnCode"] = "TESTTMN01",
-            ["VnPaySettings:HashSecret"] = "TESTHASHSECRET1234567890",
-            ["VnPaySettings:BaseUrl"] = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-            ["VnPaySettings:ReturnUrl"] = "https://localhost:5000/api/payments/vnpay-return",
             ["AdminSettings:DefaultAdminPassword"] = ""
         });
 
@@ -61,14 +57,14 @@ public class DependencyInjectionResolutionTests
         using var scope = app.Services.CreateScope();
         var sp = scope.ServiceProvider;
 
-        // 1. Resolve toàn bộ 17 Controllers từ SportConnect.API
+        // 1. Resolve toàn bộ 16 Controllers từ SportConnect.API (đã gỡ PaymentController/VNPay)
         var controllerTypes = typeof(AuthController).Assembly
             .GetTypes()
             .Where(t => !t.IsAbstract && typeof(ControllerBase).IsAssignableFrom(t))
             .OrderBy(t => t.Name)
             .ToList();
 
-        controllerTypes.Should().HaveCount(17);
+        controllerTypes.Should().HaveCount(16);
         foreach (var controllerType in controllerTypes)
         {
             sp.GetRequiredService(controllerType).Should().BeOfType(controllerType);
@@ -93,8 +89,6 @@ public class DependencyInjectionResolutionTests
         // 4. Resolve Collaborators & Multi-implementation collections (T2, T3, T5, T6, T7, T8)
         sp.GetServices<IMatchScoringRule>().Should().HaveCount(4);
         sp.GetServices<ITeamScoringRule>().Should().HaveCount(3);
-        sp.GetServices<IPaymentGateway>().Should().ContainSingle(g => g.ProviderName == "VNPay");
-        sp.GetServices<IPaymentOrderHandler>().Should().ContainSingle(h => h.ServiceType == "Booking");
         sp.GetServices<IExternalAuthProvider>().Should().ContainSingle(p => p.ProviderName == "Google");
 
         var applicationInterfaces = new[]
@@ -121,9 +115,6 @@ public class DependencyInjectionResolutionTests
             typeof(IRecommendationService),
             typeof(IClientInfoProvider),
             typeof(IActivityLogService),
-            typeof(IPaymentGatewayFactory),
-            typeof(IPaymentOrderHandlerFactory),
-            typeof(IPaymentService),
             typeof(INotificationService),
             typeof(IFavoriteVenueService),
             typeof(IReviewService),

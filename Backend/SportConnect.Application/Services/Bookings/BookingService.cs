@@ -1,9 +1,12 @@
+using Microsoft.Extensions.Options;
 using SportConnect.Application.DTOs.Public;
+using SportConnect.Application.Interfaces.External;
+using SportConnect.Application.Interfaces.Repositories;
+using SportConnect.Application.Interfaces.Services;
+using SportConnect.Application.Options;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
-using SportConnect.Application.Interfaces.Repositories;
-using SportConnect.Application.Interfaces.Services;
 
 namespace SportConnect.Application.Services.Bookings;
 
@@ -13,17 +16,31 @@ public class BookingService : IBookingService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPricingRuleSelector _pricingRuleSelector;
+    private readonly ISlotHoldStore? _slotHoldStore;
+    private readonly IBookingRealtimePublisher? _realtimePublisher;
+    private readonly BookingHoldSettings _holdSettings;
 
-    public BookingService(IUnitOfWork unitOfWork, IPricingRuleSelector pricingRuleSelector)
+    public BookingService(
+        IUnitOfWork unitOfWork,
+        IPricingRuleSelector pricingRuleSelector,
+        ISlotHoldStore? slotHoldStore = null,
+        IBookingRealtimePublisher? realtimePublisher = null,
+        IOptions<BookingHoldSettings>? holdOptions = null)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(pricingRuleSelector);
 
         _unitOfWork = unitOfWork;
         _pricingRuleSelector = pricingRuleSelector;
+        _slotHoldStore = slotHoldStore;
+        _realtimePublisher = realtimePublisher;
+        _holdSettings = holdOptions?.Value ?? new BookingHoldSettings();
     }
 
-    public async Task<List<CourtAvailabilityDto>> GetAvailabilityAsync(Guid venueId, DateTime date)
+    public async Task<List<CourtAvailabilityDto>> GetAvailabilityAsync(
+        Guid venueId,
+        DateTime date,
+        Guid? currentUserId = null)
     {
         var targetDate = date.Date;
         var dayOfWeekIndex = (int)targetDate.DayOfWeek;
@@ -44,18 +61,25 @@ public class BookingService : IBookingService
             .FindAsync(p => p.VenueId == venueId))
             .ToList();
 
-        // Lọc theo courtIds thay cho navigation property b.Court.VenueId và kiểm tra overlap trong ngày (kể cả booking qua 00:00)
         var dayEnd = targetDate.AddDays(1);
         var courtIds = courts.Select(c => c.Id).Distinct().ToList();
+        var nowUtc = DateTime.UtcNow;
+
         var bookings = (await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
             courtIds.Contains(b.CourtId) &&
             b.Status != "CANCELLED" &&
             b.StartTime < dayEnd &&
             b.EndTime > targetDate))
+            .Where(b => !IsExpiredHoldingBooking(b, nowUtc))
             .ToList();
 
         var bookingsByCourtId = bookings
             .GroupBy(b => b.CourtId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var activeSoftHolds = _slotHoldStore?.GetActiveHolds(courtIds, targetDate) ?? Array.Empty<SlotHoldEntry>();
+        var holdsByCourtId = activeSoftHolds
+            .GroupBy(h => h.CourtId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var result = new List<CourtAvailabilityDto>(courts.Count);
@@ -65,6 +89,9 @@ public class BookingService : IBookingService
             var courtBookings = bookingsByCourtId.TryGetValue(court.Id, out var list)
                 ? list
                 : new List<Booking>();
+            var courtHolds = holdsByCourtId.TryGetValue(court.Id, out var hList)
+                ? hList
+                : new List<SlotHoldEntry>();
             var timeSlots = new List<TimeSlotDto>();
 
             var currentSlotStart = venue.OperatingStartHour;
@@ -81,8 +108,47 @@ public class BookingService : IBookingService
                 var slotStartDateTime = targetDate.Add(currentSlotStart);
                 var slotEndDateTime = targetDate.Add(currentSlotEnd);
 
-                var isAvailable = !courtBookings.Any(b =>
+                var overlappingBooking = courtBookings.FirstOrDefault(b =>
                     b.StartTime < slotEndDateTime && b.EndTime > slotStartDateTime);
+
+                string slotStatus;
+                bool isAvailable;
+                DateTime? holdExpiresAt = null;
+
+                if (overlappingBooking != null)
+                {
+                    if (string.Equals(overlappingBooking.Status, "HOLDING", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var isMine = currentUserId.HasValue && overlappingBooking.BookerId == currentUserId.Value;
+                        slotStatus = isMine ? "HELD_BY_ME" : "HELD_BY_OTHER";
+                        isAvailable = false;
+                        holdExpiresAt = overlappingBooking.HoldExpiresAt;
+                    }
+                    else
+                    {
+                        slotStatus = "BOOKED";
+                        isAvailable = false;
+                    }
+                }
+                else
+                {
+                    var overlappingHold = courtHolds.FirstOrDefault(h =>
+                        h.StartTime < slotEndDateTime && h.EndTime > slotStartDateTime);
+
+                    if (overlappingHold != null)
+                    {
+                        var isMine = currentUserId.HasValue && overlappingHold.UserId == currentUserId.Value;
+                        slotStatus = isMine ? "HELD_BY_ME" : "HELD_BY_OTHER";
+                        // Chính user đang giữ soft-hold vẫn có thể chọn/điều chỉnh; người khác không được chọn
+                        isAvailable = isMine;
+                        holdExpiresAt = overlappingHold.ExpiresAtUtc;
+                    }
+                    else
+                    {
+                        slotStatus = "AVAILABLE";
+                        isAvailable = true;
+                    }
+                }
 
                 var slotPrice = _pricingRuleSelector.CalculateBlockPrice(
                     currentSlotStart,
@@ -95,7 +161,9 @@ public class BookingService : IBookingService
                     StartTime = slotStartDateTime,
                     EndTime = slotEndDateTime,
                     Price = slotPrice,
-                    IsAvailable = isAvailable
+                    IsAvailable = isAvailable,
+                    SlotStatus = slotStatus,
+                    HoldExpiresAt = holdExpiresAt
                 });
 
                 currentSlotStart = currentSlotEnd;
@@ -145,7 +213,6 @@ public class BookingService : IBookingService
             throw new BadRequestException("Khung giờ đặt nằm ngoài giờ hoạt động của cơ sở.", ErrorCodes.BookingOutsideOperatingHours);
         }
 
-        // Booking.StartTime/EndTime lưu giờ địa phương Việt Nam (UTC+7)
         if (dto.StartTime < VietnamTime.Now)
         {
             throw new BadRequestException("Cannot book in the past", ErrorCodes.BookingPastTime);
@@ -182,6 +249,9 @@ public class BookingService : IBookingService
         }
 
         var totalPrice = basePrice - discountAmount;
+        var holdSeconds = _holdSettings.HoldDurationSeconds > 0 ? _holdSettings.HoldDurationSeconds : 180;
+        var createdAtUtc = DateTime.UtcNow;
+        var holdExpiresAtUtc = createdAtUtc.AddSeconds(holdSeconds);
 
         var booking = new Booking
         {
@@ -192,8 +262,9 @@ public class BookingService : IBookingService
             TotalPrice = totalPrice,
             DiscountAmount = discountAmount,
             VoucherId = appliedVoucher?.Id,
-            Status = "PENDING",
-            CreatedAt = DateTime.UtcNow
+            Status = "HOLDING",
+            HoldExpiresAt = holdExpiresAtUtc,
+            CreatedAt = createdAtUtc
         };
 
         await _unitOfWork.BeginTransactionAsync();
@@ -201,11 +272,22 @@ public class BookingService : IBookingService
         {
             await _unitOfWork.AcquireAppLockAsync($"booking:court:{dto.CourtId}");
 
-            var existingBookings = await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
+            if (_slotHoldStore != null &&
+                _slotHoldStore.IsHeldByAnotherUser(dto.CourtId, dto.StartTime, dto.EndTime, userId))
+            {
+                throw new BadRequestException(
+                    "Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác.",
+                    ErrorCodes.BookingSlotHeldByOther);
+            }
+
+            var nowUtc = DateTime.UtcNow;
+            var existingBookings = (await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
                 b.CourtId == dto.CourtId &&
                 b.Status != "CANCELLED" &&
                 b.StartTime < dto.EndTime &&
-                b.EndTime > dto.StartTime);
+                b.EndTime > dto.StartTime))
+                .Where(b => !IsExpiredHoldingBooking(b, nowUtc))
+                .ToList();
 
             if (existingBookings.Any())
             {
@@ -228,12 +310,40 @@ public class BookingService : IBookingService
             throw;
         }
 
+        // Giải phóng soft-hold (vì đã chuyển sang DB HOLDING) và phát tín hiệu realtime
+        if (_slotHoldStore != null)
+        {
+            await _slotHoldStore.ReleaseCourtOverlapForUserAsync(userId, dto.CourtId, dto.StartTime, dto.EndTime);
+        }
+
+        if (_realtimePublisher != null)
+        {
+            await _realtimePublisher.PublishSlotEventsAsync(new[]
+            {
+                new SlotAvailabilityEventDto
+                {
+                    VenueId = court.VenueId,
+                    Date = booking.StartTime.ToString("yyyy-MM-dd"),
+                    CourtId = booking.CourtId,
+                    StartTime = booking.StartTime,
+                    EndTime = booking.EndTime,
+                    UserId = userId,
+                    HoldExpiresAt = booking.HoldExpiresAt,
+                    EventType = "HELD"
+                }
+            });
+        }
+
         return new BookingDto
         {
             Id = booking.Id,
             VenueId = court.VenueId,
             VenueName = venue.Name,
             VenueAddress = venue.Address,
+            VenueBankQrUrl = venue.BankQrUrl,
+            VenueBankName = venue.BankName,
+            VenueBankAccountNumber = venue.BankAccountNumber,
+            VenueBankAccountName = venue.BankAccountName,
             CourtId = court.Id,
             CourtName = court.CourtName,
             StartTime = booking.StartTime,
@@ -241,9 +351,114 @@ public class BookingService : IBookingService
             TotalPrice = booking.TotalPrice,
             DiscountAmount = booking.DiscountAmount,
             Status = booking.Status,
+            HoldExpiresAt = booking.HoldExpiresAt,
             CreatedAt = booking.CreatedAt,
             OrderNumber = booking.OrderNumber
         };
+    }
+
+    public async Task<BookingDto> ConfirmBookingPaymentAsync(
+        Guid bookingId,
+        Guid userId,
+        ConfirmBookingPaymentDto? dto = null)
+    {
+        var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(bookingId)
+            ?? throw new NotFoundException("Không tìm thấy đơn đặt sân.", ErrorCodes.BookingNotFound);
+
+        if (booking.BookerId != userId)
+        {
+            throw new ForbiddenException("Bạn không có quyền thanh toán đơn đặt sân này.", ErrorCodes.BookingForbidden);
+        }
+
+        var court = await _unitOfWork.Repository<Court>().GetByIdAsync(booking.CourtId);
+        var venue = court != null ? await _unitOfWork.Repository<Venue>().GetByIdAsync(court.VenueId) : null;
+
+        // Idempotent nếu đơn đã được xác nhận thanh toán trước đó
+        if (string.Equals(booking.Status, "PENDING", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(booking.Status, "CONFIRMED", StringComparison.OrdinalIgnoreCase))
+        {
+            var existingMapped = await BookingDtoMapper.MapToDtosAsync(
+                _unitOfWork,
+                new List<Booking> { booking },
+                includeBookerDetails: true,
+                preloadedCourts: court != null ? new Dictionary<Guid, Court> { [court.Id] = court } : null,
+                preloadedVenues: venue != null ? new Dictionary<Guid, Venue> { [venue.Id] = venue } : null);
+            return existingMapped.First();
+        }
+
+        if (!string.Equals(booking.Status, "HOLDING", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException(
+                "Đơn đặt sân đã bị hủy hoặc không ở trạng thái chờ thanh toán.",
+                ErrorCodes.BookingInvalidStatus);
+        }
+
+        if (booking.HoldExpiresAt.HasValue && booking.HoldExpiresAt.Value <= DateTime.UtcNow)
+        {
+            booking.Status = "CANCELLED";
+            _unitOfWork.WriteRepository<Booking>().Update(booking);
+            await RefundVoucherUsageIfAnyAsync(booking);
+            await _unitOfWork.CompleteAsync();
+
+            if (_realtimePublisher != null && court != null)
+            {
+                await _realtimePublisher.PublishSlotEventsAsync(new[]
+                {
+                    new SlotAvailabilityEventDto
+                    {
+                        VenueId = court.VenueId,
+                        Date = booking.StartTime.ToString("yyyy-MM-dd"),
+                        CourtId = booking.CourtId,
+                        StartTime = booking.StartTime,
+                        EndTime = booking.EndTime,
+                        UserId = booking.BookerId,
+                        HoldExpiresAt = null,
+                        EventType = "CANCELLED"
+                    }
+                });
+            }
+
+            throw new BadRequestException(
+                "Đơn đã quá giờ thanh toán. Vui lòng tạo đơn mới.",
+                ErrorCodes.BookingHoldExpired);
+        }
+
+        booking.Status = "PENDING";
+        booking.HoldExpiresAt = null;
+        if (!string.IsNullOrWhiteSpace(dto?.ReceiptUrl))
+        {
+            booking.ReceiptUrl = dto.ReceiptUrl.Trim();
+        }
+
+        _unitOfWork.WriteRepository<Booking>().Update(booking);
+        await _unitOfWork.CompleteAsync();
+
+        if (_realtimePublisher != null && court != null)
+        {
+            await _realtimePublisher.PublishSlotEventsAsync(new[]
+            {
+                new SlotAvailabilityEventDto
+                {
+                    VenueId = court.VenueId,
+                    Date = booking.StartTime.ToString("yyyy-MM-dd"),
+                    CourtId = booking.CourtId,
+                    StartTime = booking.StartTime,
+                    EndTime = booking.EndTime,
+                    UserId = booking.BookerId,
+                    HoldExpiresAt = null,
+                    EventType = "BOOKED"
+                }
+            });
+        }
+
+        var mapped = await BookingDtoMapper.MapToDtosAsync(
+            _unitOfWork,
+            new List<Booking> { booking },
+            includeBookerDetails: true,
+            preloadedCourts: court != null ? new Dictionary<Guid, Court> { [court.Id] = court } : null,
+            preloadedVenues: venue != null ? new Dictionary<Guid, Venue> { [venue.Id] = venue } : null);
+
+        return mapped.First();
     }
 
     public async Task<IEnumerable<BookingDto>> GetMyBookingsAsync(Guid userId)
@@ -272,7 +487,7 @@ public class BookingService : IBookingService
         var mapped = await BookingDtoMapper.MapToDtosAsync(
             _unitOfWork,
             new List<Booking> { booking },
-            includeBookerDetails: isAdmin || isOwner,
+            includeBookerDetails: true,
             preloadedCourts: court != null ? new Dictionary<Guid, Court> { [court.Id] = court } : null,
             preloadedVenues: venue != null ? new Dictionary<Guid, Venue> { [venue.Id] = venue } : null);
 
@@ -300,8 +515,53 @@ public class BookingService : IBookingService
         }
 
         booking.Status = "CANCELLED";
+        booking.HoldExpiresAt = null;
         _unitOfWork.WriteRepository<Booking>().Update(booking);
+        await RefundVoucherUsageIfAnyAsync(booking);
         await _unitOfWork.CompleteAsync();
+
+        if (_realtimePublisher != null)
+        {
+            var court = await _unitOfWork.Repository<Court>().GetByIdAsync(booking.CourtId);
+            if (court != null)
+            {
+                await _realtimePublisher.PublishSlotEventsAsync(new[]
+                {
+                    new SlotAvailabilityEventDto
+                    {
+                        VenueId = court.VenueId,
+                        Date = booking.StartTime.ToString("yyyy-MM-dd"),
+                        CourtId = booking.CourtId,
+                        StartTime = booking.StartTime,
+                        EndTime = booking.EndTime,
+                        UserId = booking.BookerId,
+                        HoldExpiresAt = null,
+                        EventType = "CANCELLED"
+                    }
+                });
+            }
+        }
+
         return true;
+    }
+
+    private static bool IsExpiredHoldingBooking(Booking booking, DateTime nowUtc)
+        => string.Equals(booking.Status, "HOLDING", StringComparison.OrdinalIgnoreCase) &&
+           booking.HoldExpiresAt.HasValue &&
+           booking.HoldExpiresAt.Value <= nowUtc;
+
+    private async Task RefundVoucherUsageIfAnyAsync(Booking booking)
+    {
+        if (!booking.VoucherId.HasValue)
+        {
+            return;
+        }
+
+        var voucher = await _unitOfWork.Repository<Voucher>().GetByIdAsync(booking.VoucherId.Value);
+        if (voucher != null && voucher.UsedCount > 0)
+        {
+            voucher.UsedCount -= 1;
+            _unitOfWork.WriteRepository<Voucher>().Update(voucher);
+        }
     }
 }

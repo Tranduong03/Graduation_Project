@@ -1,0 +1,144 @@
+.container {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8fafc;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #2e8b57 0%, #208344 100%);
+  color: #ffffff;
+}
+
+.backBtn {
+  background: none;
+  border: none;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.backBtn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.headerTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.headerSpacer {
+  width: 32px;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.illustration {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.clockCircle {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 6px solid #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+}
+
+.clockIcon {
+  color: #334155;
+}
+
+.badgeCross {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background-color: #d9534f;
+  border: 4px solid #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px rgba(217, 83, 79, 0.35);
+}
+
+.message {
+  margin: 0;
+  max-width: 320px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #c28a2e;
+  line-height: 1.5;
+}
+
+.footer {
+  padding: 16px 16px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.primaryBtn,
+.secondaryBtn {
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.primaryBtn {
+  background-color: #4db88a;
+}
+
+.primaryBtn:hover {
+  opacity: 0.94;
+}
+
+.secondaryBtn {
+  background-color: #deb24b;
+}
+
+.secondaryBtn:hover {
+  opacity: 0.94;
+}
+
+.primaryBtn:active,
+.secondaryBtn:active {
+  transform: scale(0.99);
+}

@@ -3,6 +3,7 @@ using SportConnect.Application.DTOs.Public;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Application.Interfaces.External;
 using SportConnect.Application.Interfaces.Repositories;
 using SportConnect.Application.Interfaces.Services;
 using SportConnect.Application.Services.Bookings;
@@ -29,13 +30,18 @@ public class OwnerBookingService : IOwnerBookingService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPricingRuleSelector _pricingRuleSelector;
+    private readonly IBookingRealtimePublisher? _realtimePublisher;
 
-    public OwnerBookingService(IUnitOfWork unitOfWork, IPricingRuleSelector pricingRuleSelector)
+    public OwnerBookingService(
+        IUnitOfWork unitOfWork,
+        IPricingRuleSelector pricingRuleSelector,
+        IBookingRealtimePublisher? realtimePublisher = null)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(pricingRuleSelector);
         _unitOfWork = unitOfWork;
         _pricingRuleSelector = pricingRuleSelector;
+        _realtimePublisher = realtimePublisher;
     }
 
     public async Task<IEnumerable<BookingDto>> GetOwnerBookingsAsync(Guid ownerId)
@@ -166,6 +172,24 @@ public class OwnerBookingService : IOwnerBookingService
             throw;
         }
 
+        if (_realtimePublisher != null)
+        {
+            await _realtimePublisher.PublishSlotEventsAsync(new[]
+            {
+                new SlotAvailabilityEventDto
+                {
+                    VenueId = venue.Id,
+                    Date = booking.StartTime.ToString("yyyy-MM-dd"),
+                    CourtId = booking.CourtId,
+                    StartTime = booking.StartTime,
+                    EndTime = booking.EndTime,
+                    UserId = booking.BookerId,
+                    HoldExpiresAt = booking.HoldExpiresAt,
+                    EventType = "BOOKED"
+                }
+            });
+        }
+
         var mapped = await BookingDtoMapper.MapToDtosAsync(
             _unitOfWork,
             new List<Booking> { booking },
@@ -208,8 +232,31 @@ public class OwnerBookingService : IOwnerBookingService
         }
 
         booking.Status = normalizedStatus;
+        if (normalizedStatus != "HOLDING")
+        {
+            booking.HoldExpiresAt = null;
+        }
         _unitOfWork.WriteRepository<Booking>().Update(booking);
         await _unitOfWork.CompleteAsync();
+
+        if (_realtimePublisher != null && normalizedStatus == "CANCELLED")
+        {
+            await _realtimePublisher.PublishSlotEventsAsync(new[]
+            {
+                new SlotAvailabilityEventDto
+                {
+                    VenueId = venue.Id,
+                    Date = booking.StartTime.ToString("yyyy-MM-dd"),
+                    CourtId = booking.CourtId,
+                    StartTime = booking.StartTime,
+                    EndTime = booking.EndTime,
+                    UserId = booking.BookerId,
+                    HoldExpiresAt = null,
+                    EventType = "CANCELLED"
+                }
+            });
+        }
+
         return true;
     }
 

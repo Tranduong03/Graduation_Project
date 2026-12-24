@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMyBookings } from '../../hooks/queries/useBookingQueries';
-import { useGetPaymentUrl } from '../../hooks/mutations/useBookingMutations';
 import { useCreateMatch } from '../../hooks/mutations/useMatchMutations';
 import { useCreateReview } from '../../hooks/mutations/useReviewMutations';
 import { CircleDollarSign, Star, Calendar } from 'lucide-react';
@@ -49,7 +48,6 @@ export default function MyBookingsPage() {
     return d.getFullYear() === now.getFullYear();
   });
 
-  const getPaymentUrlMutation = useGetPaymentUrl();
   const createMatchMutation = useCreateMatch();
 
   // State quản lý Modal tạo kèo đấu
@@ -65,13 +63,8 @@ export default function MyBookingsPage() {
   const [reviewComment, setReviewComment] = useState('');
   const createReviewMutation = useCreateReview();
 
-  const handlePayNow = async (bookingId: string) => {
-    try {
-      const paymentUrl = await getPaymentUrlMutation.mutateAsync(bookingId);
-      window.location.href = paymentUrl;
-    } catch (error: unknown) {
-      toast.error('Lỗi lấy link thanh toán: ' + getApiErrorMessage(error));
-    }
+  const handlePayNow = (bookingId: string) => {
+    navigate(`/booking-payment/${bookingId}`);
   };
 
   const handleOpenCreateMatchModal = (booking: BookingCardItem) => {
@@ -178,7 +171,7 @@ export default function MyBookingsPage() {
                 onPayNow={handlePayNow}
                 onCreateMatch={handleOpenCreateMatchModal}
                 onReview={handleOpenReviewModal}
-                isPaying={getPaymentUrlMutation.isPending}
+                isPaying={false}
               />
             ))}
           </div>

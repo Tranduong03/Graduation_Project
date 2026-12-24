@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, X, ChevronDown } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenueDetail } from '../../hooks/queries/usePublicQueries';
-import { useCreateBooking } from '../../hooks/mutations/useBookingMutations';
+import { useCreateBooking, useReleaseSlots } from '../../hooks/mutations/useBookingMutations';
+import HoldCountdownBanner from '../../components/booking/HoldCountdownBanner';
 import axiosClient from '../../api/axiosClient';
 import ConfirmModal from '../../components/venue/ConfirmModal';
 import { useToast } from '../../context/ToastContext';
@@ -19,6 +20,8 @@ export default function BookingConfirmPage() {
     groupedBookings: { courtId: string; courtName: string; startTime: string; endTime: string; price: number }[];
     totalPriceSum: number;
     totalHoursStr: string;
+    holdExpiresAt?: string;
+    holdDurationSeconds?: number;
   } | null;
 
   const venueId = state?.venueId ?? '';
@@ -47,6 +50,7 @@ export default function BookingConfirmPage() {
 
   // Mutations
   const createBookingMutation = useCreateBooking();
+  const releaseSlotsMutation = useReleaseSlots();
 
   useEffect(() => {
     if (!state) {
@@ -108,8 +112,8 @@ export default function BookingConfirmPage() {
         phone: bookerPhone
       });
 
-      // 2. Create the bookings sequentially or in parallel
-      await Promise.all(
+      // 2. Create the bookings (Status = HOLDING with 180s payment countdown)
+      const createdBookings = await Promise.all(
         groupedBookings.map((selection) =>
           createBookingMutation.mutateAsync({
             courtId: selection.courtId,
@@ -119,8 +123,14 @@ export default function BookingConfirmPage() {
         )
       );
 
-      // Open success modal
-      setIsSuccessModalOpen(true);
+      navigate('/booking-payment', {
+        replace: true,
+        state: {
+          bookings: createdBookings,
+          bookerName,
+          bookerPhone,
+        },
+      });
     } catch (error: unknown) {
       console.error('Lỗi đặt lịch:', error);
       setIsFailureModalOpen(true);
@@ -129,17 +139,35 @@ export default function BookingConfirmPage() {
     }
   };
 
+  const handleGoBackAndRelease = () => {
+    if (venueId) {
+      releaseSlotsMutation.mutate({ venueId });
+    }
+    navigate(-1);
+  };
+
   return (
     <MainLayout noPaddingBottom={true}>
       <div className="booking-confirm-container">
         {/* Header bar */}
         <div className="booking-confirm-header">
-          <button type="button" aria-label="Quay lại" onClick={() => navigate(-1)} className="booking-confirm-back-btn">
+          <button type="button" aria-label="Quay lại" onClick={handleGoBackAndRelease} className="booking-confirm-back-btn">
             <ChevronLeft size={24} color="#ffffff" />
           </button>
           <h1 className="booking-confirm-header-title">Đặt lịch ngày trực quan</h1>
           <div style={{ width: 24 }} />
         </div>
+
+        {state.holdExpiresAt ? (
+          <HoldCountdownBanner
+            expiresAtIso={state.holdExpiresAt}
+            totalSeconds={state.holdDurationSeconds ?? 180}
+            onExpire={() => {
+              toast.warning('Hết thời gian giữ chỗ. Vui lòng chọn lại khung giờ!');
+              navigate(`/UserBooking?venueId=${venueId}`, { replace: true });
+            }}
+          />
+        ) : null}
 
         <div className="booking-confirm-content">
           {/* Card 1: Thông tin sân */}

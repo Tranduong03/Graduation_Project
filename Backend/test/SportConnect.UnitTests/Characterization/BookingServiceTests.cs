@@ -88,7 +88,8 @@ public class BookingServiceTests
         });
 
         dto.TotalPrice.Should().Be(120000m);
-        dto.Status.Should().Be("PENDING");
+        dto.Status.Should().Be("HOLDING");
+        dto.HoldExpiresAt.Should().NotBeNull();
 
         Func<Task> overlapCall = () => service.CreateBookingAsync(userId, new CreateBookingDto
         {

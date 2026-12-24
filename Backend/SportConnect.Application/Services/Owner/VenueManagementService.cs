@@ -67,6 +67,9 @@ public class VenueManagementService : IVenueManagementService
         venue.ContactPhone = dto.ContactPhone;
         venue.ContactPhone2 = dto.ContactPhone2;
         venue.BankQrUrl = dto.BankQrUrl;
+        venue.BankName = dto.BankName;
+        venue.BankAccountNumber = dto.BankAccountNumber;
+        venue.BankAccountName = dto.BankAccountName;
         venue.OperatingStartHour = startHour;
         venue.OperatingEndHour = endHour;
         venue.SportTypes = dto.SportTypes ?? new List<string>();
@@ -116,6 +119,9 @@ public class VenueManagementService : IVenueManagementService
             ContactPhone = venue.ContactPhone,
             ContactPhone2 = venue.ContactPhone2,
             BankQrUrl = venue.BankQrUrl,
+            BankName = venue.BankName,
+            BankAccountNumber = venue.BankAccountNumber,
+            BankAccountName = venue.BankAccountName,
             SportTypes = venue.SportTypes,
             Images = images.Select(img => new VenueImageDto
             {

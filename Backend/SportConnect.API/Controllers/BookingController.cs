@@ -13,19 +13,43 @@ public class BookingController : BaseApiController
 {
     private readonly IBookingService _bookingService;
     private readonly IOwnerBookingService _ownerBookingService;
+    private readonly ISlotHoldService _slotHoldService;
 
-    public BookingController(IBookingService bookingService, IOwnerBookingService ownerBookingService)
+    public BookingController(
+        IBookingService bookingService,
+        IOwnerBookingService ownerBookingService,
+        ISlotHoldService slotHoldService)
     {
         _bookingService = bookingService;
         _ownerBookingService = ownerBookingService;
+        _slotHoldService = slotHoldService;
     }
 
     // Public endpoint for viewing availability without logging in
     [HttpGet("venues/{venueId}/availability")]
     public async Task<IActionResult> GetAvailability(Guid venueId, [FromQuery] DateTime date)
     {
-        var result = await _bookingService.GetAvailabilityAsync(venueId, date);
+        var currentUserId = TryGetUserId();
+        var result = await _bookingService.GetAvailabilityAsync(venueId, date, currentUserId);
         return OkResponse(result);
+    }
+
+    [HttpPost("holds")]
+    [Authorize]
+    [EnableRateLimiting("booking-write")]
+    public async Task<IActionResult> HoldSlots([FromBody] CreateSlotHoldDto dto, CancellationToken cancellationToken)
+    {
+        var result = await _slotHoldService.HoldSlotsAsync(GetUserId(), dto, cancellationToken);
+        return OkResponse(result, "Đã giữ chỗ khung giờ trong 3 phút.");
+    }
+
+    [HttpDelete("holds")]
+    [HttpPost("holds/release")]
+    [Authorize]
+    public async Task<IActionResult> ReleaseSlots([FromBody] ReleaseSlotHoldDto dto, CancellationToken cancellationToken)
+    {
+        await _slotHoldService.ReleaseSlotsAsync(GetUserId(), dto, cancellationToken);
+        return OkMessage("Đã hủy giữ chỗ khung giờ.");
     }
 
     [HttpPost]
@@ -34,7 +58,16 @@ public class BookingController : BaseApiController
     public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
     {
         var booking = await _bookingService.CreateBookingAsync(GetUserId(), dto);
-        return OkResponse(booking, "Đặt lịch thành công!");
+        return OkResponse(booking, "Đã tạo đơn giữ chỗ. Vui lòng hoàn tất thanh toán trong 3 phút!");
+    }
+
+    [HttpPost("{id:guid}/confirm-payment")]
+    [Authorize]
+    [EnableRateLimiting("booking-write")]
+    public async Task<IActionResult> ConfirmPayment(Guid id, [FromBody] ConfirmBookingPaymentDto? dto = null)
+    {
+        var booking = await _bookingService.ConfirmBookingPaymentAsync(id, GetUserId(), dto);
+        return OkResponse(booking, "Xác nhận thanh toán thành công!");
     }
 
     [HttpGet("my-bookings")]

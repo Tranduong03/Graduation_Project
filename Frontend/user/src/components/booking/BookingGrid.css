@@ -227,6 +227,17 @@
   background-color: #ff6b6b;
 }
 
+.slot-td.holding {
+  background: repeating-linear-gradient(
+    -45deg,
+    #fef3c7,
+    #fef3c7 5px,
+    #fde68a 5px,
+    #fde68a 10px
+  );
+  border-color: #f59e0b;
+}
+
 .slot-td.locked {
   background: repeating-linear-gradient(45deg, #e2e8f0, #e2e8f0 4px, #cbd5e1 4px, #cbd5e1 8px);
 }
@@ -264,6 +275,7 @@
 }
 
 .slot-td.booked .slot-inner,
+.slot-td.holding .slot-inner,
 .slot-td.locked .slot-inner,
 .slot-td.event .slot-inner {
   cursor: not-allowed;
