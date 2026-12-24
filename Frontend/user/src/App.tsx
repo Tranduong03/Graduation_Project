@@ -26,6 +26,8 @@ const SettingsPage = lazy(() => import('./pages/profile/SettingsPage'));
 const ChangePasswordPage = lazy(() => import('./pages/profile/ChangePasswordPage'));
 const MyBookingsPage = lazy(() => import('./pages/profile/MyBookingsPage'));
 const MemberPage = lazy(() => import('./pages/profile/MemberPage'));
+const FeedbackPage = lazy(() => import('./pages/profile/FeedbackPage'));
+const MyFeedbacksPage = lazy(() => import('./pages/profile/MyFeedbacksPage'));
 
 // Owner pages
 const OwnerOnboardingFlow = lazy(() => import('./pages/owner/OwnerOnboardingFlow'));
@@ -164,6 +166,8 @@ function AppRoutes() {
             <Route path="/notifications" element={withTransition(NotificationsPage)} />
             <Route path="/settings" element={withTransition(SettingsPage)} />
             <Route path="/settings/change-password" element={withTransition(ChangePasswordPage)} />
+            <Route path="/feedback" element={withTransition(FeedbackPage)} />
+            <Route path="/feedback/history" element={withTransition(MyFeedbacksPage)} />
             <Route path="/owner/onboarding" element={withTransition(OwnerOnboardingFlow)} />
             <Route path="/matches/create" element={withTransition(CreateMatchPage)} />
           </Route>

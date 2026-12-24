@@ -1,4 +1,4 @@
-import { ChevronRight, GraduationCap, Users, Crown, Settings, Info, ShieldCheck, Sparkles } from 'lucide-react';
+import { ChevronRight, GraduationCap, Users, Crown, Settings, Info, ShieldCheck, Sparkles, MessageSquarePlus, ClipboardList } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
 import { useEffect, useState } from 'react';
@@ -157,6 +157,16 @@ export default function MePage() {
                   <span className="me-menu-text">Điều khoản và chính sách</span>
                   <ChevronRight className="me-menu-chevron" size={20} />
                 </div>
+                <Link to="/feedback" className="me-menu-item">
+                  <MessageSquarePlus className="me-menu-icon" />
+                  <span className="me-menu-text">Góp ý &amp; phản ánh</span>
+                  <ChevronRight className="me-menu-chevron" size={20} />
+                </Link>
+                <Link to="/feedback/history" className="me-menu-item">
+                  <ClipboardList className="me-menu-icon" />
+                  <span className="me-menu-text">Phiếu góp ý &amp; phản ánh đã gửi</span>
+                  <ChevronRight className="me-menu-chevron" size={20} />
+                </Link>
                 <div
                   className="me-menu-item"
                   style={{ cursor: 'pointer' }}
