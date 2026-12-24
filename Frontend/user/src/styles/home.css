@@ -176,9 +176,16 @@
 /* Quick Filters */
 .quick-filters {
   display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
   height: 36px;
   gap: 5px;
   overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   /* Firefox */
   -ms-overflow-style: none;
@@ -209,8 +216,10 @@
   gap: 14px;
   overflow-x: auto;
   overflow-y: hidden;
+  touch-action: pan-x;
   overscroll-behavior-x: contain;
   overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
   margin-top: -10px;

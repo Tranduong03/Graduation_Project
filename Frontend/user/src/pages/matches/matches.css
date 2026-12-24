@@ -132,8 +132,12 @@
 
 .match-rec-scroll {
   display: flex;
+  flex-wrap: nowrap;
   gap: 16px;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: 12px;
   scrollbar-width: thin;
 }

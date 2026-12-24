@@ -109,8 +109,14 @@
 
 .galleryStrip {
   display: flex;
+  flex-wrap: nowrap;
   gap: 12px;
   overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: 8px;
 }
 
@@ -225,6 +231,9 @@
 
 .gridContainer {
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   background-color: var(--sc-color-surface);
   border-radius: var(--sc-radius-md);
   border: 1px solid #eeeeee;

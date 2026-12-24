@@ -370,8 +370,14 @@
 
 .sheet-tab-header-list {
   display: flex;
+  flex-wrap: nowrap;
   border-bottom: 1px solid #c2cfdb;
   overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 
@@ -504,6 +510,9 @@
 
 .sheet-booking-table-wrapper {
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
@@ -796,8 +805,10 @@
   align-items: center;
   overflow-x: auto;
   overflow-y: hidden;
+  touch-action: pan-x;
   overscroll-behavior-x: contain;
   overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
   gap: 10px;
   padding: 0px 8px;
   background-color: #edfff6;
@@ -1142,9 +1153,15 @@
 
 .owner-pricing-tabs {
   display: flex;
+  flex-wrap: nowrap;
   gap: 12px;
   margin-bottom: 20px;
   overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: 4px;
 }
 
@@ -1249,6 +1266,9 @@
 
 .owner-pricing-table-wrapper {
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   width: 100%;
 }
 
