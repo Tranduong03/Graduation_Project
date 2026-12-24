@@ -1,4 +1,5 @@
 import React from 'react';
+import { groupAndSortCourts } from '../../utils/courtGrouping';
 import './BookingGrid.css';
 
 interface TimeSlot {
@@ -63,45 +64,6 @@ export default function BookingGrid({
     return `${hours}:${minutes}`;
   };
 
-  // Grouping logic based on court object
-  const getGroupForCourt = (court: CourtAvailability) => {
-    if (court.sportType) {
-      return court.sportType;
-    }
-
-    const nameLower = court.courtName.toLowerCase().trim();
-
-    // 1. Try matching with database sportsCategories
-    if (sportsCategories && sportsCategories.length > 0) {
-      const match = sportsCategories.find(cat => {
-        const catNameLower = cat.name.toLowerCase().trim();
-        // Check both directions or word overlap
-        return nameLower.includes(catNameLower) || catNameLower.includes(nameLower) ||
-          (catNameLower === 'quần vợt' && nameLower.includes('tennis'));
-      });
-      if (match) return match.name;
-    }
-
-    // 2. Default fallbacks
-    if (nameLower.includes('cầu lông') || nameLower.includes('badminton') || nameLower.includes('cl')) {
-      return 'Cầu lông';
-    }
-    if (nameLower.includes('pickleball') || nameLower.includes('pb')) {
-      return 'Pickleball';
-    }
-    if (nameLower.includes('bóng rổ') || nameLower.includes('basketball') || nameLower.includes('br') || nameLower.includes('bb')) {
-      return 'Bóng rổ';
-    }
-    if (nameLower.includes('bóng đá') || nameLower.includes('football') || nameLower.includes('soccer') || nameLower.includes('sân 5') || nameLower.includes('sân 7')) {
-      return 'Bóng đá';
-    }
-    if (nameLower.includes('tennis') || nameLower.includes('quần vợt')) {
-      return 'Quần vợt';
-    }
-
-    return 'Khác';
-  };
-
   const getSlotStatus = (slot: TimeSlot) => {
     if (slot.slotStatus === 'HELD_BY_OTHER' || slot.slotStatus === 'BOOKED') {
       return 'booked';
@@ -164,24 +126,13 @@ export default function BookingGrid({
     );
   }
 
-  // Pre-process grouping
-  const groupedCourts: { [key: string]: typeof courtsAvailability } = {};
-  courtsAvailability.forEach((court) => {
-    const groupName = getGroupForCourt(court);
-    if (!groupedCourts[groupName]) {
-      groupedCourts[groupName] = [];
-    }
-    groupedCourts[groupName].push(court);
-  });
-
+  const courtGroups = groupAndSortCourts(courtsAvailability, sportsCategories);
   const timeSlotsCount = courtsAvailability[0]?.timeSlots?.length || 0;
 
   // Render rows dynamically using rowSpan and spacing separator rows
   const renderedRows: React.ReactNode[] = [];
-  const groupsList = Object.keys(groupedCourts);
 
-  groupsList.forEach((groupName, groupIdx) => {
-    const courtsInGroup = groupedCourts[groupName];
+  courtGroups.forEach(({ groupName, courts: courtsInGroup }, groupIdx) => {
     const isSingleCourt = courtsInGroup.length === 1;
 
     courtsInGroup.forEach((court, courtIndex) => {
@@ -292,7 +243,7 @@ export default function BookingGrid({
     });
 
     // Add separator row after each group except the last one
-    if (groupIdx < groupsList.length - 1) {
+    if (groupIdx < courtGroups.length - 1) {
       renderedRows.push(
         <tr key={`sep-${groupName}`} className="separator-row">
           <td className="separator-cell-sticky" colSpan={2} />

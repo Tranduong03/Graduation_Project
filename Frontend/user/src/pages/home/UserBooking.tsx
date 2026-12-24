@@ -10,6 +10,7 @@ import BookingGrid from '../../components/booking/BookingGrid';
 import { useToast } from '../../context/ToastContext';
 import { getApiErrorMessage } from '../../types';
 import type { SlotAvailabilityEventDto, TimeSlotDto } from '../../types/booking';
+import { compareCourtNames, groupAndSortCourts } from '../../utils/courtGrouping';
 
 export default function UserBooking() {
   const [searchParams] = useSearchParams();
@@ -97,7 +98,15 @@ export default function UserBooking() {
     });
   };
 
-  // Grouping contiguous slots of the same court
+  const courtOrderMap = new Map<string, number>();
+  let courtOrderIndex = 0;
+  groupAndSortCourts(courtsAvailability, sportsCategories).forEach(({ courts }) => {
+    courts.forEach((court) => {
+      courtOrderMap.set(court.courtId, courtOrderIndex++);
+    });
+  });
+
+  // Grouping contiguous slots of the same court, ordered to match BookingGrid top-to-bottom
   const getGroupedBookings = () => {
     const byCourt: { [courtId: string]: typeof selectedSlots } = {};
     selectedSlots.forEach(s => {
@@ -132,6 +141,17 @@ export default function UserBooking() {
         }
       }
       grouped.push(currentBlock);
+    });
+
+    grouped.sort((a, b) => {
+      const orderA = courtOrderMap.get(a.courtId) ?? Number.MAX_SAFE_INTEGER;
+      const orderB = courtOrderMap.get(b.courtId) ?? Number.MAX_SAFE_INTEGER;
+      if (orderA !== orderB) return orderA - orderB;
+
+      const nameDiff = compareCourtNames(a.courtName, b.courtName);
+      if (nameDiff !== 0) return nameDiff;
+
+      return new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
     });
 
     return grouped;
@@ -188,7 +208,7 @@ export default function UserBooking() {
 
   const formatTimeHeader = (timeStr: string) => {
     const dateObj = new Date(timeStr);
-    const hours = dateObj.getHours();
+    const hours = dateObj.getHours().toString().padStart(2, '0');
     const minutes = dateObj.getMinutes().toString().padStart(2, '0');
     return `${hours}h${minutes}`;
   };
@@ -372,8 +392,9 @@ export default function UserBooking() {
                       const endHourStr = formatTimeHeader(booking.endTime);
                       return (
                         <div key={idx} className="booking-summary-row">
-                          <span>
-                            {booking.courtName}: {startHourStr} - {endHourStr}
+                          <span className="booking-summary-court">{booking.courtName}:</span>
+                          <span className="booking-summary-time">
+                            {startHourStr} - {endHourStr}
                           </span>
                         </div>
                       );

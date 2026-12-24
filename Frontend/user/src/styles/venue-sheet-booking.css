@@ -980,17 +980,35 @@
 }
 
 .booking-summary-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  row-gap: 14px;
+  column-gap: 6px;
+  align-items: baseline;
+  font-size: 15px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.booking-bottom-action-bar.has-slots .booking-summary-list {
+  color: #ffffff;
 }
 
 .booking-summary-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 15px;
-  font-weight: 600;
-  color: #475569;
+  display: contents;
+}
+
+.booking-summary-court {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.booking-summary-time {
+  white-space: nowrap;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 
 .booking-bottom-action-bar.has-slots .booking-summary-row {
@@ -1014,7 +1032,7 @@
 
 .booking-bottom-action-bar.has-slots .booking-summary-divider {
   background-color: rgba(255, 255, 255, 0.2);
-  margin: 18px 10px;
+  margin: 8px 10px;
 }
 
 .booking-confirm-btn-wrapper {
@@ -1037,7 +1055,7 @@
   background-color: transparent;
   border-bottom: none;
   max-height: 180px;
-  padding: 4px 14px 12px 14px;
+  padding: 4px 14px 18px 14px;
 }
 
 .booking-summary-title {
@@ -1424,7 +1442,7 @@
   font-size: 13px;
   line-height: 1.5;
   font-weight: 500;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .owner-pricing-tabs-add-icon {
@@ -1522,7 +1540,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0,0,0,0.6);
+  background-color: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1536,7 +1554,7 @@
   padding: 24px;
   width: 100%;
   max-width: 400px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
   color: #1e293b;
 }
 
@@ -1636,7 +1654,7 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding-bottom: 96px; 
+  padding-bottom: 96px;
 }
 
 /* Header bar */
@@ -1955,7 +1973,8 @@
 .booking-confirm-action-btn {
   width: 100%;
   height: 46px;
-  background-color: #dcb250; /* Golden accent */
+  background-color: #dcb250;
+  /* Golden accent */
   color: #ffffff;
   border: none;
   border-radius: 6px;
