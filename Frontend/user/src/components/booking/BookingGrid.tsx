@@ -103,10 +103,7 @@ export default function BookingGrid({
   };
 
   const getSlotStatus = (slot: TimeSlot) => {
-    if (slot.slotStatus === 'HELD_BY_OTHER') {
-      return 'holding';
-    }
-    if (slot.slotStatus === 'BOOKED') {
+    if (slot.slotStatus === 'HELD_BY_OTHER' || slot.slotStatus === 'BOOKED') {
       return 'booked';
     }
     if (slot.isAvailable) {
@@ -222,45 +219,69 @@ export default function BookingGrid({
 
           {/* Time Slots Cells */}
           {court.timeSlots.map((slot, idx) => {
-            const isSelected = selectedSlots.some(
-              s => s.courtId === court.courtId && s.startTime === slot.startTime
-            );
+            const isSlotSelected = (targetCourtId: string, targetStartTime: string) =>
+              new Date(targetStartTime) >= minAllowedTime &&
+              selectedSlots.some(
+                (s) => s.courtId === targetCourtId && s.startTime === targetStartTime
+              );
 
-            // Adjacency checking for borders
-            const isLeftSelected = isSelected && idx > 0 && selectedSlots.some(
-              s => s.courtId === court.courtId && s.startTime === court.timeSlots[idx - 1].startTime
-            );
-            const isRightSelected = isSelected && idx < court.timeSlots.length - 1 && selectedSlots.some(
-              s => s.courtId === court.courtId && s.startTime === court.timeSlots[idx + 1].startTime
+            const isSelected = isSlotSelected(court.courtId, slot.startTime);
+
+            // Adjacency checking for seamless horizontal merge & single shared vertical border
+            const isLeftSelected =
+              isSelected &&
+              idx > 0 &&
+              isSlotSelected(court.courtId, court.timeSlots[idx - 1].startTime);
+            const isRightSelected =
+              isSelected &&
+              idx < court.timeSlots.length - 1 &&
+              isSlotSelected(court.courtId, court.timeSlots[idx + 1].startTime);
+
+            const prevCourt = courtIndex > 0 ? courtsInGroup[courtIndex - 1] : null;
+            const prevCourtSlot = prevCourt?.timeSlots[idx];
+            const isTopSelected = Boolean(
+              isSelected &&
+                prevCourt &&
+                prevCourtSlot &&
+                isSlotSelected(prevCourt.courtId, prevCourtSlot.startTime)
             );
 
             const status = getSlotStatus(slot);
 
+            const positionClasses = [
+              idx === 0 ? 'first-slot' : '',
+              courtIndex === 0 ? 'first-group-row' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+
             const selectedClasses = [
               isLeftSelected ? 'adj-left' : '',
-              isRightSelected ? 'adj-right' : ''
-            ].filter(Boolean).join(' ');
+              isRightSelected ? 'adj-right' : '',
+              isTopSelected ? 'adj-top' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
 
             const isPastSlot = new Date(slot.startTime) < minAllowedTime;
-            const cellClass = isPastSlot 
-              ? `past-disabled ${status}` 
-              : (isSelected ? `selected ${selectedClasses}` : status);
+            const stateClass = isPastSlot
+              ? `past-disabled ${status}`
+              : isSelected
+                ? `selected ${selectedClasses}`
+                : status;
+
+            const canSelect = !isPastSlot && slot.isAvailable;
 
             return (
               <td
                 key={idx}
-                className={`slot-td ${cellClass}`}
+                className={`slot-td ${positionClasses} ${stateClass}`}
+                onClick={() => canSelect && onSlotClick(court.courtId, court.courtName, slot)}
+                title={isPastSlot 
+                  ? (status === 'booked' ? 'Đã được đặt (Giờ đã qua)' : 'Không thể đặt giờ đã qua') 
+                  : (slot.isAvailable ? `Giá: ${slot.price.toLocaleString('vi-VN')}đ` : 'Đã được đặt')}
               >
-                <div
-                   onClick={() => !isPastSlot && slot.isAvailable && onSlotClick(court.courtId, court.courtName, slot)}
-                   className="slot-inner"
-                   title={isPastSlot 
-                     ? (status === 'booked' ? 'Đã được đặt (Giờ đã qua)' : 'Không thể đặt giờ đã qua') 
-                     : (status === 'holding'
-                       ? 'Đang có người giữ chỗ'
-                       : (slot.isAvailable ? `Giá: ${slot.price.toLocaleString('vi-VN')}đ` : 'Đã được đặt'))}
-                 >
-                 </div>
+                <div className="slot-inner" />
               </td>
             );
           })}

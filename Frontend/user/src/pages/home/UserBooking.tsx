@@ -55,8 +55,8 @@ export default function UserBooking() {
       );
       if (blockingEvents.length === 0) return;
 
-      setSelectedSlots((prev) => {
-        const remaining = prev.filter((sel) => {
+      setSelectedSlots((prev) =>
+        prev.filter((sel) => {
           const selStart = new Date(sel.startTime).getTime();
           const selEnd = new Date(sel.endTime).getTime();
           const conflicted = blockingEvents.some((ev) => {
@@ -66,13 +66,8 @@ export default function UserBooking() {
             return evStart < selEnd && evEnd > selStart;
           });
           return !conflicted;
-        });
-
-        if (remaining.length < prev.length) {
-          toast.warning('Một khung giờ bạn đang chọn vừa được người khác giữ hoặc đặt!');
-        }
-        return remaining;
-      });
+        })
+      );
     },
   });
 
@@ -84,20 +79,22 @@ export default function UserBooking() {
   }
 
   const handleSlotClick = (courtId: string, courtName: string, slot: TimeSlotDto) => {
-    const isAlreadySelected = selectedSlots.some(
-      s => s.courtId === courtId && s.startTime === slot.startTime
-    );
+    setSelectedSlots((prev) => {
+      const isAlreadySelected = prev.some(
+        (s) => s.courtId === courtId && s.startTime === slot.startTime
+      );
 
-    if (isAlreadySelected) {
-      setSelectedSlots(selectedSlots.filter(
-        s => !(s.courtId === courtId && s.startTime === slot.startTime)
-      ));
-    } else {
-      setSelectedSlots([
-        ...selectedSlots,
-        { courtId, courtName, startTime: slot.startTime, endTime: slot.endTime, price: slot.price }
-      ]);
-    }
+      if (isAlreadySelected) {
+        return prev.filter(
+          (s) => !(s.courtId === courtId && s.startTime === slot.startTime)
+        );
+      }
+
+      return [
+        ...prev,
+        { courtId, courtName, startTime: slot.startTime, endTime: slot.endTime, price: slot.price },
+      ];
+    });
   };
 
   // Grouping contiguous slots of the same court
@@ -267,11 +264,6 @@ export default function UserBooking() {
             <div className="booking-legend-item">
               <div className="booking-legend-color booked" />
               <span className="booking-legend-text">Đã đặt</span>
-            </div>
-
-            <div className="booking-legend-item">
-              <div className="booking-legend-color holding" />
-              <span className="booking-legend-text">Đang giữ</span>
             </div>
 
             <div className="booking-legend-item">

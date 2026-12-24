@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bell, Search, Heart, Share2, Star, Clock, MapPin } from 'lucide-react';
+import { Bell, Search, Heart, Share2, Star, Clock, MapPin, MapPinned } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenues, useSportCategories } from '../../hooks/queries/usePublicQueries';
@@ -22,9 +22,9 @@ function formatTodayDisplay(): string {
 
 export default function HomePage() {
   const [activeSport, setActiveSport] = useState('');
-  const [searchTerm] = useState(''); 
+  const [searchTerm] = useState('');
   const navigate = useNavigate();
-  
+
   const [userName, setUserName] = useState('Khách');
   const [userAvatar, setUserAvatar] = useState('');
   const [currentDate] = useState(formatTodayDisplay);
@@ -62,7 +62,7 @@ export default function HomePage() {
         setUserAvatar('');
       }
     };
-    
+
     verifyAndLoadUser();
   }, []);
 
@@ -97,16 +97,16 @@ export default function HomePage() {
     const matchesSport = activeSport
       ? venue.sportTypes?.some((s: string) => s.toLowerCase().includes(activeSport.toLowerCase()))
       : true;
-      
+
     const matchesFavorite = showOnlyFavorites
       ? favorites.includes(venue.id)
       : true;
-      
+
     return matchesSport && matchesFavorite;
   });
 
   const quickFilters = ['Cầu lông gần tôi', 'Pickleball gần tôi', 'Xé vé gần tôi', 'Bóng đá gần tôi'];
-  
+
   const { data: sportsData = [] } = useSportCategories();
 
   // Dùng dữ liệu từ API nếu có, không thì dùng dữ liệu mẫu
@@ -137,12 +137,12 @@ export default function HomePage() {
             </div>
             <div className="header-actions">
               <button className="icon-btn reward-btn">
-                <Star size={18} fill="#FFD700" color="#FFD700" />
+                <Star size={24} fill="#FFD700" color="#FFD700" />
                 <span className="dot-indicator"></span>
               </button>
               <div style={{ position: 'relative' }}>
-                <button 
-                  className="icon-btn" 
+                <button
+                  className="icon-btn"
                   onClick={() => {
                     if (!isLoggedIn) {
                       setShowLoginModal(true);
@@ -152,7 +152,7 @@ export default function HomePage() {
                   }}
                   style={{ position: 'relative' }}
                 >
-                  <Bell size={20} color="#fff" />
+                  <Bell size={24} color="#fff" />
                   {unreadCount > 0 && (
                     <span style={{
                       position: 'absolute',
@@ -190,14 +190,24 @@ export default function HomePage() {
                 <Search size={20} color="#666" />
               </button>
             </div>
-            <button 
-              className={`favorite-btn ${showOnlyFavorites ? 'active' : ''}`}
+            <button
+              type="button"
+              className="search-action-btn map-btn"
+              onClick={() => navigate('/map')}
+              aria-label="Mở bản đồ"
+              title="Bản đồ sân"
+            >
+              <MapPinned size={20} />
+            </button>
+            <button
+              type="button"
+              className={`search-action-btn favorite-btn ${showOnlyFavorites ? 'active' : ''}`}
               onClick={() => {
                 if (!isLoggedIn) {
                   navigate('/login');
                   return;
                 }
-                
+
                 if (favorites.length === 0) {
                   setToastMessage('Chưa có sân yêu thích');
                   setShowOnlyFavorites(false);
@@ -210,10 +220,10 @@ export default function HomePage() {
                 backgroundColor: showOnlyFavorites ? '#fee2e2' : undefined
               }}
             >
-              <Heart 
-                size={20} 
-                fill={showOnlyFavorites ? '#ef4444' : 'none'} 
-                color={showOnlyFavorites ? '#ef4444' : '#666'} 
+              <Heart
+                size={20}
+                fill={showOnlyFavorites ? '#ef4444' : 'none'}
+                color={showOnlyFavorites ? '#ef4444' : '#666'}
               />
             </button>
           </div>
@@ -221,7 +231,7 @@ export default function HomePage() {
 
         {/* Content Section */}
         <div className="home-content">
-          
+
           {/* Quick Filters */}
           <div className="quick-filters">
             {quickFilters.map((filter, index) => (
@@ -232,8 +242,8 @@ export default function HomePage() {
           {/* Sports Categories */}
           <div className="sports-categories">
             {sports.map((sport, index: number) => (
-              <div 
-                key={index} 
+              <div
+                key={index}
                 className={`sport-item ${activeSport === sport.name ? 'active' : ''}`}
                 onClick={() => {
                   if (activeSport === sport.name) {
@@ -257,19 +267,19 @@ export default function HomePage() {
             ) : displayVenues.length === 0 ? (
               <p>{showOnlyFavorites ? 'Chưa có sân yêu thích nào cho bộ lọc này.' : 'Không tìm thấy sân nào.'}</p>
             ) : displayVenues.map((venue) => (
-              <div 
-                key={venue.id} 
-                className="venue-card" 
+              <div
+                key={venue.id}
+                className="venue-card"
                 onClick={() => {
                   setSelectedVenueId(venue.id);
                   setIsSheetOpen(true);
                 }}
                 style={{ cursor: 'pointer' }}
               >
-                <div 
-                  className="venue-cover" 
-                  style={{ 
-                    backgroundImage: venue.coverUrl ? `url(${venue.coverUrl})` : (venue.avatarUrl ? `url(${venue.avatarUrl})` : 'none'), 
+                <div
+                  className="venue-cover"
+                  style={{
+                    backgroundImage: venue.coverUrl ? `url(${venue.coverUrl})` : (venue.avatarUrl ? `url(${venue.avatarUrl})` : 'none'),
                     backgroundColor: venue.coverUrl || venue.avatarUrl ? 'transparent' : '#A8DADC',
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
@@ -283,24 +293,24 @@ export default function HomePage() {
                     <span className="badge badge-green">Từ {formatPrice(venue.minPrice)}/h</span>
                   </div>
                   <div className="venue-cover-actions">
-                    <button 
+                    <button
                       className="action-btn"
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleFavorite(venue.id);
                       }}
-                      style={{ 
+                      style={{
                         color: favorites.includes(venue.id) ? '#ef4444' : undefined,
                         backgroundColor: favorites.includes(venue.id) ? '#fee2e2' : undefined
                       }}
                     >
-                      <Heart 
-                        size={16} 
-                        fill={favorites.includes(venue.id) ? '#ef4444' : 'none'} 
+                      <Heart
+                        size={16}
+                        fill={favorites.includes(venue.id) ? '#ef4444' : 'none'}
                         color={favorites.includes(venue.id) ? '#ef4444' : 'currentColor'}
                       />
                     </button>
-                    <button 
+                    <button
                       className="action-btn"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -311,13 +321,13 @@ export default function HomePage() {
                     </button>
                   </div>
                 </div>
-                
+
                 <div className="venue-info">
                   <div className="venue-logo-placeholder" style={{ backgroundColor: '#F5A623', overflow: 'hidden' }}>
                     {venue.avatarUrl ? (
                       <img src={venue.avatarUrl} alt="Logo" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
-                      <span style={{ color: 'white', fontWeight: 'bold' }}>{venue.name.substring(0,2).toUpperCase()}</span>
+                      <span style={{ color: 'white', fontWeight: 'bold' }}>{venue.name.substring(0, 2).toUpperCase()}</span>
                     )}
                   </div>
                   <div className="venue-details">
@@ -329,8 +339,8 @@ export default function HomePage() {
                       <Clock size={12} /> {formatOperatingHour(venue.operatingStartHour)} - {formatOperatingHour(venue.operatingEndHour)}
                     </div>
                   </div>
-                  <button 
-                    className="btn-book" 
+                  <button
+                    className="btn-book"
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate(`/UserBooking?venueId=${venue.id}`);
@@ -386,7 +396,7 @@ export default function HomePage() {
               Bạn cần đăng nhập tài khoản để thực hiện lưu sân vào danh sách yêu thích.
             </p>
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button 
+              <button
                 onClick={() => setShowLoginModal(false)}
                 style={{
                   flex: 1,
@@ -402,7 +412,7 @@ export default function HomePage() {
               >
                 Hủy bỏ
               </button>
-              <button 
+              <button
                 onClick={() => {
                   setShowLoginModal(false);
                   navigate('/login');

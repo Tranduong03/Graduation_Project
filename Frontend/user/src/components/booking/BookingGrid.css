@@ -1,6 +1,7 @@
 .booking-grid-wrapper {
   width: 100%;
   overflow-x: auto;
+  padding-bottom: 2px;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
   --category-width: 35px;
@@ -11,7 +12,8 @@
 
 .booking-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-family: 'Montserrat', sans-serif;
   table-layout: fixed;
 }
@@ -137,6 +139,7 @@
   z-index: 10;
   background-color: #c7eedb;
   border-right: 1.25px solid #313749;
+  border-bottom: 1px solid #cbd5e1;
   vertical-align: middle;
   text-align: center;
   font-size: 12px;
@@ -205,6 +208,7 @@
 
 /* Grid slot cells */
 .slot-td {
+  position: relative;
   padding: 0;
   border-right: 1px solid #cbd5e1;
   border-bottom: 1px solid #cbd5e1;
@@ -212,11 +216,12 @@
   width: var(--grid-cell-width);
   min-width: var(--grid-cell-width);
   height: var(--grid-cell-width);
-  transition: all 0.1s ease-in-out;
+  transition: background-color 0.1s ease-in-out;
 }
 
 .slot-td.available {
   background-color: #ffffff;
+  cursor: pointer;
 }
 
 .slot-td.available:hover {
@@ -225,60 +230,73 @@
 
 .slot-td.booked {
   background-color: #ff6b6b;
-}
-
-.slot-td.holding {
-  background: repeating-linear-gradient(
-    -45deg,
-    #fef3c7,
-    #fef3c7 5px,
-    #fde68a 5px,
-    #fde68a 10px
-  );
-  border-color: #f59e0b;
+  cursor: not-allowed;
 }
 
 .slot-td.locked {
   background: repeating-linear-gradient(45deg, #e2e8f0, #e2e8f0 4px, #cbd5e1 4px, #cbd5e1 8px);
+  cursor: not-allowed;
 }
 
 .slot-td.event {
   background-color: #d6bcfa;
+  cursor: not-allowed;
 }
 
-/* Dynamic adjacent selected borders styling directly on td */
+/* Selected cells: flush horizontal merge with subtle inner tick & single shared border between rows */
 .slot-td.selected {
   background-color: #c7eedb;
-  border-top: 1.5px solid #000000;
-  border-bottom: 1.5px solid #000000;
-  border-left: 1.5px solid #000000;
-  border-right: 1.5px solid #000000;
+  border-right-color: #c7eedb;
+  border-bottom-color: #c7eedb;
+  cursor: pointer;
+  --sel-top: inset 0 0.75px 0 0 #000000;
+  --sel-bottom: inset 0 -0.75px 0 0 #000000;
+  --sel-left: inset 0.75px 0 0 0 #000000;
+  --sel-right: inset -0.75px 0 0 0 #000000;
 }
 
+.slot-td.selected::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  right: -1px;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: var(--sel-top), var(--sel-bottom), var(--sel-left), var(--sel-right);
+}
+
+.slot-td.selected.first-slot::after {
+  left: 0;
+}
+
+.slot-td.selected.first-group-row::after {
+  top: 0;
+}
 
 .slot-td.selected.adj-left {
-  border-left: 1px solid rgba(15, 81, 50, 0.2);
+  --sel-left: 0 0 0 0 transparent;
 }
 
 .slot-td.selected.adj-right {
-  border-right: 1px solid rgba(15, 81, 50, 0.2);
+  border-right-color: rgba(15, 81, 50, 0.22);
+  --sel-right: 0 0 0 0 transparent;
+}
+
+.slot-td.selected.adj-top {
+  --sel-top: 0 0 0 0 transparent;
 }
 
 .slot-inner {
   width: 100%;
   height: 100%;
+  min-height: var(--grid-cell-width);
   box-sizing: border-box;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.slot-td.booked .slot-inner,
-.slot-td.holding .slot-inner,
-.slot-td.locked .slot-inner,
-.slot-td.event .slot-inner {
-  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .event-icon {
@@ -315,13 +333,10 @@
 
 .slot-td.past-disabled {
   background-color: #b2b2b2 !important;
+  cursor: not-allowed;
 }
 
 .slot-td.past-disabled.booked {
   background-color: #b24646 !important;
   opacity: 0.95;
-}
-
-.slot-td.past-disabled .slot-inner {
-  cursor: not-allowed;
 }
