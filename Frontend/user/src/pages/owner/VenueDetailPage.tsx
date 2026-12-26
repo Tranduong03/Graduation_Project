@@ -3,14 +3,21 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, MoreVertical } from 'lucide-react';
 import { useVenueDetail, usePriceRules, useCourts } from '../../hooks/queries/useOwnerQueries';
 import { useToast } from '../../context/ToastContext';
-import { useTabDirection, TabUnderline, TabContentSlider } from '../../components/ui/AnimatedTabs';
+import { useTabDirection, useAutoScrollActiveTab, TabUnderline, TabContentSlider } from '../../components/ui/AnimatedTabs';
 import { InfoTab, PricingTab, ImagesTab, ReviewsTab, TermsTab } from '../../components/venue';
 import ownerDefaultImg from '../../assets/images/owner-default.webp';
 import backdropImg from '../../assets/images/bg-default.webp';
 
 
 type TabType = 'info' | 'pricing' | 'images' | 'reviews' | 'terms';
-const TABS_ORDER: TabType[] = ['info', 'pricing', 'images', 'reviews', 'terms'];
+const TABS_CONFIG: { id: TabType; label: string }[] = [
+  { id: 'info', label: 'Thông tin' },
+  { id: 'pricing', label: 'Giá & D.vụ' },
+  { id: 'images', label: 'Hình ảnh' },
+  { id: 'reviews', label: 'Đánh giá' },
+  { id: 'terms', label: 'Điều khoản' },
+];
+const TABS_ORDER: TabType[] = TABS_CONFIG.map((t) => t.id);
 
 export default function OwnerVenueDetailPage() {
   const { id: venueId } = useParams<{ id: string }>();
@@ -23,6 +30,13 @@ export default function OwnerVenueDetailPage() {
     queryTab && TABS_ORDER.includes(queryTab) ? queryTab : 'info',
     TABS_ORDER
   );
+
+  const {
+    containerRef: tabsBarRef,
+    registerTabRef,
+    canScrollLeft,
+    canScrollRight,
+  } = useAutoScrollActiveTab<TabType>(activeTab);
 
   const handleTabChange = (tab: TabType) => {
     if (tab === activeTab) return;
@@ -108,42 +122,38 @@ export default function OwnerVenueDetailPage() {
       </div>
 
       {/* 3. Horizontal Tab Bar */}
-      <div className="owner-venue-tabs-bar">
-        <button
-          className={`owner-venue-tab ${activeTab === 'info' ? 'active' : ''}`}
-          onClick={() => handleTabChange('info')}
-        >
-          Thông tin
-          {activeTab === 'info' && <TabUnderline layoutId="ownerVenueTabUnderline" color="#dee4d8" height="1.5px" left={0} right={0} transition={tabTransition} />}
-        </button>
-        <button
-          className={`owner-venue-tab ${activeTab === 'pricing' ? 'active' : ''}`}
-          onClick={() => handleTabChange('pricing')}
-        >
-          Giá & D.vụ
-          {activeTab === 'pricing' && <TabUnderline layoutId="ownerVenueTabUnderline" color="#dee4d8" height="1.5px" left={0} right={0} transition={tabTransition} />}
-        </button>
-        <button
-          className={`owner-venue-tab ${activeTab === 'images' ? 'active' : ''}`}
-          onClick={() => handleTabChange('images')}
-        >
-          Hình ảnh
-          {activeTab === 'images' && <TabUnderline layoutId="ownerVenueTabUnderline" color="#dee4d8" height="1.5px" left={0} right={0} transition={tabTransition} />}
-        </button>
-        <button
-          className={`owner-venue-tab ${activeTab === 'reviews' ? 'active' : ''}`}
-          onClick={() => handleTabChange('reviews')}
-        >
-          Đánh giá
-          {activeTab === 'reviews' && <TabUnderline layoutId="ownerVenueTabUnderline" color="#dee4d8" height="1.5px" left={0} right={0} transition={tabTransition} />}
-        </button>
-        <button
-          className={`owner-venue-tab ${activeTab === 'terms' ? 'active' : ''}`}
-          onClick={() => handleTabChange('terms')}
-        >
-          Điều khoản
-          {activeTab === 'terms' && <TabUnderline layoutId="ownerVenueTabUnderline" color="#dee4d8" height="1.5px" left={0} right={0} transition={tabTransition} />}
-        </button>
+      <div
+        ref={tabsBarRef}
+        role="tablist"
+        aria-label="Danh mục thông tin sân"
+        className={`owner-venue-tabs-bar ${canScrollLeft ? 'can-scroll-left' : ''} ${canScrollRight ? 'can-scroll-right' : ''}`}
+      >
+        {TABS_CONFIG.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              ref={registerTabRef(tab.id)}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              className={`owner-venue-tab ${isActive ? 'active' : ''}`}
+              onClick={() => handleTabChange(tab.id)}
+            >
+              {tab.label}
+              {isActive && (
+                <TabUnderline
+                  layoutId="ownerVenueTabUnderline"
+                  color="#dee4d8"
+                  height="1.5px"
+                  left={0}
+                  right={0}
+                  transition={tabTransition}
+                />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* 4. Tab Content Area */}

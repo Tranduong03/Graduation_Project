@@ -857,12 +857,15 @@
   position: relative;
   width: 100%;
   height: 180px;
+  flex-shrink: 0;
   overflow: hidden;
 }
 
 .owner-venue-cover-img {
   width: 100%;
   height: 180px;
+  object-fit: cover;
+  display: block;
 }
 
 .owner-venue-back-btn {
@@ -889,6 +892,7 @@
 .owner-venue-header-info {
   display: flex;
   align-items: flex-end;
+  flex-shrink: 0;
   padding: 0 20px;
   margin-top: -45px;
   position: relative;
@@ -949,17 +953,47 @@
 .owner-venue-tabs-bar {
   display: flex;
   flex-wrap: nowrap;
+  align-items: center;
+  flex-shrink: 0;
   overflow-x: auto;
   overflow-y: hidden;
   touch-action: pan-x;
   overscroll-behavior-x: contain;
   overscroll-behavior-y: none;
   -webkit-overflow-scrolling: touch;
+  scroll-padding-inline: 16px;
   white-space: nowrap;
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 12px 0 0;
+  padding: 12px 8px 0;
   background-color: #2b6139;
   scrollbar-width: none;
+}
+
+.owner-venue-tabs-bar.can-scroll-right {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+}
+
+.owner-venue-tabs-bar.can-scroll-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+}
+
+.owner-venue-tabs-bar.can-scroll-left.can-scroll-right {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
 }
 
 .owner-venue-tabs-bar::-webkit-scrollbar {
@@ -967,19 +1001,35 @@
 }
 
 .owner-venue-tab {
+  flex-shrink: 0;
+  min-height: 44px;
   padding: 10px 16px;
-  color: rgba(255, 255, 255, 0.7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.72);
   background: none;
   border: none;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   position: relative;
-  transition: color 0.2s;
+  transition: color 0.2s ease, opacity 0.15s ease;
+}
+
+.owner-venue-tab:active {
+  opacity: 0.75;
+}
+
+.owner-venue-tab:focus-visible {
+  outline: 2px solid #dee4d8;
+  outline-offset: -2px;
+  border-radius: 6px;
 }
 
 .owner-venue-tab.active {
   color: #ffffff;
+  font-weight: 600;
 }
 
 .owner-venue-tab.active::after {
@@ -988,7 +1038,7 @@
 
 .owner-venue-content {
   padding: 10px 16px;
-  flex: 1;
+  flex: 1 0 auto;
   background-color: #2b6139;
   display: flex;
   flex-direction: column;

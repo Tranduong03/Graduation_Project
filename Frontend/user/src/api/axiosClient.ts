@@ -1,9 +1,10 @@
 import axios from 'axios';
+import { API_BASE_URL } from './apiConfig';
 import { refreshAccessToken } from '../utils/auth';
 import { getAccessToken } from '../utils/authSession';
 
 const axiosClient = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },

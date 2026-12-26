@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, type Transition, type PanInfo } from 'framer-motion';
 
 // 1. Tab sliding variants
@@ -33,6 +33,100 @@ export function useTabDirection<T extends string>(initialTab: T, tabsOrder: T[])
   };
 
   return { activeTab, direction, changeTab, setActiveTab };
+}
+
+// 2b. Reusable hook to smoothly scroll active tab into view horizontally and track overflow edges
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAutoScrollActiveTab<T extends string>(activeTab: T) {
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Partial<Record<T, HTMLButtonElement | null>>>({});
+  const hasScrolledOnceRef = useRef(false);
+  const [scrollEdges, setScrollEdges] = useState({
+    canScrollLeft: false,
+    canScrollRight: false,
+  });
+
+  const containerRef = useCallback((node: HTMLDivElement | null) => {
+    setContainerEl(node);
+    if (!node) {
+      hasScrolledOnceRef.current = false;
+    }
+  }, []);
+
+  const registerTabRef = useCallback(
+    (tab: T) => (node: HTMLButtonElement | null) => {
+      tabRefs.current[tab] = node;
+    },
+    []
+  );
+
+  const updateScrollEdges = useCallback(() => {
+    if (!containerEl) return;
+    const maxScrollLeft = containerEl.scrollWidth - containerEl.clientWidth;
+    const canScrollLeft = containerEl.scrollLeft > 2;
+    const canScrollRight = maxScrollLeft - containerEl.scrollLeft > 2;
+
+    setScrollEdges((prev) =>
+      prev.canScrollLeft === canScrollLeft && prev.canScrollRight === canScrollRight
+        ? prev
+        : { canScrollLeft, canScrollRight }
+    );
+  }, [containerEl]);
+
+  useEffect(() => {
+    if (!containerEl) return;
+    const activeEl = tabRefs.current[activeTab];
+    if (!activeEl) return;
+
+    const maxScrollLeft = Math.max(0, containerEl.scrollWidth - containerEl.clientWidth);
+    const containerRect = containerEl.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+    const activeCenterInScroll =
+      containerEl.scrollLeft + (activeRect.left - containerRect.left) + activeRect.width / 2;
+    const targetLeft = Math.max(
+      0,
+      Math.min(activeCenterInScroll - containerEl.clientWidth / 2, maxScrollLeft)
+    );
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const behavior: ScrollBehavior =
+      !hasScrolledOnceRef.current || prefersReducedMotion ? 'auto' : 'smooth';
+    hasScrolledOnceRef.current = true;
+
+    if (Math.abs(containerEl.scrollLeft - targetLeft) > 1) {
+      containerEl.scrollTo({ left: targetLeft, behavior });
+    }
+
+    updateScrollEdges();
+  }, [activeTab, containerEl, updateScrollEdges]);
+
+  useEffect(() => {
+    if (!containerEl) return;
+
+    updateScrollEdges();
+    containerEl.addEventListener('scroll', updateScrollEdges, { passive: true });
+    window.addEventListener('resize', updateScrollEdges);
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScrollEdges) : null;
+    resizeObserver?.observe(containerEl);
+
+    return () => {
+      containerEl.removeEventListener('scroll', updateScrollEdges);
+      window.removeEventListener('resize', updateScrollEdges);
+      resizeObserver?.disconnect();
+    };
+  }, [containerEl, updateScrollEdges]);
+
+  return {
+    containerRef,
+    registerTabRef,
+    canScrollLeft: scrollEdges.canScrollLeft,
+    canScrollRight: scrollEdges.canScrollRight,
+  };
 }
 
 // 3. TabUnderline component for sliding indicator underline
