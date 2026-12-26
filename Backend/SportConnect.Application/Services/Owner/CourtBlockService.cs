@@ -13,14 +13,17 @@ public class CourtBlockService : ICourtBlockService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBookingRealtimePublisher? _realtimePublisher;
+    private readonly ISlotHoldStore? _slotHoldStore;
 
     public CourtBlockService(
         IUnitOfWork unitOfWork,
-        IBookingRealtimePublisher? realtimePublisher = null)
+        IBookingRealtimePublisher? realtimePublisher = null,
+        ISlotHoldStore? slotHoldStore = null)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         _unitOfWork = unitOfWork;
         _realtimePublisher = realtimePublisher;
+        _slotHoldStore = slotHoldStore;
     }
 
     public async Task<List<CourtBlockDto>> GetBlocksAsync(Guid venueId, Guid ownerId, DateTime? from = null, DateTime? to = null)
@@ -74,27 +77,6 @@ public class CourtBlockService : ICourtBlockService
             affectedCourtIds = venueCourts.Select(c => c.Id).ToList();
         }
 
-        var nowUtc = DateTime.UtcNow;
-        if (affectedCourtIds.Count > 0)
-        {
-            var overlappingBookings = (await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
-                affectedCourtIds.Contains(b.CourtId) &&
-                b.Status != "CANCELLED" &&
-                b.StartTime < dto.EndTime &&
-                b.EndTime > dto.StartTime))
-                .Where(b => !(string.Equals(b.Status, "HOLDING", StringComparison.OrdinalIgnoreCase) &&
-                              b.HoldExpiresAt.HasValue &&
-                              b.HoldExpiresAt.Value <= nowUtc))
-                .ToList();
-
-            if (overlappingBookings.Count > 0)
-            {
-                throw new BadRequestException(
-                    "Khung giờ khóa bị trùng với đơn đặt sân đang hoạt động. Vui lòng hủy đơn có lý do trước.",
-                    ErrorCodes.CourtBlockConflictWithBooking);
-            }
-        }
-
         var block = new CourtBlock
         {
             VenueId = venueId,
@@ -107,8 +89,57 @@ public class CourtBlockService : ICourtBlockService
             CreatedAt = DateTime.UtcNow
         };
 
-        await _unitOfWork.WriteRepository<CourtBlock>().AddAsync(block);
-        await _unitOfWork.CompleteAsync();
+        await _unitOfWork.BeginTransactionAsync();
+        try
+        {
+            foreach (var cid in affectedCourtIds.OrderBy(id => id))
+            {
+                await _unitOfWork.AcquireAppLockAsync($"booking:court:{cid}");
+            }
+
+            if (_slotHoldStore != null)
+            {
+                foreach (var cid in affectedCourtIds)
+                {
+                    if (_slotHoldStore.IsHeldByAnotherUser(cid, dto.StartTime, dto.EndTime, ownerId))
+                    {
+                        throw new BadRequestException(
+                            "Khung giờ này đang có khách giữ chỗ để thanh toán. Vui lòng thử lại sau ít phút.",
+                            ErrorCodes.BookingSlotHeldByOther);
+                    }
+                }
+            }
+
+            var nowUtc = DateTime.UtcNow;
+            if (affectedCourtIds.Count > 0)
+            {
+                var overlappingBookings = (await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
+                    affectedCourtIds.Contains(b.CourtId) &&
+                    b.Status != "CANCELLED" &&
+                    b.StartTime < dto.EndTime &&
+                    b.EndTime > dto.StartTime))
+                    .Where(b => !(string.Equals(b.Status, "HOLDING", StringComparison.OrdinalIgnoreCase) &&
+                                  b.HoldExpiresAt.HasValue &&
+                                  b.HoldExpiresAt.Value <= nowUtc))
+                    .ToList();
+
+                if (overlappingBookings.Count > 0)
+                {
+                    throw new BadRequestException(
+                        "Khung giờ khóa bị trùng với đơn đặt sân đang hoạt động. Vui lòng hủy đơn có lý do trước.",
+                        ErrorCodes.CourtBlockConflictWithBooking);
+                }
+            }
+
+            await _unitOfWork.WriteRepository<CourtBlock>().AddAsync(block);
+            await _unitOfWork.CompleteAsync();
+            await _unitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync();
+            throw;
+        }
 
         await PublishBlockEventsAsync(venueId, affectedCourtIds, block.StartTime, block.EndTime, ownerId, "BLOCKED");
         return MapToDto(block, courtsById);

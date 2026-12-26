@@ -270,23 +270,50 @@ public class MatchService : IMatchService
             JoinedAt = DateTime.UtcNow
         };
 
-        await _unitOfWork.WriteRepository<MatchPlayer>().AddAsync(matchPlayer);
-        await _unitOfWork.CompleteAsync();
-
-        if (eval.ShouldAutoApprove)
+        await _unitOfWork.BeginTransactionAsync();
+        try
         {
-            var activePlayersCount = await _unitOfWork.ReadRepository<MatchPlayer>().CountAsync(mp =>
-                mp.MatchId == matchId &&
-                (mp.Status == MatchStatuses.PlayerApproved ||
-                 mp.Status == MatchStatuses.PlayerAttended ||
-                 mp.Status == MatchStatuses.PlayerNoShow));
+            await _unitOfWork.AcquireAppLockAsync($"match:{matchId}");
 
-            if (activePlayersCount + 1 >= match.MaxPlayers)
+            if (eval.ShouldAutoApprove)
             {
-                match.Status = MatchStatuses.Full;
-                _unitOfWork.WriteRepository<MatchEntity>().Update(match);
-                await _unitOfWork.CompleteAsync();
+                var currentActiveCount = await _unitOfWork.ReadRepository<MatchPlayer>().CountAsync(mp =>
+                    mp.MatchId == matchId &&
+                    (mp.Status == MatchStatuses.PlayerApproved ||
+                     mp.Status == MatchStatuses.PlayerAttended ||
+                     mp.Status == MatchStatuses.PlayerNoShow));
+
+                if (currentActiveCount + 1 >= match.MaxPlayers)
+                {
+                    throw new BadRequestException("Kèo đấu đã đủ thành viên.", ErrorCodes.MatchAlreadyFull);
+                }
             }
+
+            await _unitOfWork.WriteRepository<MatchPlayer>().AddAsync(matchPlayer);
+            await _unitOfWork.CompleteAsync();
+
+            if (eval.ShouldAutoApprove)
+            {
+                var activePlayersCount = await _unitOfWork.ReadRepository<MatchPlayer>().CountAsync(mp =>
+                    mp.MatchId == matchId &&
+                    (mp.Status == MatchStatuses.PlayerApproved ||
+                     mp.Status == MatchStatuses.PlayerAttended ||
+                     mp.Status == MatchStatuses.PlayerNoShow));
+
+                if (activePlayersCount + 1 >= match.MaxPlayers)
+                {
+                    match.Status = MatchStatuses.Full;
+                    _unitOfWork.WriteRepository<MatchEntity>().Update(match);
+                    await _unitOfWork.CompleteAsync();
+                }
+            }
+
+            await _unitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync();
+            throw;
         }
 
         var applicantName = applicant?.FullName ?? applicant?.Username ?? "Một thành viên";
@@ -318,26 +345,60 @@ public class MatchService : IMatchService
     public async Task<bool> ApproveJoinRequestAsync(Guid matchId, Guid hostId, Guid joinUserId)
     {
         var match = await GetMatchOwnedByHostAsync(matchId, hostId);
+        if (match.Status != MatchStatuses.Open)
+        {
+            throw new BadRequestException("Kèo đấu không còn ở trạng thái mở tuyển.", ErrorCodes.MatchNotOpen);
+        }
+
         var matchPlayer = (await _unitOfWork.ReadRepository<MatchPlayer>()
             .FindAsync(mp => mp.MatchId == matchId && mp.UserId == joinUserId))
             .FirstOrDefault()
             ?? throw new NotFoundException("Request not found", ErrorCodes.MatchRequestNotFound);
 
-        matchPlayer.Status = MatchStatuses.PlayerApproved;
-        _unitOfWork.WriteRepository<MatchPlayer>().Update(matchPlayer);
-        await _unitOfWork.CompleteAsync();
-
-        var activePlayersCount = await _unitOfWork.ReadRepository<MatchPlayer>().CountAsync(mp =>
-            mp.MatchId == matchId &&
-            (mp.Status == MatchStatuses.PlayerApproved ||
-             mp.Status == MatchStatuses.PlayerAttended ||
-             mp.Status == MatchStatuses.PlayerNoShow));
-
-        if (activePlayersCount + 1 >= match.MaxPlayers)
+        if (matchPlayer.Status != MatchStatuses.PlayerPending)
         {
-            match.Status = MatchStatuses.Full;
-            _unitOfWork.WriteRepository<MatchEntity>().Update(match);
+            throw new BadRequestException("Chỉ có thể duyệt yêu cầu đang ở trạng thái chờ duyệt.");
+        }
+
+        await _unitOfWork.BeginTransactionAsync();
+        try
+        {
+            await _unitOfWork.AcquireAppLockAsync($"match:{matchId}");
+
+            var activeBefore = await _unitOfWork.ReadRepository<MatchPlayer>().CountAsync(mp =>
+                mp.MatchId == matchId &&
+                (mp.Status == MatchStatuses.PlayerApproved ||
+                 mp.Status == MatchStatuses.PlayerAttended ||
+                 mp.Status == MatchStatuses.PlayerNoShow));
+
+            if (activeBefore + 1 >= match.MaxPlayers)
+            {
+                throw new BadRequestException("Kèo đấu đã đủ thành viên.", ErrorCodes.MatchAlreadyFull);
+            }
+
+            matchPlayer.Status = MatchStatuses.PlayerApproved;
+            _unitOfWork.WriteRepository<MatchPlayer>().Update(matchPlayer);
             await _unitOfWork.CompleteAsync();
+
+            var activePlayersCount = await _unitOfWork.ReadRepository<MatchPlayer>().CountAsync(mp =>
+                mp.MatchId == matchId &&
+                (mp.Status == MatchStatuses.PlayerApproved ||
+                 mp.Status == MatchStatuses.PlayerAttended ||
+                 mp.Status == MatchStatuses.PlayerNoShow));
+
+            if (activePlayersCount + 1 >= match.MaxPlayers)
+            {
+                match.Status = MatchStatuses.Full;
+                _unitOfWork.WriteRepository<MatchEntity>().Update(match);
+                await _unitOfWork.CompleteAsync();
+            }
+
+            await _unitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync();
+            throw;
         }
 
         await TryNotifyAsync(
@@ -458,6 +519,23 @@ public class MatchService : IMatchService
         if (match.Status == MatchStatuses.Completed)
         {
             throw new BadRequestException("Kèo đấu này đã hoàn tất trước đó.", ErrorCodes.MatchAlreadyCompleted);
+        }
+
+        DateTime? effectiveStartTime = match.CustomStartTime;
+        if (match.BookingId.HasValue)
+        {
+            var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(match.BookingId.Value);
+            if (booking != null)
+            {
+                effectiveStartTime = booking.StartTime;
+            }
+        }
+
+        if (effectiveStartTime.HasValue && effectiveStartTime.Value > VietnamTime.Now)
+        {
+            throw new BadRequestException(
+                "Chưa đến giờ bắt đầu kèo đấu, không thể chốt hoàn tất sớm.",
+                ErrorCodes.MatchAttendanceNotAllowed);
         }
 
         var matchPlayers = (await _unitOfWork.ReadRepository<MatchPlayer>()

@@ -156,7 +156,7 @@ public class OwnerBookingService : IOwnerBookingService
         }
         else
         {
-            bookerId = ownerId;
+            bookerId = null;
         }
 
         var priceRules = (await _unitOfWork.ReadRepository<PriceRule>()
@@ -279,6 +279,22 @@ public class OwnerBookingService : IOwnerBookingService
             return false;
         }
 
+        var currentStatus = (booking.Status ?? string.Empty).Trim().ToUpperInvariant();
+        if (currentStatus == "CANCELLED" || currentStatus == "COMPLETED")
+        {
+            throw new BadRequestException(
+                "Không thể thay đổi trạng thái đơn đặt sân đã hủy hoặc đã hoàn tất.",
+                ErrorCodes.BookingInvalidStatus);
+        }
+
+        if (normalizedStatus == "CONFIRMED" &&
+            string.Equals(venue.Status, VenueStatuses.Suspended, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException(
+                "Cơ sở đang bị quản trị viên đình chỉ hoạt động.",
+                ErrorCodes.OwnerVenueSuspended);
+        }
+
         if (normalizedStatus == "CANCELLED")
         {
             if (string.IsNullOrWhiteSpace(cancelReason))
@@ -291,8 +307,12 @@ public class OwnerBookingService : IOwnerBookingService
             booking.CancelReason = cancelReason.Trim();
             booking.CancelledByUserId = ownerId;
             booking.CancelledAt = DateTime.UtcNow;
+        }
 
-            if (booking.VoucherId.HasValue)
+        await _unitOfWork.BeginTransactionAsync();
+        try
+        {
+            if (normalizedStatus == "CANCELLED" && booking.VoucherId.HasValue)
             {
                 var voucher = await _unitOfWork.Repository<Voucher>().GetByIdAsync(booking.VoucherId.Value);
                 if (voucher != null && voucher.UsedCount > 0)
@@ -301,21 +321,28 @@ public class OwnerBookingService : IOwnerBookingService
                     _unitOfWork.WriteRepository<Voucher>().Update(voucher);
                 }
             }
-        }
 
-        booking.Status = normalizedStatus;
-        if (normalizedStatus != "HOLDING")
-        {
-            booking.HoldExpiresAt = null;
-        }
-        _unitOfWork.WriteRepository<Booking>().Update(booking);
-        await _unitOfWork.CompleteAsync();
+            booking.Status = normalizedStatus;
+            if (normalizedStatus != "HOLDING")
+            {
+                booking.HoldExpiresAt = null;
+            }
+            _unitOfWork.WriteRepository<Booking>().Update(booking);
+            await _unitOfWork.CompleteAsync();
 
-        if (normalizedStatus == "CANCELLED" && _cancellationSyncService != null)
+            if (normalizedStatus == "CANCELLED" && _cancellationSyncService != null)
+            {
+                await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
+                    new[] { booking.Id },
+                    booking.CancelReason);
+            }
+
+            await _unitOfWork.CommitTransactionAsync();
+        }
+        catch
         {
-            await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
-                new[] { booking.Id },
-                booking.CancelReason);
+            await _unitOfWork.RollbackTransactionAsync();
+            throw;
         }
 
         if (_realtimePublisher != null && normalizedStatus == "CANCELLED")

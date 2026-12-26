@@ -1,5 +1,7 @@
+using System.Data;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.Interfaces.External;
@@ -18,18 +20,21 @@ public class OwnerOperationsService : IOwnerOperationsService
     private readonly IBookingRealtimePublisher? _realtimePublisher;
     private readonly INotificationService? _notificationService;
     private readonly IBookingCancellationSyncService? _cancellationSyncService;
+    private readonly IPhoneBookingLinker? _phoneBookingLinker;
 
     public OwnerOperationsService(
         MyDbContext db,
         IBookingRealtimePublisher? realtimePublisher = null,
         INotificationService? notificationService = null,
-        IBookingCancellationSyncService? cancellationSyncService = null)
+        IBookingCancellationSyncService? cancellationSyncService = null,
+        IPhoneBookingLinker? phoneBookingLinker = null)
     {
         ArgumentNullException.ThrowIfNull(db);
         _db = db;
         _realtimePublisher = realtimePublisher;
         _notificationService = notificationService;
         _cancellationSyncService = cancellationSyncService;
+        _phoneBookingLinker = phoneBookingLinker;
     }
 
     // ==================== INVENTORY ====================
@@ -511,63 +516,19 @@ public class OwnerOperationsService : IOwnerOperationsService
         var rangeStart = occurrences.First().Start;
         var rangeEnd = occurrences.Last().End;
 
-        var existingBlocks = await _db.CourtBlocks
-            .AsNoTracking()
-            .Where(cb =>
-                cb.VenueId == venueId &&
-                (cb.CourtId == null || cb.CourtId == court.Id) &&
-                cb.StartTime < rangeEnd &&
-                cb.EndTime > rangeStart)
-            .Select(cb => new { cb.StartTime, cb.EndTime })
-            .ToListAsync();
-
-        foreach (var occ in occurrences)
+        // Đối chiếu tài khoản người dùng theo SĐT chuẩn hóa (tái sử dụng IPhoneBookingLinker nếu có)
+        Guid? linkedUserId;
+        if (_phoneBookingLinker != null)
         {
-            if (existingBlocks.Any(b => b.StartTime < occ.End && b.EndTime > occ.Start))
-            {
-                throw new BadRequestException(
-                    $"Khung giờ ngày {occ.Start:dd/MM/yyyy} ({dto.StartHour}-{dto.EndHour}) hiện đang bị khóa.",
-                    ErrorCodes.BookingSlotBlocked);
-            }
+            linkedUserId = await _phoneBookingLinker.FindUserIdByPhoneAsync(normalizedPhone);
         }
-
-        var existingBookings = await _db.Bookings
-            .AsNoTracking()
-            .Where(b =>
-                b.CourtId == court.Id &&
-                b.Status != "CANCELLED" &&
-                b.StartTime < rangeEnd &&
-                b.EndTime > rangeStart)
-            .Select(b => new { b.StartTime, b.EndTime })
-            .ToListAsync();
-
-        foreach (var occ in occurrences)
+        else
         {
-            if (existingBookings.Any(b => b.StartTime < occ.End && b.EndTime > occ.Start))
-            {
-                throw new BadRequestException(
-                    $"Khung giờ ngày {occ.Start:dd/MM/yyyy} ({dto.StartHour}-{dto.EndHour}) đã có người đặt trước.",
-                    ErrorCodes.MonthlyContractSlotConflict);
-            }
-        }
-
-        // Đối chiếu tài khoản người dùng theo SĐT chuẩn hóa (nếu chưa có tài khoản thì để BookerId = null)
-        var linkedUserId = await _db.Users
-            .AsNoTracking()
-            .Where(u => u.Phone == normalizedPhone)
-            .Select(u => (Guid?)u.Id)
-            .FirstOrDefaultAsync();
-
-        if (!linkedUserId.HasValue)
-        {
-            var usersWithPhone = await _db.Users
+            linkedUserId = await _db.Users
                 .AsNoTracking()
-                .Where(u => u.Phone != null && u.Phone != string.Empty)
-                .Select(u => new { u.Id, u.Phone })
-                .ToListAsync();
-            linkedUserId = usersWithPhone
-                .FirstOrDefault(u => string.Equals(PhoneNormalizer.Normalize(u.Phone), normalizedPhone, StringComparison.Ordinal))
-                ?.Id;
+                .Where(u => u.Phone == normalizedPhone)
+                .Select(u => (Guid?)u.Id)
+                .FirstOrDefaultAsync();
         }
 
         var contract = new MonthlyContract
@@ -595,30 +556,96 @@ public class OwnerOperationsService : IOwnerOperationsService
             ? Math.Round(contract.TotalPrice / occurrences.Count, 0, MidpointRounding.AwayFromZero)
             : 0m;
 
-        _db.MonthlyContracts.Add(contract);
         var createdBookings = new List<Booking>(occurrences.Count);
-        foreach (var occ in occurrences)
+        var isRelational = _db.Database.IsRelational();
+        IDbContextTransaction? tx = isRelational ? await _db.Database.BeginTransactionAsync() : null;
+        try
         {
-            var child = new Booking
-            {
-                BookerId = linkedUserId,
-                CreatedByOwnerId = ownerId,
-                CourtId = court.Id,
-                StartTime = occ.Start,
-                EndTime = occ.End,
-                TotalPrice = perSlotPrice,
-                CustomerName = contract.CustomerName,
-                CustomerPhone = normalizedPhone,
-                Note = contract.Note,
-                Status = bookingStatus,
-                MonthlyContractId = contract.Id,
-                CreatedAt = DateTime.UtcNow
-            };
-            createdBookings.Add(child);
-            _db.Bookings.Add(child);
-        }
+            await AcquireCourtAppLockAsync(tx, court.Id);
 
-        await _db.SaveChangesAsync();
+            var existingBlocks = await _db.CourtBlocks
+                .AsNoTracking()
+                .Where(cb =>
+                    cb.VenueId == venueId &&
+                    (cb.CourtId == null || cb.CourtId == court.Id) &&
+                    cb.StartTime < rangeEnd &&
+                    cb.EndTime > rangeStart)
+                .Select(cb => new { cb.StartTime, cb.EndTime })
+                .ToListAsync();
+
+            foreach (var occ in occurrences)
+            {
+                if (existingBlocks.Any(b => b.StartTime < occ.End && b.EndTime > occ.Start))
+                {
+                    throw new BadRequestException(
+                        $"Khung giờ ngày {occ.Start:dd/MM/yyyy} ({dto.StartHour}-{dto.EndHour}) hiện đang bị khóa.",
+                        ErrorCodes.BookingSlotBlocked);
+                }
+            }
+
+            var existingBookings = await _db.Bookings
+                .AsNoTracking()
+                .Where(b =>
+                    b.CourtId == court.Id &&
+                    b.Status != "CANCELLED" &&
+                    b.StartTime < rangeEnd &&
+                    b.EndTime > rangeStart)
+                .Select(b => new { b.StartTime, b.EndTime })
+                .ToListAsync();
+
+            foreach (var occ in occurrences)
+            {
+                if (existingBookings.Any(b => b.StartTime < occ.End && b.EndTime > occ.Start))
+                {
+                    throw new BadRequestException(
+                        $"Khung giờ ngày {occ.Start:dd/MM/yyyy} ({dto.StartHour}-{dto.EndHour}) đã có người đặt trước.",
+                        ErrorCodes.MonthlyContractSlotConflict);
+                }
+            }
+
+            _db.MonthlyContracts.Add(contract);
+            foreach (var occ in occurrences)
+            {
+                var child = new Booking
+                {
+                    BookerId = linkedUserId,
+                    CreatedByOwnerId = ownerId,
+                    CourtId = court.Id,
+                    StartTime = occ.Start,
+                    EndTime = occ.End,
+                    TotalPrice = perSlotPrice,
+                    CustomerName = contract.CustomerName,
+                    CustomerPhone = normalizedPhone,
+                    Note = contract.Note,
+                    Status = bookingStatus,
+                    MonthlyContractId = contract.Id,
+                    CreatedAt = DateTime.UtcNow
+                };
+                createdBookings.Add(child);
+                _db.Bookings.Add(child);
+            }
+
+            await _db.SaveChangesAsync();
+            if (tx != null)
+            {
+                await tx.CommitAsync();
+            }
+        }
+        catch
+        {
+            if (tx != null)
+            {
+                await tx.RollbackAsync();
+            }
+            throw;
+        }
+        finally
+        {
+            if (tx != null)
+            {
+                await tx.DisposeAsync();
+            }
+        }
 
         if (_realtimePublisher != null && createdBookings.Count > 0)
         {
@@ -645,7 +672,7 @@ public class OwnerOperationsService : IOwnerOperationsService
         string status,
         string? cancelReason = null)
     {
-        await EnsureVenueOwnedAsync(venueId, ownerId);
+        var venue = await EnsureVenueOwnedAsync(venueId, ownerId);
 
         var normalized = (status ?? string.Empty).Trim().ToUpperInvariant();
         if (normalized is not ("PENDING" or "PAID" or "CANCELLED"))
@@ -658,43 +685,83 @@ public class OwnerOperationsService : IOwnerOperationsService
             .FirstOrDefaultAsync(c => c.Id == contractId && c.VenueId == venueId)
             ?? throw new NotFoundException("Không tìm thấy hợp đồng đặt sân theo tháng.", ErrorCodes.MonthlyContractNotFound);
 
-        contract.Status = normalized;
+        if (string.Equals(contract.Status, "CANCELLED", StringComparison.OrdinalIgnoreCase) && normalized != "CANCELLED")
+        {
+            throw new BadRequestException(
+                "Không thể kích hoạt lại hợp đồng đặt sân cố định đã bị hủy.",
+                ErrorCodes.BookingInvalidStatus);
+        }
+
+        if (normalized == "PAID" &&
+            string.Equals(venue.Status, VenueStatuses.Suspended, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException(
+                "Cơ sở đang bị quản trị viên đình chỉ hoạt động.",
+                ErrorCodes.OwnerVenueSuspended);
+        }
 
         var now = VietnamTime.Now;
-        var linkedBookings = await _db.Bookings
-            .Where(b => b.MonthlyContractId == contract.Id && b.StartTime >= now)
-            .ToListAsync();
-
         var cancelledBookings = new List<Booking>();
-        if (normalized == "CANCELLED")
+        var isRelational = _db.Database.IsRelational();
+        IDbContextTransaction? tx = isRelational ? await _db.Database.BeginTransactionAsync() : null;
+        try
         {
-            var reasonText = string.IsNullOrWhiteSpace(cancelReason)
-                ? "Chủ sân đã hủy hợp đồng đặt cố định."
-                : cancelReason.Trim();
-            foreach (var b in linkedBookings.Where(b => b.Status != "CANCELLED"))
+            contract.Status = normalized;
+
+            var linkedBookings = await _db.Bookings
+                .Where(b => b.MonthlyContractId == contract.Id && b.StartTime >= now)
+                .ToListAsync();
+
+            if (normalized == "CANCELLED")
             {
-                b.Status = "CANCELLED";
-                b.CancelReason = reasonText;
-                b.CancelledByUserId = ownerId;
-                b.CancelledAt = DateTime.UtcNow;
-                cancelledBookings.Add(b);
+                var reasonText = string.IsNullOrWhiteSpace(cancelReason)
+                    ? "Chủ sân đã hủy hợp đồng đặt cố định."
+                    : cancelReason.Trim();
+                foreach (var b in linkedBookings.Where(b => b.Status != "CANCELLED"))
+                {
+                    b.Status = "CANCELLED";
+                    b.CancelReason = reasonText;
+                    b.CancelledByUserId = ownerId;
+                    b.CancelledAt = DateTime.UtcNow;
+                    cancelledBookings.Add(b);
+                }
+            }
+            else if (normalized == "PAID")
+            {
+                foreach (var b in linkedBookings.Where(b => b.Status == "PENDING"))
+                {
+                    b.Status = "CONFIRMED";
+                }
+            }
+
+            await _db.SaveChangesAsync();
+
+            if (_cancellationSyncService != null && cancelledBookings.Count > 0)
+            {
+                await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
+                    cancelledBookings.Select(b => b.Id).ToList(),
+                    cancelReason);
+            }
+
+            if (tx != null)
+            {
+                await tx.CommitAsync();
             }
         }
-        else if (normalized == "PAID")
+        catch
         {
-            foreach (var b in linkedBookings.Where(b => b.Status == "PENDING"))
+            if (tx != null)
             {
-                b.Status = "CONFIRMED";
+                await tx.RollbackAsync();
             }
+            throw;
         }
-
-        await _db.SaveChangesAsync();
-
-        if (_cancellationSyncService != null && cancelledBookings.Count > 0)
+        finally
         {
-            await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
-                cancelledBookings.Select(b => b.Id).ToList(),
-                cancelReason);
+            if (tx != null)
+            {
+                await tx.DisposeAsync();
+            }
         }
 
         if (_realtimePublisher != null && cancelledBookings.Count > 0)
@@ -1053,5 +1120,49 @@ public class OwnerOperationsService : IOwnerOperationsService
             GeneratedBookingsCount = generatedBookingsCount,
             CreatedAt = c.CreatedAt
         };
+    }
+
+    private async Task AcquireCourtAppLockAsync(IDbContextTransaction? transaction, Guid courtId, int timeoutMs = 10000)
+    {
+        if (!_db.Database.IsRelational())
+        {
+            return;
+        }
+
+        var connection = _db.Database.GetDbConnection();
+        if (connection.State != ConnectionState.Open)
+        {
+            await _db.Database.OpenConnectionAsync();
+        }
+
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction?.GetDbTransaction();
+        command.CommandText = "EXEC @Result = sp_getapplock @Resource = @Resource, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = @LockTimeout;";
+
+        var resultParam = command.CreateParameter();
+        resultParam.ParameterName = "@Result";
+        resultParam.DbType = DbType.Int32;
+        resultParam.Direction = ParameterDirection.Output;
+        command.Parameters.Add(resultParam);
+
+        var resourceParam = command.CreateParameter();
+        resourceParam.ParameterName = "@Resource";
+        resourceParam.DbType = DbType.String;
+        resourceParam.Size = 255;
+        resourceParam.Value = $"booking:court:{courtId}";
+        command.Parameters.Add(resourceParam);
+
+        var timeoutParam = command.CreateParameter();
+        timeoutParam.ParameterName = "@LockTimeout";
+        timeoutParam.DbType = DbType.Int32;
+        timeoutParam.Value = timeoutMs;
+        command.Parameters.Add(timeoutParam);
+
+        await command.ExecuteNonQueryAsync();
+        var lockResult = resultParam.Value is int code ? code : Convert.ToInt32(resultParam.Value);
+        if (lockResult < 0)
+        {
+            throw new InvalidOperationException($"Failed to acquire SQL app lock for court '{courtId}' (code {lockResult}).");
+        }
     }
 }

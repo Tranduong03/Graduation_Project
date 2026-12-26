@@ -7,6 +7,7 @@ using SportConnect.Application.Options;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Core.Utilities;
 
 namespace SportConnect.Application.Services.Bookings;
 
@@ -478,6 +479,13 @@ public class BookingService : IBookingService
                 ErrorCodes.BookingReceiptRequired);
         }
 
+        if (!UrlValidator.IsSafeHttpUrl(dto.ReceiptUrl))
+        {
+            throw new BadRequestException(
+                "Đường dẫn ảnh hóa đơn chuyển khoản không hợp lệ (chỉ chấp nhận URL http/https).",
+                ErrorCodes.BookingReceiptRequired);
+        }
+
         booking.Status = "PENDING";
         booking.HoldExpiresAt = null;
         booking.ReceiptUrl = dto.ReceiptUrl.Trim();
@@ -661,19 +669,30 @@ public class BookingService : IBookingService
                 ErrorCodes.BookingContactOwnerToCancel);
         }
 
-        booking.Status = "CANCELLED";
-        booking.HoldExpiresAt = null;
-        booking.CancelledByUserId = userId;
-        booking.CancelledAt = DateTime.UtcNow;
-        _unitOfWork.WriteRepository<Booking>().Update(booking);
-        await RefundVoucherUsageIfAnyAsync(booking);
-        await _unitOfWork.CompleteAsync();
-
-        if (_cancellationSyncService != null)
+        await _unitOfWork.BeginTransactionAsync();
+        try
         {
-            await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
-                new[] { booking.Id },
-                "Người đặt đã hủy đơn giữ chỗ.");
+            booking.Status = "CANCELLED";
+            booking.HoldExpiresAt = null;
+            booking.CancelledByUserId = userId;
+            booking.CancelledAt = DateTime.UtcNow;
+            _unitOfWork.WriteRepository<Booking>().Update(booking);
+            await RefundVoucherUsageIfAnyAsync(booking);
+            await _unitOfWork.CompleteAsync();
+
+            if (_cancellationSyncService != null)
+            {
+                await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
+                    new[] { booking.Id },
+                    "Người đặt đã hủy đơn giữ chỗ.");
+            }
+
+            await _unitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync();
+            throw;
         }
 
         if (_realtimePublisher != null)

@@ -184,7 +184,7 @@ export default function FeedbackPage() {
                       const nextId = e.target.value;
                       setBookingId(nextId);
                       const found = myBookings.find((b) => b.id === nextId);
-                      if (found && !venueId) {
+                      if (found) {
                         setVenueId(found.venueId);
                       }
                     }}

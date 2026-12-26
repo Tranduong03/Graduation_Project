@@ -5,6 +5,7 @@ using SportConnect.Application.Interfaces.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Core.Utilities;
 using SportConnect.Infrastructure.Persistence.Context;
 
 namespace SportConnect.Infrastructure.Services;
@@ -61,6 +62,11 @@ public class VenueReportService : IVenueReportService
                 throw new ForbiddenException("Bạn chỉ có thể báo cáo đơn đặt sân của chính mình.", ErrorCodes.BookingForbidden);
             }
 
+            if (venueId.HasValue && booking.Court != null && booking.Court.VenueId != venueId.Value)
+            {
+                throw new BadRequestException("Đơn đặt sân không thuộc cơ sở sân bạn đã chọn.");
+            }
+
             venueId ??= booking.Court?.VenueId;
         }
 
@@ -96,6 +102,11 @@ public class VenueReportService : IVenueReportService
             .Select(u => u.Trim())
             .Distinct()
             .ToList();
+
+        if (cleanedEvidence.Any(url => !UrlValidator.IsSafeHttpUrl(url)))
+        {
+            throw new BadRequestException("Đường dẫn ảnh minh chứng không hợp lệ (chỉ chấp nhận URL http/https).");
+        }
 
         var report = new VenueReport
         {

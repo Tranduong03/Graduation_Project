@@ -63,6 +63,10 @@ public class UserProfileService : IUserProfileService
         if (dto.Phone != null)
         {
             var normalizedPhone = PhoneNormalizer.Normalize(dto.Phone);
+            if (!wasPhoneEmpty && string.IsNullOrEmpty(normalizedPhone))
+            {
+                throw new BadRequestException("Không thể xóa số điện thoại đã liên kết khỏi tài khoản.");
+            }
             if (!string.IsNullOrEmpty(normalizedPhone))
             {
                 var userRepo = _unitOfWork.Repository<User>();
