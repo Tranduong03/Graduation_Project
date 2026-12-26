@@ -1,6 +1,7 @@
 import {
   Building2,
   CalendarCheck2,
+  Flag,
   LayoutDashboard,
   type LucideIcon,
   Shield,
@@ -91,6 +92,11 @@ export const sidebarItems: NavGroup[] = [
         title: "Đánh giá",
         url: "/dashboard/reviews",
         icon: Star,
+      },
+      {
+        title: "Khiếu nại & Vi phạm",
+        url: "/dashboard/reports",
+        icon: Flag,
       },
     ],
   },

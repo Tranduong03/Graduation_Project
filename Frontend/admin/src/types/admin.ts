@@ -74,6 +74,11 @@ export interface AdminVenueListItemDto {
   ownerName: string;
   ownerEmail: string;
   status: string;
+  allowOnlineBooking?: boolean;
+  suspendReason?: string | null;
+  suspendedAt?: string | null;
+  reviewedByAdminId?: string | null;
+  reviewedAt?: string | null;
   operatingStartHour: string;
   operatingEndHour: string;
   sportTypes: string[];
@@ -165,4 +170,32 @@ export interface AdminReviewItemDto {
   rating: number;
   comment: string | null;
   createdAt: string;
+}
+
+export interface AdminVenueStatusResultDto {
+  venueId: string;
+  status: string;
+  allowOnlineBooking: boolean;
+  suspendReason: string | null;
+  affectedUpcomingBookingsCount: number;
+}
+
+export interface AdminVenueReportItemDto {
+  id: string;
+  reporterId: string;
+  reporterName: string;
+  reporterEmail: string | null;
+  venueId: string | null;
+  venueName: string | null;
+  venueStatus: string | null;
+  bookingId: string | null;
+  matchId: string | null;
+  category: string;
+  description: string;
+  evidenceUrls: string[];
+  status: string;
+  adminNote: string | null;
+  resolvedByAdminId: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
 }

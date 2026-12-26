@@ -5,7 +5,9 @@ import * as React from "react";
 
 import {
   Award,
+  Ban,
   Building2,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -34,14 +36,22 @@ import {
 } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import apiClient from "@/lib/api-client";
 import { cn } from "@/lib/utils";
-import type { AdminVenueDetailDto, AdminVenueListItemDto, ApiResponse, PagedResult } from "@/types/admin";
+import type {
+  AdminVenueDetailDto,
+  AdminVenueListItemDto,
+  AdminVenueStatusResultDto,
+  ApiResponse,
+  PagedResult,
+} from "@/types/admin";
 
 const STATUS_FILTER_OPTIONS = [
   { label: "Tất cả trạng thái", value: "All" },
   { label: "Đang hoạt động", value: "ACTIVE" },
   { label: "Tạm ngưng", value: "INACTIVE" },
+  { label: "Đình chỉ vi phạm", value: "SUSPENDED" },
   { label: "Chờ phê duyệt", value: "PENDING_APPROVAL" },
   { label: "Bị từ chối", value: "REJECTED" },
 ];
@@ -64,6 +74,13 @@ function VenueStatusBadge({ status }: { readonly status: string }) {
     return (
       <Badge variant="outline" className="border-destructive/20 bg-destructive/10 text-destructive">
         Tạm ngưng
+      </Badge>
+    );
+  }
+  if (normalized === "SUSPENDED") {
+    return (
+      <Badge variant="destructive" className="font-semibold">
+        Đình chỉ vi phạm
       </Badge>
     );
   }
@@ -91,6 +108,10 @@ export function Venues() {
   const [detailData, setDetailData] = React.useState<AdminVenueDetailDto | null>(null);
   const [isDetailOpen, setIsDetailOpen] = React.useState(false);
   const [isDetailLoading, setIsDetailLoading] = React.useState(false);
+
+  const [suspendTarget, setSuspendTarget] = React.useState<AdminVenueListItemDto | null>(null);
+  const [suspendReason, setSuspendReason] = React.useState("");
+  const [isSuspending, setIsSuspending] = React.useState(false);
 
   const fetchVenues = React.useCallback(async () => {
     setIsLoading(true);
@@ -157,6 +178,82 @@ export function Venues() {
     } catch (err) {
       console.error("Error toggling venue status:", err);
       toast.error("Lỗi khi thay đổi trạng thái cơ sở sân.");
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleConfirmSuspend = async () => {
+    if (!suspendTarget) return;
+    if (!suspendReason.trim()) {
+      toast.error("Vui lòng nhập lý do đình chỉ cơ sở sân.");
+      return;
+    }
+
+    setIsSuspending(true);
+    try {
+      const res = (await apiClient.patch(`/api/admin/venues/${suspendTarget.id}/status`, {
+        status: "SUSPENDED",
+        reason: suspendReason.trim(),
+      })) as unknown as ApiResponse<AdminVenueStatusResultDto>;
+
+      if (res?.isSuccess && res.data) {
+        const affected = res.data.affectedUpcomingBookingsCount ?? 0;
+        toast.success(
+          `Đã đình chỉ sân "${suspendTarget.name}". Đã thông báo chủ sân và giữ nguyên trạng thái ${affected} đơn sắp tới.`,
+        );
+        setDetailData((prev) =>
+          prev && prev.id === suspendTarget.id
+            ? {
+                ...prev,
+                status: "SUSPENDED",
+                allowOnlineBooking: false,
+                suspendReason: suspendReason.trim(),
+              }
+            : prev,
+        );
+        setSuspendTarget(null);
+        setSuspendReason("");
+        await fetchVenues();
+      } else {
+        toast.error(res?.message || "Không thể đình chỉ cơ sở sân.");
+      }
+    } catch (err) {
+      console.error("Error suspending venue:", err);
+      toast.error("Lỗi khi đình chỉ cơ sở sân.");
+    } finally {
+      setIsSuspending(false);
+    }
+  };
+
+  const handleUnsuspend = async (venue: AdminVenueListItemDto) => {
+    setTogglingId(venue.id);
+    try {
+      const res = (await apiClient.patch(`/api/admin/venues/${venue.id}/status`, {
+        status: "ACTIVE",
+      })) as unknown as ApiResponse<AdminVenueStatusResultDto>;
+
+      if (res?.isSuccess && res.data) {
+        toast.success(
+          `Đã gỡ đình chỉ sân "${venue.name}". Đặt sân online đang tắt để chủ sân chủ động rà soát và bật lại.`,
+        );
+        setDetailData((prev) =>
+          prev && prev.id === venue.id
+            ? {
+                ...prev,
+                status: "ACTIVE",
+                allowOnlineBooking: false,
+                suspendReason: null,
+              }
+            : prev,
+        );
+        await fetchVenues();
+      } else {
+        toast.error(res?.message || "Không thể gỡ đình chỉ cơ sở sân.");
+      }
+    } catch (err) {
+      console.error("Error unsuspending venue:", err);
+      toast.error("Lỗi khi gỡ đình chỉ cơ sở sân.");
     } finally {
       setTogglingId(null);
     }
@@ -327,6 +424,12 @@ export function Venues() {
                           </Badge>
                         ))}
                       </div>
+
+                      {venue.status === "SUSPENDED" && venue.suspendReason && (
+                        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-destructive text-xs">
+                          <strong>Lý do đình chỉ:</strong> {venue.suspendReason}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between border-t pt-2 text-muted-foreground text-xs">
@@ -352,16 +455,41 @@ export function Venues() {
                           <span className="font-normal text-[10px] text-muted-foreground">/h</span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
                         {canToggle && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isToggling}
+                              onClick={() => void handleToggleStatus(venue)}
+                            >
+                              <Power className="size-3.5" />
+                              {venue.status === "ACTIVE" ? "Tạm ngưng" : "Kích hoạt"}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              disabled={isToggling}
+                              onClick={() => {
+                                setSuspendTarget(venue);
+                                setSuspendReason("");
+                              }}
+                            >
+                              <Ban className="size-3.5" />
+                              Đình chỉ
+                            </Button>
+                          </>
+                        )}
+                        {venue.status === "SUSPENDED" && (
                           <Button
                             size="sm"
-                            variant={venue.status === "ACTIVE" ? "destructive" : "default"}
+                            variant="default"
                             disabled={isToggling}
-                            onClick={() => void handleToggleStatus(venue)}
+                            onClick={() => void handleUnsuspend(venue)}
                           >
-                            <Power className="size-3.5" />
-                            {venue.status === "ACTIVE" ? "Tạm ngưng" : "Kích hoạt"}
+                            <CheckCircle2 className="size-3.5" />
+                            Gỡ đình chỉ
                           </Button>
                         )}
                         <Button size="sm" variant="outline" onClick={() => void handleViewDetails(venue.id)}>
@@ -557,15 +685,44 @@ export function Venues() {
                 </div>
               </div>
 
-              <DialogFooter className="flex justify-end gap-2 border-t pt-4">
+              {detailData.status === "SUSPENDED" && detailData.suspendReason && (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-destructive text-sm">
+                  <strong>Cơ sở đang bị đình chỉ:</strong> {detailData.suspendReason}
+                </div>
+              )}
+
+              <DialogFooter className="flex flex-wrap justify-end gap-2 border-t pt-4">
                 {(detailData.status === "ACTIVE" || detailData.status === "INACTIVE") && (
+                  <>
+                    <Button
+                      variant="outline"
+                      disabled={togglingId === detailData.id}
+                      onClick={() => void handleToggleStatus(detailData)}
+                    >
+                      <Power className="size-4" />
+                      {detailData.status === "ACTIVE" ? "Tạm ngưng cơ sở này" : "Kích hoạt lại cơ sở"}
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      disabled={togglingId === detailData.id}
+                      onClick={() => {
+                        setSuspendTarget(detailData);
+                        setSuspendReason("");
+                      }}
+                    >
+                      <Ban className="size-4" />
+                      Đình chỉ vi phạm
+                    </Button>
+                  </>
+                )}
+                {detailData.status === "SUSPENDED" && (
                   <Button
-                    variant={detailData.status === "ACTIVE" ? "destructive" : "default"}
+                    variant="default"
                     disabled={togglingId === detailData.id}
-                    onClick={() => void handleToggleStatus(detailData)}
+                    onClick={() => void handleUnsuspend(detailData)}
                   >
-                    <Power className="size-4" />
-                    {detailData.status === "ACTIVE" ? "Tạm ngưng cơ sở này" : "Kích hoạt lại cơ sở"}
+                    <CheckCircle2 className="size-4" />
+                    Gỡ đình chỉ sân
                   </Button>
                 )}
                 <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
@@ -574,6 +731,53 @@ export function Venues() {
               </DialogFooter>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(suspendTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSuspendTarget(null);
+            setSuspendReason("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive">Đình chỉ cơ sở sân vi phạm</DialogTitle>
+            <DialogDescription>
+              Đình chỉ sân <strong>{suspendTarget?.name}</strong> sẽ tắt ngay đặt sân online và gửi thông báo kèm lý do
+              đến chủ sân cùng toàn bộ khách hàng có đơn sắp tới (giữ nguyên trạng thái đơn hiện tại).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            <label htmlFor="suspend-reason-input" className="font-medium text-sm">
+              Lý do đình chỉ <span className="text-destructive">*</span>
+            </label>
+            <Textarea
+              id="suspend-reason-input"
+              rows={4}
+              placeholder="Ví dụ: Nhận nhiều phản ánh hủy đơn vô cớ sau khi khách chuyển khoản..."
+              value={suspendReason}
+              onChange={(e) => setSuspendReason(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={isSuspending}
+              onClick={() => {
+                setSuspendTarget(null);
+                setSuspendReason("");
+              }}
+            >
+              Hủy
+            </Button>
+            <Button variant="destructive" disabled={isSuspending} onClick={() => void handleConfirmSuspend()}>
+              {isSuspending ? "Đang xử lý..." : "Xác nhận đình chỉ"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
