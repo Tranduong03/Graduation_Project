@@ -65,6 +65,8 @@ public class PublicVenueService : IPublicVenueService
                 Distance = "5km",
                 AvatarUrl = avatarsByVenue.GetValueOrDefault(venue.Id),
                 CoverUrl = coversByVenue.GetValueOrDefault(venue.Id),
+                AllowOnlineBooking = venue.AllowOnlineBooking,
+                ZaloContact = venue.ZaloContact ?? venue.ContactPhone,
                 SportTypes = venue.SportTypes
             };
         }).ToList();
@@ -100,6 +102,8 @@ public class PublicVenueService : IPublicVenueService
             Distance = "5km",
             AvatarUrl = avatar,
             CoverUrl = images.FirstOrDefault(vi => vi.ImageType == "Cover")?.ImageUrl ?? images.FirstOrDefault(vi => vi.ImageType == "Gallery")?.ImageUrl,
+            AllowOnlineBooking = venue.AllowOnlineBooking,
+            ZaloContact = venue.ZaloContact ?? venue.ContactPhone,
             SportTypes = venue.SportTypes,
             BankQrUrl = venue.BankQrUrl,
             BankName = venue.BankName,

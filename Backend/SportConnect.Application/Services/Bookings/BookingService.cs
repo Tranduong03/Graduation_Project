@@ -19,13 +19,15 @@ public class BookingService : IBookingService
     private readonly ISlotHoldStore? _slotHoldStore;
     private readonly IBookingRealtimePublisher? _realtimePublisher;
     private readonly BookingHoldSettings _holdSettings;
+    private readonly INotificationService? _notificationService;
 
     public BookingService(
         IUnitOfWork unitOfWork,
         IPricingRuleSelector pricingRuleSelector,
         ISlotHoldStore? slotHoldStore = null,
         IBookingRealtimePublisher? realtimePublisher = null,
-        IOptions<BookingHoldSettings>? holdOptions = null)
+        IOptions<BookingHoldSettings>? holdOptions = null,
+        INotificationService? notificationService = null)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(pricingRuleSelector);
@@ -35,6 +37,7 @@ public class BookingService : IBookingService
         _slotHoldStore = slotHoldStore;
         _realtimePublisher = realtimePublisher;
         _holdSettings = holdOptions?.Value ?? new BookingHoldSettings();
+        _notificationService = notificationService;
     }
 
     public async Task<List<CourtAvailabilityDto>> GetAvailabilityAsync(
@@ -82,6 +85,15 @@ public class BookingService : IBookingService
             .GroupBy(h => h.CourtId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
+        var blockRepo = _unitOfWork.ReadRepository<CourtBlock>();
+        var courtBlocks = blockRepo == null
+            ? new List<CourtBlock>()
+            : (await blockRepo.FindAsync(cb =>
+                cb.VenueId == venueId &&
+                cb.StartTime < dayEnd &&
+                cb.EndTime > targetDate))
+                .ToList();
+
         var result = new List<CourtAvailabilityDto>(courts.Count);
 
         foreach (var court in courts)
@@ -115,7 +127,17 @@ public class BookingService : IBookingService
                 bool isAvailable;
                 DateTime? holdExpiresAt = null;
 
-                if (overlappingBooking != null)
+                var overlappingBlock = courtBlocks.FirstOrDefault(cb =>
+                    (cb.CourtId == null || cb.CourtId == court.Id) &&
+                    cb.StartTime < slotEndDateTime &&
+                    cb.EndTime > slotStartDateTime);
+
+                if (overlappingBlock != null)
+                {
+                    slotStatus = "BLOCKED";
+                    isAvailable = false;
+                }
+                else if (overlappingBooking != null)
                 {
                     if (string.Equals(overlappingBooking.Status, "HOLDING", StringComparison.OrdinalIgnoreCase))
                     {
@@ -201,6 +223,13 @@ public class BookingService : IBookingService
             throw new BadRequestException("Cơ sở thể thao hiện chưa được kích hoạt hoặc đang tạm ngưng.", ErrorCodes.BookingVenueInactive);
         }
 
+        if (!venue.AllowOnlineBooking)
+        {
+            throw new BadRequestException(
+                "Cơ sở này hiện tắt đặt sân trực tuyến. Vui lòng liên hệ trực tiếp qua Zalo hoặc số điện thoại.",
+                ErrorCodes.BookingOnlineDisabled);
+        }
+
         if (dto.EndTime <= dto.StartTime)
         {
             throw new BadRequestException("End time must be after start time", ErrorCodes.BookingInvalidTimeRange);
@@ -278,6 +307,22 @@ public class BookingService : IBookingService
                 throw new BadRequestException(
                     "Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác.",
                     ErrorCodes.BookingSlotHeldByOther);
+            }
+
+            var blockRepo = _unitOfWork.ReadRepository<CourtBlock>();
+            var overlappingBlocks = blockRepo == null
+                ? Enumerable.Empty<CourtBlock>()
+                : await blockRepo.FindAsync(cb =>
+                    cb.VenueId == court.VenueId &&
+                    (cb.CourtId == null || cb.CourtId == dto.CourtId) &&
+                    cb.StartTime < dto.EndTime &&
+                    cb.EndTime > dto.StartTime);
+
+            if (overlappingBlocks.Any())
+            {
+                throw new BadRequestException(
+                    "Khung giờ này hiện đang bị chủ sân khóa.",
+                    ErrorCodes.BookingSlotBlocked);
             }
 
             var nowUtc = DateTime.UtcNow;
@@ -423,15 +468,34 @@ public class BookingService : IBookingService
                 ErrorCodes.BookingHoldExpired);
         }
 
+        if (string.IsNullOrWhiteSpace(dto?.ReceiptUrl))
+        {
+            throw new BadRequestException(
+                "Vui lòng tải lên hình ảnh hóa đơn chuyển khoản để xác nhận giữ sân.",
+                ErrorCodes.BookingReceiptRequired);
+        }
+
         booking.Status = "PENDING";
         booking.HoldExpiresAt = null;
-        if (!string.IsNullOrWhiteSpace(dto?.ReceiptUrl))
-        {
-            booking.ReceiptUrl = dto.ReceiptUrl.Trim();
-        }
+        booking.ReceiptUrl = dto.ReceiptUrl.Trim();
 
         _unitOfWork.WriteRepository<Booking>().Update(booking);
         await _unitOfWork.CompleteAsync();
+
+        if (_notificationService != null && venue != null)
+        {
+            try
+            {
+                await _notificationService.CreateNotificationAsync(
+                    venue.OwnerId,
+                    "Có đơn đặt sân mới chờ duyệt bill 🧾",
+                    $"Đơn #{booking.OrderNumber} tại {venue.Name} ({court?.CourtName ?? "Sân"}) ngày {booking.StartTime:dd/MM/yyyy} ({booking.StartTime:HH:mm}-{booking.EndTime:HH:mm}) đã tải lên bill chuyển khoản.");
+            }
+            catch
+            {
+                // Không làm gián đoạn luồng xác nhận thanh toán nếu lỗi gửi thông báo
+            }
+        }
 
         if (_realtimePublisher != null && court != null)
         {
@@ -494,6 +558,85 @@ public class BookingService : IBookingService
         return mapped.First();
     }
 
+    public async Task<BookingInvoiceDto> GetBookingInvoiceAsync(Guid bookingId, Guid requesterId, bool isAdmin)
+    {
+        var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(bookingId)
+            ?? throw new NotFoundException("Không tìm thấy đơn đặt sân.", ErrorCodes.BookingNotFound);
+
+        var court = await _unitOfWork.Repository<Court>().GetByIdAsync(booking.CourtId)
+            ?? throw new NotFoundException("Court not found", ErrorCodes.BookingCourtNotFound);
+
+        var venue = await _unitOfWork.Repository<Venue>().GetByIdAsync(court.VenueId)
+            ?? throw new NotFoundException("Venue not found", ErrorCodes.BookingVenueNotFound);
+
+        var isOwner = venue.OwnerId == requesterId;
+        var isBooker = booking.BookerId.HasValue && booking.BookerId.Value == requesterId;
+        if (!isAdmin && !isBooker && !isOwner)
+        {
+            throw new ForbiddenException("Bạn không có quyền xem hóa đơn đặt sân này.", ErrorCodes.BookingForbidden);
+        }
+
+        User? booker = booking.BookerId.HasValue
+            ? await _unitOfWork.Repository<User>().GetByIdAsync(booking.BookerId.Value)
+            : null;
+
+        var posOrders = (await _unitOfWork.ReadRepository<PosOrder>()
+            .FindAsync(o => o.BookingId == booking.Id && o.Status != "CANCELLED"))
+            .ToList();
+
+        var posOrderIds = posOrders.Select(o => o.Id).ToList();
+        var posItemsRaw = posOrderIds.Count == 0
+            ? new List<PosOrderItem>()
+            : (await _unitOfWork.ReadRepository<PosOrderItem>()
+                .FindAsync(i => posOrderIds.Contains(i.PosOrderId)))
+                .ToList();
+
+        var statusByOrderId = posOrders.ToDictionary(o => o.Id, o => o.Status);
+        var posItems = posItemsRaw.Select(i => new InvoicePosItemDto
+        {
+            PosOrderId = i.PosOrderId,
+            ProductName = i.ProductNameSnapshot,
+            Quantity = i.Quantity,
+            UnitPrice = i.UnitPrice,
+            OrderStatus = statusByOrderId.GetValueOrDefault(i.PosOrderId, "PAID")
+        }).ToList();
+
+        var posAmount = posItems.Sum(i => i.LineTotal);
+        var basePrice = booking.TotalPrice + booking.DiscountAmount;
+
+        return new BookingInvoiceDto
+        {
+            BookingId = booking.Id,
+            OrderNumber = booking.OrderNumber,
+            VenueId = venue.Id,
+            VenueName = venue.Name,
+            VenueAddress = venue.Address,
+            VenuePhone = venue.ContactPhone,
+            VenueBankName = venue.BankName,
+            VenueBankAccountNumber = venue.BankAccountNumber,
+            VenueBankAccountName = venue.BankAccountName,
+            VenueBankQrUrl = venue.BankQrUrl,
+            CourtId = court.Id,
+            CourtName = court.CourtName,
+            StartTime = booking.StartTime,
+            EndTime = booking.EndTime,
+            CustomerName = booking.CustomerName ?? booker?.FullName ?? booker?.Username ?? "Khách vãng lai",
+            CustomerPhone = booking.CustomerPhone ?? booker?.Phone ?? string.Empty,
+            Note = booking.Note,
+            Status = booking.Status,
+            CancelReason = booking.CancelReason,
+            ReceiptUrl = booking.ReceiptUrl,
+            MonthlyContractId = booking.MonthlyContractId,
+            BasePrice = basePrice,
+            DiscountAmount = booking.DiscountAmount,
+            CourtAmount = booking.TotalPrice,
+            PosItems = posItems,
+            PosAmount = posAmount,
+            GrandTotal = booking.TotalPrice + posAmount,
+            CreatedAt = booking.CreatedAt
+        };
+    }
+
     public async Task<bool> CancelBookingAsync(Guid bookingId, Guid userId)
     {
         var booking = await _unitOfWork.Repository<Booking>().GetByIdAsync(bookingId)
@@ -504,18 +647,21 @@ public class BookingService : IBookingService
             throw new ForbiddenException("Bạn không có quyền hủy đơn đặt sân này.", ErrorCodes.BookingForbidden);
         }
 
-        var isUnpaid = string.Equals(booking.Status, "PENDING", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(booking.Status, "HOLDING", StringComparison.OrdinalIgnoreCase);
+        var canSelfCancel = string.Equals(booking.Status, "HOLDING", StringComparison.OrdinalIgnoreCase)
+            && !booking.CreatedByOwnerId.HasValue
+            && !booking.MonthlyContractId.HasValue;
 
-        if (!isUnpaid)
+        if (!canSelfCancel)
         {
             throw new BadRequestException(
-                "Chỉ có thể tự hủy đơn chưa thanh toán (PENDING/HOLDING). Đơn đã xác nhận vui lòng liên hệ chủ sân.",
-                ErrorCodes.BookingCancelUnpaidOnly);
+                "Bạn vui lòng liên hệ chủ sân để hủy lịch đặt nhé.",
+                ErrorCodes.BookingContactOwnerToCancel);
         }
 
         booking.Status = "CANCELLED";
         booking.HoldExpiresAt = null;
+        booking.CancelledByUserId = userId;
+        booking.CancelledAt = DateTime.UtcNow;
         _unitOfWork.WriteRepository<Booking>().Update(booking);
         await RefundVoucherUsageIfAnyAsync(booking);
         await _unitOfWork.CompleteAsync();

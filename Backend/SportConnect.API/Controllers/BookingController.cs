@@ -87,6 +87,15 @@ public class BookingController : BaseApiController
         return OkResponse(booking);
     }
 
+    [HttpGet("{id:guid}/invoice")]
+    [Authorize]
+    public async Task<IActionResult> GetBookingInvoice(Guid id)
+    {
+        var isAdmin = User.IsInRole(AppRoles.Admin);
+        var invoice = await _bookingService.GetBookingInvoiceAsync(id, GetUserId(), isAdmin);
+        return OkResponse(invoice);
+    }
+
     [HttpPut("{id:guid}/cancel")]
     [HttpPost("{id:guid}/cancel")]
     [Authorize]
@@ -119,7 +128,7 @@ public class BookingController : BaseApiController
     [Authorize(Roles = AppRoles.Owner)]
     public async Task<IActionResult> UpdateBookingStatus(Guid id, [FromBody] UpdateBookingStatusRequest req)
     {
-        var success = await _ownerBookingService.UpdateBookingStatusAsync(id, GetUserId(), req.Status);
+        var success = await _ownerBookingService.UpdateBookingStatusAsync(id, GetUserId(), req.Status, req.CancelReason);
         if (!success) return FailBadRequest("Không thể cập nhật trạng thái đơn đặt sân");
         return OkMessage("Cập nhật thành công");
     }
@@ -136,4 +145,5 @@ public class BookingController : BaseApiController
 public class UpdateBookingStatusRequest
 {
     public string Status { get; set; } = string.Empty;
+    public string? CancelReason { get; set; }
 }

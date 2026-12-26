@@ -42,6 +42,16 @@ public class GroupAEndpointsTests
         db.Venues.Add(new Venue { Id = venueId, OwnerId = ownerId, Name = "Venue A", Address = "Addr A", Status = "ACTIVE" });
         db.Courts.Add(new Court { Id = courtId, VenueId = venueId, CourtName = "Court 1", Status = "AVAILABLE" });
 
+        var holdingBooking = new Booking
+        {
+            BookerId = bookerId,
+            CourtId = courtId,
+            StartTime = VietnamTime.Now.Date.AddDays(1).AddHours(8),
+            EndTime = VietnamTime.Now.Date.AddDays(1).AddHours(9),
+            TotalPrice = 150000m,
+            Status = "HOLDING",
+            HoldExpiresAt = DateTime.UtcNow.AddMinutes(3)
+        };
         var pendingBooking = new Booking
         {
             BookerId = bookerId,
@@ -60,7 +70,7 @@ public class GroupAEndpointsTests
             TotalPrice = 150000m,
             Status = "CONFIRMED"
         };
-        db.Bookings.AddRange(pendingBooking, confirmedBooking);
+        db.Bookings.AddRange(holdingBooking, pendingBooking, confirmedBooking);
         await db.SaveChangesAsync();
 
         using var uow = new UnitOfWork(db);
@@ -72,13 +82,15 @@ public class GroupAEndpointsTests
         (await service.GetBookingByIdAsync(pendingBooking.Id, strangerId, isAdmin: true)).Id.Should().Be(pendingBooking.Id);
         await Assert.ThrowsAsync<ForbiddenException>(() => service.GetBookingByIdAsync(pendingBooking.Id, strangerId, isAdmin: false));
 
-        // Cancel: stranger forbidden, CONFIRMED blocked, PENDING succeeds
+        // V1 rule: stranger forbidden, CONFIRMED & PENDING blocked (contact owner), HOLDING succeeds
         await Assert.ThrowsAsync<ForbiddenException>(() => service.CancelBookingAsync(pendingBooking.Id, strangerId));
         var confirmedEx = await Assert.ThrowsAsync<BadRequestException>(() => service.CancelBookingAsync(confirmedBooking.Id, bookerId));
-        confirmedEx.ErrorCode.Should().Be(ErrorCodes.BookingCancelUnpaidOnly);
+        confirmedEx.ErrorCode.Should().Be(ErrorCodes.BookingContactOwnerToCancel);
+        var pendingEx = await Assert.ThrowsAsync<BadRequestException>(() => service.CancelBookingAsync(pendingBooking.Id, bookerId));
+        pendingEx.ErrorCode.Should().Be(ErrorCodes.BookingContactOwnerToCancel);
 
-        (await service.CancelBookingAsync(pendingBooking.Id, bookerId)).Should().BeTrue();
-        db.Bookings.Single(b => b.Id == pendingBooking.Id).Status.Should().Be("CANCELLED");
+        (await service.CancelBookingAsync(holdingBooking.Id, bookerId)).Should().BeTrue();
+        db.Bookings.Single(b => b.Id == holdingBooking.Id).Status.Should().Be("CANCELLED");
     }
 
     [Fact]

@@ -75,6 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IVenueManagementService, VenueManagementService>();
         services.AddScoped<IVenueImageService, VenueImageService>();
         services.AddScoped<ICourtManagementService, CourtManagementService>();
+        services.AddScoped<ICourtBlockService, CourtBlockService>();
         services.AddScoped<IVenuePricingService, VenuePricingService>();
         services.AddScoped<IPublicVenueService, PublicVenueService>();
         services.AddScoped<IPricingRuleSelector, PricingRuleSelector>();

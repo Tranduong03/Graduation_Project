@@ -12,6 +12,9 @@ public class VenueDto
     public string? OperatingStartHour { get; set; } // Send as string HH:mm
     public string? OperatingEndHour { get; set; }
     public string Status { get; set; } = string.Empty;
+    public bool AllowOnlineBooking { get; set; } = true;
+    public string? ZaloContact { get; set; }
+    public string? SuspendReason { get; set; }
     public int VenueScale { get; set; }
     public string? ContactPhone { get; set; }
     public string? ContactPhone2 { get; set; }
@@ -43,6 +46,8 @@ public class UpdateVenueDto
     public string? BankAccountName { get; set; }
     public string OperatingStartHour { get; set; } = "06:00";
     public string OperatingEndHour { get; set; } = "22:00";
+    public bool? AllowOnlineBooking { get; set; }
+    public string? ZaloContact { get; set; }
     public List<string> SportTypes { get; set; } = new();
 }
 

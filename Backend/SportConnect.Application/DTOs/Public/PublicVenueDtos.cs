@@ -18,6 +18,8 @@ public class PublicVenueDto
     public int ReviewCount { get; set; }
     public string? AvatarUrl { get; set; }
     public string? CoverUrl { get; set; }
+    public bool AllowOnlineBooking { get; set; } = true;
+    public string? ZaloContact { get; set; }
     public List<string> SportTypes { get; set; } = new();
 }
 

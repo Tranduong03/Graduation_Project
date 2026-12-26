@@ -177,8 +177,11 @@ public class SlotHoldAndExpirationTests
         created.VenueBankName.Should().Be("BIDV");
         created.VenueBankAccountNumber.Should().Be("8877755362");
 
-        // User A xác nhận chuyển khoản trong 180s -> PENDING + broadcast BOOKED
-        var confirmed = await bookingService.ConfirmBookingPaymentAsync(created.Id, userA);
+        // User A xác nhận chuyển khoản kèm ảnh bill trong 180s -> PENDING + broadcast BOOKED
+        var confirmed = await bookingService.ConfirmBookingPaymentAsync(
+            created.Id,
+            userA,
+            new ConfirmBookingPaymentDto { ReceiptUrl = "https://cdn.test/receipt-a.jpg" });
         confirmed.Status.Should().Be("PENDING");
         confirmed.HoldExpiresAt.Should().BeNull();
 
