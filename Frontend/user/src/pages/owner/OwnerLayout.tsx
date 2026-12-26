@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import BottomNavOwner from '../../components/layout/BottomNavOwner';
 
 interface OwnerLayoutProps {
   children: React.ReactNode;
@@ -9,7 +8,7 @@ interface OwnerLayoutProps {
   showBottomNav?: boolean;
 }
 
-export default function OwnerLayout({ children, title, showSystemHeader = true, showBottomNav = true }: OwnerLayoutProps) {
+export default function OwnerLayout({ children, title, showSystemHeader = true }: OwnerLayoutProps) {
   const navigate = useNavigate();
 
   return (
@@ -30,9 +29,6 @@ export default function OwnerLayout({ children, title, showSystemHeader = true, 
       <main className="owner-mobile-content">
         {children}
       </main>
-
-      {/* Bottom Navigation */}
-      {showBottomNav && <BottomNavOwner />}
     </div>
   );
 }

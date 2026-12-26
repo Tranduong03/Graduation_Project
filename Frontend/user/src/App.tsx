@@ -3,10 +3,12 @@ import { AnimatePresence } from 'framer-motion';
 import { type ComponentType, lazy, Suspense, useState, useEffect } from 'react';
 import PageTransition from './components/layout/PageTransition';
 import BottomNavigation from './components/layout/BottomNavigation';
+import BottomNavOwner from './components/layout/BottomNavOwner';
 import GlobalNotification from './components/common/GlobalNotification';
 import LoadingOverlay from './components/common/LoadingOverlay';
 import Preloader from './components/common/Preloader';
 import CreateMatchButton from './components/ui/CreateMatchButton';
+import { getAccessToken } from './utils/authSession';
 
 // Route Guards (imported statically to avoid authentication validation delays)
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -66,14 +68,44 @@ const TeamDetailPage = lazy(() => import('./pages/teams/TeamDetailPage'));
 const NotFoundPage = lazy(() => import('./pages/error/NotFoundPage'));
 
 const tabRoutes = ['/', '/map', '/explore', '/matches', '/account', '/me'];
+const ownerTabRoutes = ['/owner', '/owner/bookings', '/owner/BookingServices'];
+const ownerBottomNavRoutes = [
+  '/owner',
+  '/owner/bookings',
+  '/owner/BookingServices',
+  '/owner/venues',
+  '/owner/pos',
+  '/owner/inventory',
+  '/owner/services',
+  '/owner/analytics',
+  '/owner/customers',
+  '/owner/vouchers',
+  '/owner/monthly-bookings',
+];
 
 function computeTransitionDirection(prevPath: string, currentPath: string, navigationType: string): number {
-  const prevIndex = tabRoutes.indexOf(prevPath);
-  const nextIndex = tabRoutes.indexOf(currentPath);
-
   if (navigationType === 'POP') {
     return -1;
   }
+
+  const prevOwnerIndex = ownerTabRoutes.indexOf(prevPath);
+  const nextOwnerIndex = ownerTabRoutes.indexOf(currentPath);
+  if (prevPath.startsWith('/owner') && currentPath.startsWith('/owner')) {
+    if (prevOwnerIndex !== -1 && nextOwnerIndex !== -1) {
+      return nextOwnerIndex > prevOwnerIndex ? 1 : -1;
+    }
+    if (prevOwnerIndex === -1 && nextOwnerIndex !== -1) {
+      return nextOwnerIndex > 0 ? 1 : -1;
+    }
+    if (prevOwnerIndex !== -1 && nextOwnerIndex === -1) {
+      return 1;
+    }
+    return currentPath.length < prevPath.length ? -1 : 1;
+  }
+
+  const prevIndex = tabRoutes.indexOf(prevPath);
+  const nextIndex = tabRoutes.indexOf(currentPath);
+
   if (prevIndex !== -1 && nextIndex !== -1) {
     return nextIndex > prevIndex ? 1 : -1;
   }
@@ -134,6 +166,7 @@ function AppRoutes() {
   // Only show bottom nav on 5 main routes (plus /account as unauthenticated profile root)
   const showBottomNav = ['/', '/map', '/explore', '/matches', '/me', '/account'].includes(location.pathname);
   const showCreateMatchBtn = ['/', '/map', '/explore', '/matches', '/me'].includes(location.pathname);
+  const showOwnerBottomNav = Boolean(getAccessToken()) && ownerBottomNavRoutes.includes(location.pathname);
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
@@ -174,21 +207,21 @@ function AppRoutes() {
 
           {/* Owner Only Routes */}
           <Route element={<ProtectedRoute allowedRoles={['Owner', 'Admin']} unauthorizedRedirect="/owner/onboarding" />}>
-            <Route path="/owner" element={withSuspense(OwnerDashboardPage)} />
-            <Route path="/owner/bookings" element={withSuspense(OwnerBookingsPage)} />
-            <Route path="/owner/BookingServices" element={withSuspense(OwnerBookingServicesPage)} />
-            <Route path="/owner/venues" element={withSuspense(OwnerVenuesPage)} />
-            <Route path="/owner/venues/:id" element={withSuspense(OwnerVenueDetailPage)} />
-            <Route path="/owner/venues/:id/edit" element={withSuspense(VenuePricePage)} />
-            <Route path="/owner/venues/:id/services" element={withSuspense(VenueListCourt)} />
-            <Route path="/owner/venues/:id/courts" element={withSuspense(CreateCourtPage)} />
-            <Route path="/owner/pos" element={withSuspense(OwnerPosPage)} />
-            <Route path="/owner/inventory" element={withSuspense(OwnerInventoryPage)} />
-            <Route path="/owner/services" element={withSuspense(OwnerInventoryPage)} />
-            <Route path="/owner/analytics" element={withSuspense(OwnerAnalyticsPage)} />
-            <Route path="/owner/customers" element={withSuspense(OwnerCustomersPage)} />
-            <Route path="/owner/vouchers" element={withSuspense(OwnerVouchersPage)} />
-            <Route path="/owner/monthly-bookings" element={withSuspense(OwnerMonthlyBookingsPage)} />
+            <Route path="/owner" element={withTransition(OwnerDashboardPage)} />
+            <Route path="/owner/bookings" element={withTransition(OwnerBookingsPage)} />
+            <Route path="/owner/BookingServices" element={withTransition(OwnerBookingServicesPage)} />
+            <Route path="/owner/venues" element={withTransition(OwnerVenuesPage)} />
+            <Route path="/owner/venues/:id" element={withTransition(OwnerVenueDetailPage)} />
+            <Route path="/owner/venues/:id/edit" element={withTransition(VenuePricePage)} />
+            <Route path="/owner/venues/:id/services" element={withTransition(VenueListCourt)} />
+            <Route path="/owner/venues/:id/courts" element={withTransition(CreateCourtPage)} />
+            <Route path="/owner/pos" element={withTransition(OwnerPosPage)} />
+            <Route path="/owner/inventory" element={withTransition(OwnerInventoryPage)} />
+            <Route path="/owner/services" element={withTransition(OwnerInventoryPage)} />
+            <Route path="/owner/analytics" element={withTransition(OwnerAnalyticsPage)} />
+            <Route path="/owner/customers" element={withTransition(OwnerCustomersPage)} />
+            <Route path="/owner/vouchers" element={withTransition(OwnerVouchersPage)} />
+            <Route path="/owner/monthly-bookings" element={withTransition(OwnerMonthlyBookingsPage)} />
           </Route>
 
           {/* Catch-all route */}
@@ -196,6 +229,7 @@ function AppRoutes() {
         </Routes>
       </AnimatePresence>
       {showBottomNav && <BottomNavigation />}
+      {showOwnerBottomNav && <BottomNavOwner />}
       {showCreateMatchBtn && <CreateMatchButton />}
       <GlobalNotification />
       {isPreloading && <Preloader />}
