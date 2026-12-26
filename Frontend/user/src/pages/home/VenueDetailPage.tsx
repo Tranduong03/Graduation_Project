@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ChevronLeft, MapPin, Clock, Star } from 'lucide-react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ChevronLeft, MapPin, Clock, Star, Flag } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenueDetail } from '../../hooks/queries/usePublicQueries';
 import { useVenueAvailability } from '../../hooks/queries/useBookingQueries';
@@ -160,6 +160,15 @@ export default function VenueDetailPage() {
             )}
 
             <p className={styles.description}>{venue.description || 'Chưa có mô tả chi tiết cho sân này.'}</p>
+
+            <div className={styles.reportActionRow}>
+              <Link
+                to={`/feedback?venueId=${venue.id}`}
+                className={styles.reportVenueLink}
+              >
+                <Flag size={14} /> Báo cáo sân vi phạm / lừa đảo
+              </Link>
+            </div>
           </div>
         </div>
 

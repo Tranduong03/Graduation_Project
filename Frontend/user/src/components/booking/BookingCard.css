@@ -186,6 +186,20 @@
   font-weight: 400;
 }
 
+.booking-btn-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  text-decoration: none;
+}
+
+.booking-btn-report:hover {
+  background-color: #fee2e2;
+}
+
 .booking-card-price-container {
   display: flex;
   flex-direction: column;

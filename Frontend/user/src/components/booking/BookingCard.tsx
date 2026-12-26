@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Ban, CheckCircle2, Clock, ReceiptText } from 'lucide-react';
+import { Ban, CheckCircle2, Clock, Flag, ReceiptText } from 'lucide-react';
 import type { BookingDto } from '../../types/booking';
 import { formatDateShort, formatTimeShort } from '../../utils/time';
 import './BookingCard.css';
@@ -164,6 +164,14 @@ export default function BookingCard({
               >
                 Hủy đặt lịch
               </button>
+            )}
+            {booking.status === 'CANCELLED' && (
+              <Link
+                to={`/feedback?venueId=${booking.venueId}&bookingId=${booking.id}&category=UNFAIR_CANCEL`}
+                className="booking-card-btn booking-btn-report"
+              >
+                <Flag size={13} /> Khiếu nại hủy đơn
+              </Link>
             )}
             {onViewInvoice && (
               <button

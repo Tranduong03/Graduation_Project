@@ -3,6 +3,7 @@ export * from './auth';
 export * from './booking';
 export * from './match';
 export * from './notification';
+export * from './report';
 export * from './review';
 export * from './team';
 export * from './user';
