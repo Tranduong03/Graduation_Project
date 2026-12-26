@@ -4,7 +4,6 @@ import { ChevronLeft, X, ChevronDown } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { usePublicVenueDetail } from '../../hooks/queries/usePublicQueries';
 import { useCreateBooking, useReleaseSlots } from '../../hooks/mutations/useBookingMutations';
-import HoldCountdownBanner from '../../components/booking/HoldCountdownBanner';
 import axiosClient from '../../api/axiosClient';
 import ConfirmModal from '../../components/venue/ConfirmModal';
 import { useToast } from '../../context/ToastContext';
@@ -157,17 +156,6 @@ export default function BookingConfirmPage() {
           <h1 className="booking-confirm-header-title">Đặt lịch ngày trực quan</h1>
           <div style={{ width: 24 }} />
         </div>
-
-        {state.holdExpiresAt ? (
-          <HoldCountdownBanner
-            expiresAtIso={state.holdExpiresAt}
-            totalSeconds={state.holdDurationSeconds ?? 180}
-            onExpire={() => {
-              toast.warning('Hết thời gian giữ chỗ. Vui lòng chọn lại khung giờ!');
-              navigate(`/UserBooking?venueId=${venueId}`, { replace: true });
-            }}
-          />
-        ) : null}
 
         <div className="booking-confirm-content">
           {/* Card 1: Thông tin sân */}
