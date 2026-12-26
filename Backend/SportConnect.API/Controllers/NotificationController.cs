@@ -6,11 +6,11 @@ namespace SportConnect.API.Controllers;
 
 [Route("api/notifications")]
 [Authorize]
-public class NotificationsController : BaseApiController
+public class NotificationController : BaseApiController
 {
     private readonly INotificationService _notificationService;
 
-    public NotificationsController(INotificationService notificationService)
+    public NotificationController(INotificationService notificationService)
     {
         _notificationService = notificationService;
     }

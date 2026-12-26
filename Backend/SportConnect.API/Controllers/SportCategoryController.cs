@@ -10,11 +10,11 @@ namespace SportConnect.API.Controllers;
 
 [Route("api/sport-categories")]
 [ApiController]
-public class SportCategoriesController : ControllerBase
+public class SportCategoryController : ControllerBase
 {
     private readonly ISportCategoryService _sportCategoryService;
 
-    public SportCategoriesController(ISportCategoryService sportCategoryService)
+    public SportCategoryController(ISportCategoryService sportCategoryService)
     {
         _sportCategoryService = sportCategoryService;
     }

@@ -68,7 +68,7 @@ Trong phiên bản hiện tại (sau khi tinh gọn vai trò `Staff` tại commi
   - Giới hạn tần suất truy cập (**Rate Limiting**): chính sách `auth-strict` (10 req/phút/IP) cho API xác thực và `booking-write` (20 req/phút/user) cho API ghi đặt sân.
   - Frontend Admin sử dụng mô hình **BFF Proxy** (`/api/[...path]`) lưu token trong **HttpOnly Cookie** (chống XSS đọc token).
   - Không lưu cứng bí mật (secrets) trong mã nguồn; toàn bộ cấu hình nhạy cảm nạp qua `.env` (`DotNetEnv`).
-- **Khả năng bảo trì & Mở rộng (Maintainability):** Backend tuân thủ **Clean Architecture** và các nguyên lý **SOLID** (đã trải qua 4 đợt tái cấu trúc Waves 1–4 với bộ kiểm thử đơn vị 115 test cases).
+- **Khả năng bảo trì & Mở rộng (Maintainability):** Backend tuân thủ **Clean Architecture** và các nguyên lý **SOLID** (đã trải qua 4 đợt tái cấu trúc Waves 1–4 với bộ kiểm thử đơn vị 163 test cases).
 - **Đa ngôn ngữ & Chuẩn hóa phản hồi:** Hỗ trợ i18n phía Frontend (`i18next`) và localization thông điệp lỗi phía Backend (`JsonLocalizationService` từ `Localization/messages.json`), chuẩn hóa mọi phản hồi qua `ApiResponse<T>` và `GlobalExceptionMiddleware`.
 
 ---
@@ -124,7 +124,7 @@ flowchart TB
 | | ASP.NET Core SignalR | Built-in `.NET 9` | Realtime lưới giờ đặt sân (`BookingHub`) & thông báo (`NotificationHub`) |
 | | JWT Bearer + BCrypt + DotNetEnv | `9.0.4` / `3.2.0` | Xác thực phân quyền, mã hóa mật khẩu, nạp biến môi trường `.env` |
 | | Swashbuckle (Swagger) | `6.9.0` | Tài liệu hóa & kiểm thử OpenAPI trong môi trường Development |
-| | xUnit (Unit Tests) | `SportConnect.UnitTests` | 115 test cases kiểm thử nghiệp vụ, DI & endpoint |
+| | xUnit (Unit Tests) | `SportConnect.UnitTests` | 163 test cases kiểm thử nghiệp vụ, DI & endpoint |
 | **Frontend User** | React + TypeScript + Vite | `19.2.5` / `~6.0.2` / `8.0.10` | SPA/PWA hướng mobile-first cho Người chơi & Chủ sân |
 | | React Router DOM | `7.15.0` | Định tuyến Public, User Protected & Owner Protected |
 | | TanStack React Query | `5.100.11` | Quản lý Server State, caching, invalidation |
@@ -228,10 +228,10 @@ erDiagram
 | 5 | `MatchController` | `/api/matches` | Public / `[Authorize]` | `GET /`, `GET my-matches`, `GET {id}`, `POST /`, `PUT {id}`, `POST {id}/join`, `PUT {id}/approve/{userId}`, `PUT {id}/reject/{userId}`, `POST {id}/leave`, `DELETE {id}/players/{userId}`, `PUT {id}/complete`, `DELETE {id}`, `PUT {id}/attendance/{userId}`, `POST {id}/external-player`. |
 | 6 | `TeamController` | `/api/teams` | Public / `[Authorize]` | `GET /`, `GET my-teams`, `GET {id}`, `POST /`, `PUT {id}`, `DELETE {id}`, `POST {id}/join`, `POST {id}/leave`, `PUT {id}/approve/{memberId}`, `PUT {id}/reject/{memberId}`. |
 | 7 | `ReviewController` | `/api/reviews` | Public / `[Authorize]` | `GET venue/{venueId}`, `POST /`, `PUT {id}`, `DELETE {id}`. |
-| 8 | `FavoriteVenuesController` | `/api/favorite-venues` | `[Authorize]` | `GET /`, `POST {venueId}/toggle`, `GET {venueId}/check`. |
-| 9 | `NotificationsController` | `/api/notifications` | `[Authorize]` | `GET /`, `GET unread-count`, `PATCH {id}/read`, `PATCH read-all`. |
+| 8 | `FavoriteVenueController` | `/api/favorite-venues` | `[Authorize]` | `GET /`, `POST {venueId}/toggle`, `GET {venueId}/check`. |
+| 9 | `NotificationController` | `/api/notifications` | `[Authorize]` | `GET /`, `GET unread-count`, `PATCH {id}/read`, `PATCH read-all`. |
 | 10 | `MediaController` | `/api/media` | `[Authorize]` | `POST upload` (tải ảnh lên Cloudinary trả về URL & PublicId). |
-| 11 | `SportCategoriesController` | `/api/sport-categories` | Public / `Admin` | `GET /`, `GET {id}` (Public); `POST /`, `PUT {id}`, `DELETE {id}` (Admin). |
+| 11 | `SportCategoryController` | `/api/sport-categories` | Public / `Admin` | `GET /`, `GET {id}` (Public); `POST /`, `PUT {id}`, `DELETE {id}` (Admin). |
 | 12 | `OwnerOnboardingController` | `/api/owner-onboarding` | `[Authorize]` | `GET status`, `POST save-draft`, `POST submit`. |
 | 13 | `OwnerVenueController` | `/api/owner/venues` | `Owner` | `GET /`, `GET {id}`, `PUT {id}`, `PATCH {id}/status`; Ảnh (`POST/DELETE {id}/images`); Sân con (`GET/POST/PUT/DELETE {id}/courts`); Luật giá (`GET/POST {id}/price-rules`). |
 | 14 | `OwnerOperationsController` | `/api/owner/venues/{venueId}` | `Owner` (+ Public Validate) | Kho hàng (`products` CRUD + `restock`), POS (`pos/orders` GET/POST/PUT status), Voucher (`vouchers` CRUD/toggle + `POST /api/public/venues/{venueId}/vouchers/validate`), Hợp đồng tháng (`monthly-contracts`), CRM (`customers`), Doanh thu (`analytics`). |
@@ -351,7 +351,7 @@ sequenceDiagram
 ## CHƯƠNG 7: KIỂM THỬ, ĐÁNH GIÁ HIỆN TRẠNG & NỢ KỸ THUẬT
 
 ### 7.1. Hệ thống Kiểm thử Tự động (Automated Unit Tests)
-Project `Backend/test/SportConnect.UnitTests` hiện sở hữu **115 test cases** (`[Fact]` / `[Theory]`) được tổ chức bài bản theo lộ trình kiểm chứng hành vi & tái cấu trúc SOLID:
+Project `Backend/test/SportConnect.UnitTests` hiện sở hữu **163 test cases** (đã xác minh `dotnet test`: 163/163 passed) được tổ chức bài bản theo lộ trình kiểm chứng hành vi & tái cấu trúc SOLID:
 - **Characterization Tests (9 file):** Đảm bảo giữ nguyên hành vi nghiệp vụ trước/sau refactor cho `AuthService`, `BookingService`, `MatchService`, `UserService`, `AdminRepository`, `OwnerVenue`, `ReviewAndTeam`, `NotificationAndFavorite`, `GlobalExceptionMiddleware`.
 - **Wave 1–3 SOLID Tests (19 file):** Kiểm thử chuyên sâu từng dịch vụ đã tách nhỏ (`JwtTokenService`, `PasswordResetService`, `GoogleAuthProvider`, `PricingRuleSelector`, `ScoringRules`, `RecommendationService`, `MatchGuestService`, `MatchDtoMapper`, `OwnerBookingService`, `OwnerVenueServices`, `ActivityLogService`, `JsonLocalizationService`, `AdminSeeder`, ...).
 - **Wave 4 & Endpoint Tests (4 file):** Kiểm chứng toàn bộ đồ thị Dependency Injection (`DependencyInjectionResolutionTests`), cơ chế giữ chỗ & hết hạn tự động (`SlotHoldAndExpirationTests`), và các nhóm endpoint (`GroupAEndpointsTests`, `GroupCEndpointsTests`).
@@ -376,12 +376,10 @@ Project `Backend/test/SportConnect.UnitTests` hiện sở hữu **115 test cases
 | Góp ý & Phản ánh (`/feedback`, `/feedback/history`) | ⬜ Chưa có | 🟡 Khung UI | ⬜ Chưa có | **Đang khởi tạo** | Mới thêm route & skeleton UI tại commit `1846a9f` |
 
 ### 7.3. Các điểm chưa đồng bộ & Nợ kỹ thuật đã ghi nhận
-Tổng hợp từ `docs/INCONSISTENCIES.md` và rà soát mã nguồn mới nhất:
-1. **Cấu hình tên Database trong `.env.example`:** Đang ghi `Sport_Connect_DB` trong khi quy ước chuẩn trong `appsettings.json` là `Graduation_Project`.
-2. **Biến môi trường Frontend User:** `axiosClient.ts` đang dùng `baseURL: '/api'` phụ thuộc Vite dev proxy (`http://localhost:5001`); khi deploy production cần cấu hình Reverse Proxy (Nginx/Caddy) cùng origin cho `/api` và `/hubs` hoặc hỗ trợ biến `VITE_API_URL`.
-3. **Lệch nhẹ phiên bản package EF Core:** `SportConnect.API.csproj` dùng `EF Core Design 9.0.0` và `Microsoft.AspNetCore.OpenApi 9.0.0-preview.7` trong khi Infrastructure dùng `9.0.4`.
-4. **Tính năng còn đang phát triển:** Hoàn thiện Backend & UI cho module Góp ý/Phản ánh (`/feedback`) và thay thế dữ liệu mẫu tại các tab cộng đồng của `ExplorePage` bằng API thật.
-5. **Khác biệt công nghệ giữa 2 Frontend:** `Frontend/user` (React 19 + Vite + Mantine) và `Frontend/admin` (Next.js 16 + Tailwind + Shadcn UI) tách biệt hoàn toàn, chưa chia sẻ gói TypeScript types chung.
+Tổng hợp từ `docs/INCONSISTENCIES.md` và rà soát mã nguồn mới nhất (các mục #1, #2, #3, #4, #8, #9, #10, #11 đã được xử lý đồng bộ; hiện chỉ còn các mục để sau):
+1. **Lệch nhẹ phiên bản package EF Core (Mục #6 — Để sau):** `SportConnect.API.csproj` dùng `EF Core Design 9.0.0` và `Microsoft.AspNetCore.OpenApi 9.0.0-preview.7` trong khi Infrastructure dùng `9.0.4`.
+2. **Khác biệt công nghệ giữa 2 Frontend (Mục #7 — Để sau):** `Frontend/user` (React 19 + Vite + Mantine) và `Frontend/admin` (Next.js 16 + Tailwind + Shadcn UI) tách biệt hoàn toàn; Admin đã ổn định, ưu tiên phát triển hoàn thiện User.
+3. **Tính năng còn đang phát triển:** Hoàn thiện Backend & UI cho module Góp ý/Phản ánh (`/feedback`) và thay thế dữ liệu mẫu tại các tab cộng đồng của `ExplorePage` bằng API thật.
 
 ---
 
@@ -389,7 +387,7 @@ Tổng hợp từ `docs/INCONSISTENCIES.md` và rà soát mã nguồn mới nh�
 
 ### 8.1. Kết quả đạt được
 Dự án **SportConnect** đã xây dựng thành công một hệ sinh thái phần mềm hoàn chỉnh, giải quyết sát thực tiễn bài toán kết nối người chơi thể thao phong trào và số hóa vận hành sân bãi:
-- **Backend .NET 9** thiết kế chuẩn Clean Architecture & SOLID, cung cấp hơn **100 API endpoints** qua 16 Controllers, 23 bảng CSDL SQL Server, 2 SignalR Hubs thời gian thực, cơ chế giữ chỗ chống double-booking bằng Background Worker, bảo mật đa lớp và **115 unit tests**.
+- **Backend .NET 9** thiết kế chuẩn Clean Architecture & SOLID, cung cấp hơn **100 API endpoints** qua 16 Controllers, 23 bảng CSDL SQL Server, 2 SignalR Hubs thời gian thực, cơ chế giữ chỗ chống double-booking bằng Background Worker, bảo mật đa lớp và **163 unit tests**.
 - **Frontend User PWA** thân thiện với thiết bị di động, tích hợp trọn vẹn hành trình từ tìm sân GPS, đặt sân realtime, thanh toán VietQR, ghép kèo thông minh đến bộ công cụ vận hành toàn diện (POS, kho, hợp đồng tháng, doanh thu) cho Chủ sân.
 - **Frontend Admin Portal** hiện đại trên Next.js 16 với kiến trúc BFF HttpOnly Cookie an toàn và 9 phân hệ quản trị/kiểm duyệt tập trung.
 

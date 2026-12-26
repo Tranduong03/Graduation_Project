@@ -6,11 +6,11 @@ namespace SportConnect.API.Controllers;
 
 [Route("api/favorite-venues")]
 [Authorize]
-public class FavoriteVenuesController : BaseApiController
+public class FavoriteVenueController : BaseApiController
 {
     private readonly IFavoriteVenueService _favoriteVenueService;
 
-    public FavoriteVenuesController(IFavoriteVenueService favoriteVenueService)
+    public FavoriteVenueController(IFavoriteVenueService favoriteVenueService)
     {
         _favoriteVenueService = favoriteVenueService;
     }

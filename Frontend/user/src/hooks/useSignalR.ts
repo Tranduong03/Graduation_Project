@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
+import { buildHubUrl } from '../api/apiConfig';
 import { AUTH_CHANGED_EVENT, getAccessToken } from '../utils/authSession';
 
 export const useSignalR = () => {
@@ -25,7 +26,7 @@ export const useSignalR = () => {
 
     let cancelled = false;
     const newConnection = new signalR.HubConnectionBuilder()
-      .withUrl('/hubs/notification', {
+      .withUrl(buildHubUrl('/hubs/notification'), {
         accessTokenFactory: () => getAccessToken() || '',
       })
       .withAutomaticReconnect()

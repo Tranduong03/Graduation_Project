@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { useQueryClient } from '@tanstack/react-query';
+import { buildHubUrl } from '../api/apiConfig';
 import { getAccessToken } from '../utils/authSession';
 import { queryKeys } from './queryKeys';
 import type { CourtAvailabilityDto, SlotAvailabilityEventDto, SlotStatus } from '../types/booking';
@@ -41,7 +42,7 @@ export function useBookingRealtime({ venueId, date, onRemoteEvents }: UseBooking
 
     let cancelled = false;
     const connection = new signalR.HubConnectionBuilder()
-      .withUrl('/hubs/booking', {
+      .withUrl(buildHubUrl('/hubs/booking'), {
         accessTokenFactory: () => getAccessToken() || '',
       })
       .withAutomaticReconnect()

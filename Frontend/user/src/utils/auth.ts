@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { buildApiUrl } from '../api/apiConfig';
 import { ASPNET_NAMEID_CLAIM, type AuthTokenResponse } from '../types/auth';
 import {
   clearAuthTokens,
@@ -26,7 +27,7 @@ export async function refreshAccessToken(): Promise<string | null> {
 
   refreshPromise = (async () => {
     try {
-      const res = await axios.post<AuthTokenResponse>('/api/auth/refresh', {
+      const res = await axios.post<AuthTokenResponse>(buildApiUrl('/auth/refresh'), {
         accessToken: token,
         refreshToken,
       });
@@ -88,7 +89,7 @@ export async function logoutSession(): Promise<void> {
   try {
     if (accessToken || refreshToken) {
       await axios.post(
-        '/api/auth/logout',
+        buildApiUrl('/auth/logout'),
         {
           accessToken: accessToken ?? '',
           refreshToken: refreshToken ?? '',
