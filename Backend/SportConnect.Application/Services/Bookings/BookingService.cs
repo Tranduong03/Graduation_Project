@@ -20,6 +20,7 @@ public class BookingService : IBookingService
     private readonly IBookingRealtimePublisher? _realtimePublisher;
     private readonly BookingHoldSettings _holdSettings;
     private readonly INotificationService? _notificationService;
+    private readonly IBookingCancellationSyncService? _cancellationSyncService;
 
     public BookingService(
         IUnitOfWork unitOfWork,
@@ -27,7 +28,8 @@ public class BookingService : IBookingService
         ISlotHoldStore? slotHoldStore = null,
         IBookingRealtimePublisher? realtimePublisher = null,
         IOptions<BookingHoldSettings>? holdOptions = null,
-        INotificationService? notificationService = null)
+        INotificationService? notificationService = null,
+        IBookingCancellationSyncService? cancellationSyncService = null)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(pricingRuleSelector);
@@ -38,6 +40,7 @@ public class BookingService : IBookingService
         _realtimePublisher = realtimePublisher;
         _holdSettings = holdOptions?.Value ?? new BookingHoldSettings();
         _notificationService = notificationService;
+        _cancellationSyncService = cancellationSyncService;
     }
 
     public async Task<List<CourtAvailabilityDto>> GetAvailabilityAsync(
@@ -665,6 +668,13 @@ public class BookingService : IBookingService
         _unitOfWork.WriteRepository<Booking>().Update(booking);
         await RefundVoucherUsageIfAnyAsync(booking);
         await _unitOfWork.CompleteAsync();
+
+        if (_cancellationSyncService != null)
+        {
+            await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
+                new[] { booking.Id },
+                "Người đặt đã hủy đơn giữ chỗ.");
+        }
 
         if (_realtimePublisher != null)
         {

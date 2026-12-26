@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.Interfaces.Services;
+using SportConnect.Core.Constants;
 
 namespace SportConnect.API.Controllers;
 
@@ -18,7 +19,7 @@ public class MatchController : BaseApiController
     [HttpGet]
     public async Task<IActionResult> GetAllMatches([FromQuery] string? status)
     {
-        var matches = await _matchService.GetAllMatchesAsync(status);
+        var matches = await _matchService.GetAllMatchesAsync(status, TryGetUserId(), User.IsInRole(AppRoles.Admin));
         return OkResponse(matches);
     }
 
@@ -33,7 +34,7 @@ public class MatchController : BaseApiController
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetMatch(Guid id)
     {
-        var match = await _matchService.GetMatchByIdAsync(id);
+        var match = await _matchService.GetMatchByIdAsync(id, TryGetUserId(), User.IsInRole(AppRoles.Admin));
         if (match == null) return FailNotFound("Match not found");
         return OkResponse(match);
     }

@@ -92,7 +92,13 @@ public class UserProfileService : IUserProfileService
         if (dto.Weight != null) user.Weight = dto.Weight;
         if (dto.SpecialNotes != null) user.SpecialNotes = dto.SpecialNotes;
         if (dto.FavPosition != null) user.FavPosition = dto.FavPosition;
-        if (dto.SportsLevel != null) user.SportsLevel = dto.SportsLevel;
+        if (dto.SportsLevel != null)
+        {
+            user.SportsLevel = SkillLevelScale.NormalizeSingle(dto.SportsLevel) ?? dto.SportsLevel;
+        }
+        if (dto.Gender != null) user.Gender = string.IsNullOrWhiteSpace(dto.Gender) ? null : dto.Gender.Trim().ToUpperInvariant();
+        if (dto.ExperienceMonths.HasValue) user.ExperienceMonths = Math.Max(0, dto.ExperienceMonths.Value);
+        if (dto.SelfRatedScore.HasValue) user.SelfRatedScore = dto.SelfRatedScore.Value;
         if (dto.Goals != null) user.Goals = dto.Goals;
         if (dto.Frequency != null) user.Frequency = dto.Frequency;
         if (dto.PreferredSports != null) user.PreferredSports = dto.PreferredSports;
@@ -127,7 +133,13 @@ public class UserProfileService : IUserProfileService
             Goals = user.Goals,
             Frequency = user.Frequency,
             PreferredSports = user.PreferredSports,
-            PreferredLocations = user.PreferredLocations
+            PreferredLocations = user.PreferredLocations,
+            Gender = user.Gender,
+            ExperienceMonths = user.ExperienceMonths,
+            SelfRatedScore = user.SelfRatedScore,
+            TrustScore = user.TrustScore,
+            NoShowCount = user.NoShowCount,
+            CompletedMatchesCount = user.CompletedMatchesCount
         };
     }
 }

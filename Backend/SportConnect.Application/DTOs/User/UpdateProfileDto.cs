@@ -13,4 +13,7 @@ public class UpdateProfileDto
     public string? Frequency { get; set; }
     public string? PreferredSports { get; set; }
     public string? PreferredLocations { get; set; }
+    public string? Gender { get; set; }
+    public int? ExperienceMonths { get; set; }
+    public double? SelfRatedScore { get; set; }
 }

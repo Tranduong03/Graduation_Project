@@ -17,16 +17,19 @@ public class OwnerOperationsService : IOwnerOperationsService
     private readonly MyDbContext _db;
     private readonly IBookingRealtimePublisher? _realtimePublisher;
     private readonly INotificationService? _notificationService;
+    private readonly IBookingCancellationSyncService? _cancellationSyncService;
 
     public OwnerOperationsService(
         MyDbContext db,
         IBookingRealtimePublisher? realtimePublisher = null,
-        INotificationService? notificationService = null)
+        INotificationService? notificationService = null,
+        IBookingCancellationSyncService? cancellationSyncService = null)
     {
         ArgumentNullException.ThrowIfNull(db);
         _db = db;
         _realtimePublisher = realtimePublisher;
         _notificationService = notificationService;
+        _cancellationSyncService = cancellationSyncService;
     }
 
     // ==================== INVENTORY ====================
@@ -686,6 +689,13 @@ public class OwnerOperationsService : IOwnerOperationsService
         }
 
         await _db.SaveChangesAsync();
+
+        if (_cancellationSyncService != null && cancelledBookings.Count > 0)
+        {
+            await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
+                cancelledBookings.Select(b => b.Id).ToList(),
+                cancelReason);
+        }
 
         if (_realtimePublisher != null && cancelledBookings.Count > 0)
         {

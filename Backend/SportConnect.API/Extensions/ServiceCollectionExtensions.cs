@@ -81,11 +81,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPricingRuleSelector, PricingRuleSelector>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IPhoneBookingLinker, PhoneBookingLinker>();
+        services.AddScoped<IBookingCancellationSyncService, BookingCancellationSyncService>();
         services.AddScoped<ISlotHoldService, SlotHoldService>();
         services.AddScoped<IOwnerBookingService, OwnerBookingService>();
         services.AddScoped<IOwnerOperationsService, OwnerOperationsService>();
         services.AddScoped<ISportCategoryService, SportCategoryService>();
         services.AddScoped<IMatchGuestService, MatchGuestService>();
+        services.AddScoped<IMatchAutoApprovalEvaluator, MatchAutoApprovalEvaluator>();
         services.AddScoped<IMatchService, MatchService>();
         services.AddScoped<ITeamService, TeamService>();
         services.AddScoped<IUserProfileService, UserProfileService>();

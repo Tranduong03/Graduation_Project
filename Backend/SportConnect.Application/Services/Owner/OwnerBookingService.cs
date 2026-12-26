@@ -34,13 +34,15 @@ public class OwnerBookingService : IOwnerBookingService
     private readonly IBookingRealtimePublisher? _realtimePublisher;
     private readonly INotificationService? _notificationService;
     private readonly IPhoneBookingLinker? _phoneBookingLinker;
+    private readonly IBookingCancellationSyncService? _cancellationSyncService;
 
     public OwnerBookingService(
         IUnitOfWork unitOfWork,
         IPricingRuleSelector pricingRuleSelector,
         IBookingRealtimePublisher? realtimePublisher = null,
         INotificationService? notificationService = null,
-        IPhoneBookingLinker? phoneBookingLinker = null)
+        IPhoneBookingLinker? phoneBookingLinker = null,
+        IBookingCancellationSyncService? cancellationSyncService = null)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(pricingRuleSelector);
@@ -49,6 +51,7 @@ public class OwnerBookingService : IOwnerBookingService
         _realtimePublisher = realtimePublisher;
         _notificationService = notificationService;
         _phoneBookingLinker = phoneBookingLinker;
+        _cancellationSyncService = cancellationSyncService;
     }
 
     public async Task<IEnumerable<BookingDto>> GetOwnerBookingsAsync(Guid ownerId)
@@ -307,6 +310,13 @@ public class OwnerBookingService : IOwnerBookingService
         }
         _unitOfWork.WriteRepository<Booking>().Update(booking);
         await _unitOfWork.CompleteAsync();
+
+        if (normalizedStatus == "CANCELLED" && _cancellationSyncService != null)
+        {
+            await _cancellationSyncService.DetachMatchesForCancelledBookingsAsync(
+                new[] { booking.Id },
+                booking.CancelReason);
+        }
 
         if (_realtimePublisher != null && normalizedStatus == "CANCELLED")
         {
