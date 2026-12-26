@@ -3,6 +3,7 @@ using SportConnect.Application.DTOs.Public;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Core.Utilities;
 using SportConnect.Application.Interfaces.External;
 using SportConnect.Application.Interfaces.Repositories;
 using SportConnect.Application.Interfaces.Services;
@@ -32,12 +33,14 @@ public class OwnerBookingService : IOwnerBookingService
     private readonly IPricingRuleSelector _pricingRuleSelector;
     private readonly IBookingRealtimePublisher? _realtimePublisher;
     private readonly INotificationService? _notificationService;
+    private readonly IPhoneBookingLinker? _phoneBookingLinker;
 
     public OwnerBookingService(
         IUnitOfWork unitOfWork,
         IPricingRuleSelector pricingRuleSelector,
         IBookingRealtimePublisher? realtimePublisher = null,
-        INotificationService? notificationService = null)
+        INotificationService? notificationService = null,
+        IPhoneBookingLinker? phoneBookingLinker = null)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(pricingRuleSelector);
@@ -45,6 +48,7 @@ public class OwnerBookingService : IOwnerBookingService
         _pricingRuleSelector = pricingRuleSelector;
         _realtimePublisher = realtimePublisher;
         _notificationService = notificationService;
+        _phoneBookingLinker = phoneBookingLinker;
     }
 
     public async Task<IEnumerable<BookingDto>> GetOwnerBookingsAsync(Guid ownerId)
@@ -129,12 +133,27 @@ public class OwnerBookingService : IOwnerBookingService
             throw new BadRequestException("Cannot book in the past", ErrorCodes.BookingPastTime);
         }
 
-        var bookerId = ownerId;
+        var normalizedPhone = PhoneNormalizer.Normalize(dto.CustomerPhone);
+        var customerName = string.IsNullOrWhiteSpace(dto.CustomerName) ? null : dto.CustomerName.Trim();
+
+        Guid? bookerId;
         if (dto.BookerId.HasValue && dto.BookerId.Value != Guid.Empty)
         {
             var customer = await _unitOfWork.Repository<User>().GetByIdAsync(dto.BookerId.Value)
                 ?? throw new NotFoundException("Không tìm thấy tài khoản khách hàng.", ErrorCodes.AuthUserNotFound);
             bookerId = customer.Id;
+        }
+        else if (!string.IsNullOrEmpty(normalizedPhone))
+        {
+            bookerId = _phoneBookingLinker != null
+                ? await _phoneBookingLinker.FindUserIdByPhoneAsync(normalizedPhone)
+                : (await _unitOfWork.ReadRepository<User>().FindAsync(u => u.Phone == normalizedPhone))
+                    .Select(u => (Guid?)u.Id)
+                    .FirstOrDefault();
+        }
+        else
+        {
+            bookerId = ownerId;
         }
 
         var priceRules = (await _unitOfWork.ReadRepository<PriceRule>()
@@ -146,10 +165,14 @@ public class OwnerBookingService : IOwnerBookingService
         var booking = new Booking
         {
             BookerId = bookerId,
+            CreatedByOwnerId = ownerId,
             CourtId = dto.CourtId,
             StartTime = dto.StartTime,
             EndTime = dto.EndTime,
             TotalPrice = totalPrice,
+            CustomerName = customerName,
+            CustomerPhone = normalizedPhone,
+            Note = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim(),
             Status = normalizedStatus,
             CreatedAt = DateTime.UtcNow
         };

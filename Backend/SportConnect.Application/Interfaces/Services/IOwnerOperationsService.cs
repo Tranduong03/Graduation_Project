@@ -26,7 +26,8 @@ public interface IOwnerOperationsService
     // Monthly Contracts
     Task<List<MonthlyContractDto>> GetMonthlyContractsAsync(Guid venueId, Guid ownerId);
     Task<MonthlyContractDto> CreateMonthlyContractAsync(Guid venueId, Guid ownerId, CreateMonthlyContractDto dto);
-    Task<MonthlyContractDto> UpdateMonthlyContractStatusAsync(Guid venueId, Guid contractId, Guid ownerId, string status);
+    Task<MonthlyContractDto> UpdateMonthlyContractStatusAsync(Guid venueId, Guid contractId, Guid ownerId, string status, string? cancelReason = null);
+    Task<MonthlyContractInvoiceDto> GetMonthlyContractInvoiceAsync(Guid venueId, Guid contractId, Guid ownerId);
 
     // Customers & Analytics
     Task<List<OwnerCustomerDto>> GetCustomersAsync(Guid venueId, Guid ownerId, string? search = null);

@@ -126,14 +126,18 @@ public class MonthlyContractDto
     public Guid VenueId { get; set; }
     public Guid CourtId { get; set; }
     public string CourtName { get; set; } = string.Empty;
+    public Guid? BookerId { get; set; }
+    public bool IsLinkedAccount { get; set; }
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public List<int> DaysOfWeek { get; set; } = new();
+    public List<string> SelectedDates { get; set; } = new();
     public string StartHour { get; set; } = string.Empty;
     public string EndHour { get; set; } = string.Empty;
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
     public decimal TotalPrice { get; set; }
+    public string? Note { get; set; }
     public string Status { get; set; } = string.Empty;
     public int GeneratedBookingsCount { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -145,17 +149,55 @@ public class CreateMonthlyContractDto
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public List<int> DaysOfWeek { get; set; } = new();
+    public List<DateTime>? SelectedDates { get; set; }
     public string StartHour { get; set; } = "18:00";
     public string EndHour { get; set; } = "20:00";
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
     public decimal TotalPrice { get; set; }
+    public string? Note { get; set; }
     public string Status { get; set; } = "PENDING";
 }
 
 public class UpdateMonthlyContractStatusDto
 {
     public string Status { get; set; } = string.Empty;
+    public string? CancelReason { get; set; }
+}
+
+public class MonthlyContractSessionInvoiceDto
+{
+    public Guid BookingId { get; set; }
+    public int OrderNumber { get; set; }
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+    public decimal Amount { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string? CancelReason { get; set; }
+}
+
+public class MonthlyContractInvoiceDto
+{
+    public Guid ContractId { get; set; }
+    public Guid VenueId { get; set; }
+    public string VenueName { get; set; } = string.Empty;
+    public string VenueAddress { get; set; } = string.Empty;
+    public string? VenuePhone { get; set; }
+    public string CourtName { get; set; } = string.Empty;
+    public string CustomerName { get; set; } = string.Empty;
+    public string CustomerPhone { get; set; } = string.Empty;
+    public bool IsLinkedAccount { get; set; }
+    public string StartHour { get; set; } = string.Empty;
+    public string EndHour { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string? Note { get; set; }
+    public decimal OriginalTotalPrice { get; set; }
+    public decimal ActiveCourtAmount { get; set; }
+    public decimal PosAmount { get; set; }
+    public decimal GrandTotal { get; set; }
+    public List<MonthlyContractSessionInvoiceDto> Sessions { get; set; } = new();
+    public List<SportConnect.Application.DTOs.Public.InvoicePosItemDto> PosItems { get; set; } = new();
+    public DateTime CreatedAt { get; set; }
 }
 
 // --- Customers ---

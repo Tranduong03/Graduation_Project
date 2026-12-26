@@ -1,9 +1,13 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SportConnect.Application.DTOs.Owner;
+using SportConnect.Application.DTOs.Public;
+using SportConnect.Application.Interfaces.External;
 using SportConnect.Application.Interfaces.Services;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Core.Utilities;
 using SportConnect.Infrastructure.Persistence.Context;
 
 namespace SportConnect.Infrastructure.Services;
@@ -11,11 +15,18 @@ namespace SportConnect.Infrastructure.Services;
 public class OwnerOperationsService : IOwnerOperationsService
 {
     private readonly MyDbContext _db;
+    private readonly IBookingRealtimePublisher? _realtimePublisher;
+    private readonly INotificationService? _notificationService;
 
-    public OwnerOperationsService(MyDbContext db)
+    public OwnerOperationsService(
+        MyDbContext db,
+        IBookingRealtimePublisher? realtimePublisher = null,
+        INotificationService? notificationService = null)
     {
         ArgumentNullException.ThrowIfNull(db);
         _db = db;
+        _realtimePublisher = realtimePublisher;
+        _notificationService = notificationService;
     }
 
     // ==================== INVENTORY ====================
@@ -400,6 +411,10 @@ public class OwnerOperationsService : IOwnerOperationsService
     public async Task<MonthlyContractDto> CreateMonthlyContractAsync(Guid venueId, Guid ownerId, CreateMonthlyContractDto dto)
     {
         var venue = await EnsureVenueOwnedAsync(venueId, ownerId);
+        if (string.Equals(venue.Status, VenueStatuses.Suspended, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException("Cơ sở đang bị quản trị viên đình chỉ hoạt động.", ErrorCodes.OwnerVenueSuspended);
+        }
 
         var court = await _db.Courts.FirstOrDefaultAsync(c => c.Id == dto.CourtId && c.VenueId == venueId)
             ?? throw new NotFoundException("Không tìm thấy sân con trong cơ sở này.", ErrorCodes.OwnerVenueCourtNotFound);
@@ -409,6 +424,8 @@ public class OwnerOperationsService : IOwnerOperationsService
             throw new BadRequestException("Vui lòng nhập tên và số điện thoại khách hàng.");
         }
 
+        var normalizedPhone = PhoneNormalizer.Normalize(dto.CustomerPhone) ?? dto.CustomerPhone.Trim();
+
         if (!TimeSpan.TryParse(dto.StartHour, out var startHour) ||
             !TimeSpan.TryParse(dto.EndHour, out var endHour) ||
             endHour <= startHour)
@@ -416,37 +433,68 @@ public class OwnerOperationsService : IOwnerOperationsService
             throw new BadRequestException("Khung giờ hợp đồng không hợp lệ.", ErrorCodes.MonthlyContractInvalidSchedule);
         }
 
-        var startDate = dto.StartDate.Date;
-        var endDate = dto.EndDate.Date;
-        if (endDate < startDate || (endDate - startDate).TotalDays > 366)
-        {
-            throw new BadRequestException("Khoảng thời gian hợp đồng không hợp lệ (tối đa 12 tháng).", ErrorCodes.MonthlyContractInvalidSchedule);
-        }
-
-        var validDays = (dto.DaysOfWeek ?? new List<int>())
-            .Where(d => d >= 0 && d <= 6)
-            .Distinct()
-            .OrderBy(d => d)
-            .ToList();
-
-        if (validDays.Count == 0)
-        {
-            throw new BadRequestException("Vui lòng chọn ít nhất một thứ trong tuần.", ErrorCodes.MonthlyContractInvalidSchedule);
-        }
-
-        var daySet = validDays.ToHashSet();
         var occurrences = new List<(DateTime Start, DateTime End)>();
-        for (var d = startDate; d <= endDate; d = d.AddDays(1))
+        List<int> validDays;
+        DateTime startDate;
+        DateTime endDate;
+        string? selectedDatesJson = null;
+
+        if (dto.SelectedDates != null && dto.SelectedDates.Count > 0)
         {
-            if (daySet.Contains((int)d.DayOfWeek))
+            var uniqueDates = dto.SelectedDates
+                .Select(d => d.Date)
+                .Distinct()
+                .OrderBy(d => d)
+                .ToList();
+
+            if (uniqueDates.Count > 366)
+            {
+                throw new BadRequestException("Số ngày đặt cố định vượt quá giới hạn 366 ngày.", ErrorCodes.MonthlyContractInvalidSchedule);
+            }
+
+            startDate = uniqueDates.First();
+            endDate = uniqueDates.Last();
+            validDays = uniqueDates.Select(d => (int)d.DayOfWeek).Distinct().OrderBy(d => d).ToList();
+            selectedDatesJson = JsonSerializer.Serialize(uniqueDates.Select(d => d.ToString("yyyy-MM-dd")).ToList());
+
+            foreach (var d in uniqueDates)
             {
                 occurrences.Add((d.Add(startHour), d.Add(endHour)));
+            }
+        }
+        else
+        {
+            startDate = dto.StartDate.Date;
+            endDate = dto.EndDate.Date;
+            if (endDate < startDate || (endDate - startDate).TotalDays > 366)
+            {
+                throw new BadRequestException("Khoảng thời gian hợp đồng không hợp lệ (tối đa 12 tháng).", ErrorCodes.MonthlyContractInvalidSchedule);
+            }
+
+            validDays = (dto.DaysOfWeek ?? new List<int>())
+                .Where(d => d >= 0 && d <= 6)
+                .Distinct()
+                .OrderBy(d => d)
+                .ToList();
+
+            if (validDays.Count == 0)
+            {
+                throw new BadRequestException("Vui lòng chọn ít nhất một ngày hoặc một thứ trong tuần.", ErrorCodes.MonthlyContractInvalidSchedule);
+            }
+
+            var daySet = validDays.ToHashSet();
+            for (var d = startDate; d <= endDate; d = d.AddDays(1))
+            {
+                if (daySet.Contains((int)d.DayOfWeek))
+                {
+                    occurrences.Add((d.Add(startHour), d.Add(endHour)));
+                }
             }
         }
 
         if (occurrences.Count == 0)
         {
-            throw new BadRequestException("Không có ngày nào khớp với thứ đã chọn trong khoảng thời gian.", ErrorCodes.MonthlyContractInvalidSchedule);
+            throw new BadRequestException("Không có ngày nào khớp với lịch đã chọn.", ErrorCodes.MonthlyContractInvalidSchedule);
         }
 
         var normalizedStatus = string.IsNullOrWhiteSpace(dto.Status)
@@ -457,9 +505,29 @@ public class OwnerOperationsService : IOwnerOperationsService
             throw new BadRequestException("Trạng thái hợp đồng không hợp lệ.");
         }
 
-        // Kiểm tra trùng lịch với tất cả booking đang hoạt động trên sân này trong khoảng thời gian hợp đồng
         var rangeStart = occurrences.First().Start;
         var rangeEnd = occurrences.Last().End;
+
+        var existingBlocks = await _db.CourtBlocks
+            .AsNoTracking()
+            .Where(cb =>
+                cb.VenueId == venueId &&
+                (cb.CourtId == null || cb.CourtId == court.Id) &&
+                cb.StartTime < rangeEnd &&
+                cb.EndTime > rangeStart)
+            .Select(cb => new { cb.StartTime, cb.EndTime })
+            .ToListAsync();
+
+        foreach (var occ in occurrences)
+        {
+            if (existingBlocks.Any(b => b.StartTime < occ.End && b.EndTime > occ.Start))
+            {
+                throw new BadRequestException(
+                    $"Khung giờ ngày {occ.Start:dd/MM/yyyy} ({dto.StartHour}-{dto.EndHour}) hiện đang bị khóa.",
+                    ErrorCodes.BookingSlotBlocked);
+            }
+        }
+
         var existingBookings = await _db.Bookings
             .AsNoTracking()
             .Where(b =>
@@ -480,19 +548,41 @@ public class OwnerOperationsService : IOwnerOperationsService
             }
         }
 
+        // Đối chiếu tài khoản người dùng theo SĐT chuẩn hóa (nếu chưa có tài khoản thì để BookerId = null)
+        var linkedUserId = await _db.Users
+            .AsNoTracking()
+            .Where(u => u.Phone == normalizedPhone)
+            .Select(u => (Guid?)u.Id)
+            .FirstOrDefaultAsync();
+
+        if (!linkedUserId.HasValue)
+        {
+            var usersWithPhone = await _db.Users
+                .AsNoTracking()
+                .Where(u => u.Phone != null && u.Phone != string.Empty)
+                .Select(u => new { u.Id, u.Phone })
+                .ToListAsync();
+            linkedUserId = usersWithPhone
+                .FirstOrDefault(u => string.Equals(PhoneNormalizer.Normalize(u.Phone), normalizedPhone, StringComparison.Ordinal))
+                ?.Id;
+        }
+
         var contract = new MonthlyContract
         {
             VenueId = venue.Id,
             CourtId = court.Id,
             Court = court,
+            BookerId = linkedUserId,
             CustomerName = dto.CustomerName.Trim(),
-            CustomerPhone = dto.CustomerPhone.Trim(),
+            CustomerPhone = normalizedPhone,
             DaysOfWeek = string.Join(",", validDays),
+            SelectedDatesJson = selectedDatesJson,
             StartHour = startHour,
             EndHour = endHour,
             StartDate = startDate,
             EndDate = endDate,
             TotalPrice = Math.Max(0m, dto.TotalPrice),
+            Note = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim(),
             Status = normalizedStatus,
             CreatedAt = DateTime.UtcNow
         };
@@ -503,26 +593,54 @@ public class OwnerOperationsService : IOwnerOperationsService
             : 0m;
 
         _db.MonthlyContracts.Add(contract);
+        var createdBookings = new List<Booking>(occurrences.Count);
         foreach (var occ in occurrences)
         {
-            _db.Bookings.Add(new Booking
+            var child = new Booking
             {
-                BookerId = ownerId,
+                BookerId = linkedUserId,
+                CreatedByOwnerId = ownerId,
                 CourtId = court.Id,
                 StartTime = occ.Start,
                 EndTime = occ.End,
                 TotalPrice = perSlotPrice,
+                CustomerName = contract.CustomerName,
+                CustomerPhone = normalizedPhone,
+                Note = contract.Note,
                 Status = bookingStatus,
                 MonthlyContractId = contract.Id,
                 CreatedAt = DateTime.UtcNow
-            });
+            };
+            createdBookings.Add(child);
+            _db.Bookings.Add(child);
         }
 
         await _db.SaveChangesAsync();
+
+        if (_realtimePublisher != null && createdBookings.Count > 0)
+        {
+            await _realtimePublisher.PublishSlotEventsAsync(createdBookings.Select(b => new SlotAvailabilityEventDto
+            {
+                VenueId = venue.Id,
+                Date = b.StartTime.ToString("yyyy-MM-dd"),
+                CourtId = b.CourtId,
+                StartTime = b.StartTime,
+                EndTime = b.EndTime,
+                UserId = b.BookerId,
+                HoldExpiresAt = null,
+                EventType = "BOOKED"
+            }));
+        }
+
         return MapContract(contract, occurrences.Count);
     }
 
-    public async Task<MonthlyContractDto> UpdateMonthlyContractStatusAsync(Guid venueId, Guid contractId, Guid ownerId, string status)
+    public async Task<MonthlyContractDto> UpdateMonthlyContractStatusAsync(
+        Guid venueId,
+        Guid contractId,
+        Guid ownerId,
+        string status,
+        string? cancelReason = null)
     {
         await EnsureVenueOwnedAsync(venueId, ownerId);
 
@@ -544,11 +662,19 @@ public class OwnerOperationsService : IOwnerOperationsService
             .Where(b => b.MonthlyContractId == contract.Id && b.StartTime >= now)
             .ToListAsync();
 
+        var cancelledBookings = new List<Booking>();
         if (normalized == "CANCELLED")
         {
-            foreach (var b in linkedBookings)
+            var reasonText = string.IsNullOrWhiteSpace(cancelReason)
+                ? "Chủ sân đã hủy hợp đồng đặt cố định."
+                : cancelReason.Trim();
+            foreach (var b in linkedBookings.Where(b => b.Status != "CANCELLED"))
             {
                 b.Status = "CANCELLED";
+                b.CancelReason = reasonText;
+                b.CancelledByUserId = ownerId;
+                b.CancelledAt = DateTime.UtcNow;
+                cancelledBookings.Add(b);
             }
         }
         else if (normalized == "PAID")
@@ -561,11 +687,116 @@ public class OwnerOperationsService : IOwnerOperationsService
 
         await _db.SaveChangesAsync();
 
+        if (_realtimePublisher != null && cancelledBookings.Count > 0)
+        {
+            await _realtimePublisher.PublishSlotEventsAsync(cancelledBookings.Select(b => new SlotAvailabilityEventDto
+            {
+                VenueId = venueId,
+                Date = b.StartTime.ToString("yyyy-MM-dd"),
+                CourtId = b.CourtId,
+                StartTime = b.StartTime,
+                EndTime = b.EndTime,
+                UserId = b.BookerId,
+                HoldExpiresAt = null,
+                EventType = "CANCELLED"
+            }));
+        }
+
+        if (_notificationService != null && contract.BookerId.HasValue && normalized == "CANCELLED")
+        {
+            try
+            {
+                await _notificationService.CreateNotificationAsync(
+                    contract.BookerId.Value,
+                    "Hợp đồng đặt sân cố định đã bị hủy",
+                    $"Chủ sân đã hủy các buổi sắp tới của hợp đồng cố định ({contract.Court?.CourtName ?? "Sân"}). Lý do: {(string.IsNullOrWhiteSpace(cancelReason) ? "Theo yêu cầu chủ sân" : cancelReason.Trim())}");
+            }
+            catch
+            {
+                // Non-fatal notification failure
+            }
+        }
+
         var activeCount = await _db.Bookings
             .AsNoTracking()
             .CountAsync(b => b.MonthlyContractId == contract.Id && b.Status != "CANCELLED");
 
         return MapContract(contract, activeCount);
+    }
+
+    public async Task<MonthlyContractInvoiceDto> GetMonthlyContractInvoiceAsync(Guid venueId, Guid contractId, Guid ownerId)
+    {
+        var venue = await EnsureVenueOwnedAsync(venueId, ownerId);
+
+        var contract = await _db.MonthlyContracts
+            .AsNoTracking()
+            .Include(c => c.Court)
+            .FirstOrDefaultAsync(c => c.Id == contractId && c.VenueId == venueId)
+            ?? throw new NotFoundException("Không tìm thấy hợp đồng đặt sân theo tháng.", ErrorCodes.MonthlyContractNotFound);
+
+        var childBookings = await _db.Bookings
+            .AsNoTracking()
+            .Where(b => b.MonthlyContractId == contract.Id)
+            .OrderBy(b => b.StartTime)
+            .ToListAsync();
+
+        var childIds = childBookings.Select(b => b.Id).ToList();
+        var posOrders = childIds.Count == 0
+            ? new List<PosOrder>()
+            : await _db.PosOrders
+                .AsNoTracking()
+                .Include(o => o.Items)
+                .Where(o => o.BookingId.HasValue && childIds.Contains(o.BookingId.Value) && o.Status != "CANCELLED")
+                .ToListAsync();
+
+        var posItems = posOrders
+            .SelectMany(o => o.Items.Select(i => new InvoicePosItemDto
+            {
+                PosOrderId = o.Id,
+                ProductName = i.ProductNameSnapshot,
+                Quantity = i.Quantity,
+                UnitPrice = i.UnitPrice,
+                OrderStatus = o.Status
+            }))
+            .ToList();
+
+        var activeCourtAmount = childBookings
+            .Where(b => b.Status != "CANCELLED")
+            .Sum(b => b.TotalPrice);
+        var posAmount = posItems.Sum(i => i.LineTotal);
+
+        return new MonthlyContractInvoiceDto
+        {
+            ContractId = contract.Id,
+            VenueId = venue.Id,
+            VenueName = venue.Name,
+            VenueAddress = venue.Address,
+            VenuePhone = venue.ContactPhone,
+            CourtName = contract.Court?.CourtName ?? "Sân",
+            CustomerName = contract.CustomerName,
+            CustomerPhone = contract.CustomerPhone,
+            IsLinkedAccount = contract.BookerId.HasValue,
+            StartHour = contract.StartHour.ToString(@"hh\:mm"),
+            EndHour = contract.EndHour.ToString(@"hh\:mm"),
+            Status = contract.Status,
+            Note = contract.Note,
+            OriginalTotalPrice = contract.TotalPrice,
+            ActiveCourtAmount = activeCourtAmount,
+            PosAmount = posAmount,
+            GrandTotal = activeCourtAmount + posAmount,
+            Sessions = childBookings.Select(b => new MonthlyContractSessionInvoiceDto
+            {
+                BookingId = b.Id,
+                OrderNumber = b.OrderNumber,
+                StartTime = b.StartTime,
+                EndTime = b.EndTime,
+                Amount = b.TotalPrice,
+                Status = b.Status,
+                CancelReason = b.CancelReason
+            }).ToList(),
+            PosItems = posItems,
+            CreatedAt = contract.CreatedAt
+        };
     }
 
     // ==================== CUSTOMERS & ANALYTICS ====================
@@ -588,7 +819,7 @@ public class OwnerOperationsService : IOwnerOperationsService
         var bookings = await _db.Bookings
             .AsNoTracking()
             .Include(b => b.Booker)
-            .Where(b => courtIds.Contains(b.CourtId) && b.Status != "CANCELLED" && b.MonthlyContractId == null)
+            .Where(b => courtIds.Contains(b.CourtId) && b.Status != "CANCELLED")
             .ToListAsync();
 
         var grouped = bookings
@@ -648,18 +879,20 @@ public class OwnerOperationsService : IOwnerOperationsService
             .Select(c => c.Id)
             .ToListAsync();
 
-        // Chỉ tính Booking lẻ (không tính trùng với MonthlyContract đã cộng riêng)
-        var bookings = courtIds.Count == 0
+        // Thống nhất nguồn sự thật doanh thu theo toàn bộ Booking CONFIRMED/COMPLETED không bị hủy (tách lẻ vs hợp đồng tháng)
+        var allConfirmedBookings = courtIds.Count == 0
             ? new List<Booking>()
             : await _db.Bookings
                 .AsNoTracking()
                 .Where(b =>
                     courtIds.Contains(b.CourtId) &&
-                    b.MonthlyContractId == null &&
                     (b.Status == "CONFIRMED" || b.Status == "COMPLETED") &&
                     b.StartTime >= start &&
                     b.StartTime <= end)
                 .ToListAsync();
+
+        var regularBookings = allConfirmedBookings.Where(b => b.MonthlyContractId == null).ToList();
+        var contractBookings = allConfirmedBookings.Where(b => b.MonthlyContractId != null).ToList();
 
         var posOrders = await _db.PosOrders
             .AsNoTracking()
@@ -670,22 +903,13 @@ public class OwnerOperationsService : IOwnerOperationsService
                 o.CreatedAt <= end.AddHours(-7))
             .ToListAsync();
 
-        var contracts = await _db.MonthlyContracts
-            .AsNoTracking()
-            .Where(c =>
-                c.VenueId == venueId &&
-                c.Status == "PAID" &&
-                c.CreatedAt >= start.AddHours(-7) &&
-                c.CreatedAt <= end.AddHours(-7))
-            .ToListAsync();
-
         var dailyMap = new Dictionary<DateTime, OwnerAnalyticsDailyDto>();
         for (var d = start; d <= end.Date; d = d.AddDays(1))
         {
             dailyMap[d] = new OwnerAnalyticsDailyDto { Date = d.ToString("yyyy-MM-dd") };
         }
 
-        foreach (var b in bookings)
+        foreach (var b in allConfirmedBookings)
         {
             var day = b.StartTime.Date;
             if (dailyMap.TryGetValue(day, out var entry))
@@ -708,11 +932,11 @@ public class OwnerOperationsService : IOwnerOperationsService
         {
             From = start,
             To = end.Date,
-            BookingRevenue = bookings.Sum(b => b.TotalPrice),
+            BookingRevenue = regularBookings.Sum(b => b.TotalPrice),
             PosRevenue = posOrders.Sum(o => o.TotalAmount),
             PosCost = posOrders.Sum(o => o.TotalCost),
-            MonthlyContractRevenue = contracts.Sum(c => c.TotalPrice),
-            TotalBookings = bookings.Count,
+            MonthlyContractRevenue = contractBookings.Sum(b => b.TotalPrice),
+            TotalBookings = allConfirmedBookings.Count,
             TotalPosOrders = posOrders.Count,
             DailySeries = dailyMap.Values.OrderBy(x => x.Date).ToList()
         };
@@ -778,26 +1002,46 @@ public class OwnerOperationsService : IOwnerOperationsService
         IsExpired = v.ExpiryDate.Date < today || v.UsedCount >= v.MaxUse
     };
 
-    private static MonthlyContractDto MapContract(MonthlyContract c, int generatedBookingsCount) => new()
+    private static MonthlyContractDto MapContract(MonthlyContract c, int generatedBookingsCount)
     {
-        Id = c.Id,
-        VenueId = c.VenueId,
-        CourtId = c.CourtId,
-        CourtName = c.Court?.CourtName ?? "Sân",
-        CustomerName = c.CustomerName,
-        CustomerPhone = c.CustomerPhone,
-        DaysOfWeek = c.DaysOfWeek
-            .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => int.TryParse(s, out var d) ? d : -1)
-            .Where(d => d >= 0 && d <= 6)
-            .ToList(),
-        StartHour = c.StartHour.ToString(@"hh\:mm"),
-        EndHour = c.EndHour.ToString(@"hh\:mm"),
-        StartDate = c.StartDate,
-        EndDate = c.EndDate,
-        TotalPrice = c.TotalPrice,
-        Status = c.Status,
-        GeneratedBookingsCount = generatedBookingsCount,
-        CreatedAt = c.CreatedAt
-    };
+        var selectedDates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(c.SelectedDatesJson))
+        {
+            try
+            {
+                selectedDates = JsonSerializer.Deserialize<List<string>>(c.SelectedDatesJson) ?? new List<string>();
+            }
+            catch
+            {
+                selectedDates = new List<string>();
+            }
+        }
+
+        return new MonthlyContractDto
+        {
+            Id = c.Id,
+            VenueId = c.VenueId,
+            CourtId = c.CourtId,
+            CourtName = c.Court?.CourtName ?? "Sân",
+            BookerId = c.BookerId,
+            IsLinkedAccount = c.BookerId.HasValue,
+            CustomerName = c.CustomerName,
+            CustomerPhone = c.CustomerPhone,
+            DaysOfWeek = c.DaysOfWeek
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => int.TryParse(s, out var d) ? d : -1)
+                .Where(d => d >= 0 && d <= 6)
+                .ToList(),
+            SelectedDates = selectedDates,
+            StartHour = c.StartHour.ToString(@"hh\:mm"),
+            EndHour = c.EndHour.ToString(@"hh\:mm"),
+            StartDate = c.StartDate,
+            EndDate = c.EndDate,
+            TotalPrice = c.TotalPrice,
+            Note = c.Note,
+            Status = c.Status,
+            GeneratedBookingsCount = generatedBookingsCount,
+            CreatedAt = c.CreatedAt
+        };
+    }
 }

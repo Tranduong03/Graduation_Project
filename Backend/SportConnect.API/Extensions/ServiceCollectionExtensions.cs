@@ -80,6 +80,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPublicVenueService, PublicVenueService>();
         services.AddScoped<IPricingRuleSelector, PricingRuleSelector>();
         services.AddScoped<IBookingService, BookingService>();
+        services.AddScoped<IPhoneBookingLinker, PhoneBookingLinker>();
         services.AddScoped<ISlotHoldService, SlotHoldService>();
         services.AddScoped<IOwnerBookingService, OwnerBookingService>();
         services.AddScoped<IOwnerOperationsService, OwnerOperationsService>();

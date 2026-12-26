@@ -8,6 +8,7 @@ using SportConnect.Application.Options;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Core.Utilities;
 using SportConnect.Application.Interfaces.External;
 using SportConnect.Application.Interfaces.Repositories;
 using SportConnect.Application.Interfaces.Services;
@@ -24,15 +25,19 @@ public class AuthService : IAuthService
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IPasswordResetService _passwordResetService;
     private readonly Dictionary<string, IExternalAuthProvider> _externalProviders;
+    private readonly IPhoneBookingLinker? _phoneBookingLinker;
 
     public AuthService(
         IUnitOfWork unitOfWork, IOptions<JwtSettings> jwtOptions,
-        IJwtTokenService jwtTokenService, IPasswordResetService passwordResetService, IEnumerable<IExternalAuthProvider> externalProviders)
+        IJwtTokenService jwtTokenService, IPasswordResetService passwordResetService,
+        IEnumerable<IExternalAuthProvider> externalProviders,
+        IPhoneBookingLinker? phoneBookingLinker = null)
     {
         _unitOfWork = unitOfWork;
         _jwtSettings = jwtOptions.Value;
         _jwtTokenService = jwtTokenService;
         _passwordResetService = passwordResetService;
+        _phoneBookingLinker = phoneBookingLinker;
         _externalProviders = new Dictionary<string, IExternalAuthProvider>(StringComparer.OrdinalIgnoreCase);
         foreach (var provider in externalProviders)
         {
@@ -78,12 +83,23 @@ public class AuthService : IAuthService
         if (string.IsNullOrEmpty(registerDto.Email) && string.IsNullOrEmpty(registerDto.Phone))
             throw new BadRequestException("Vui lòng nhập Email hoặc Số điện thoại.", ErrorCodes.AuthProvideEmailOrPhone);
 
+        var normalizedPhone = PhoneNormalizer.Normalize(registerDto.Phone);
+
         var existingUsers = await _unitOfWork.Repository<User>().FindAsync(u =>
             u.Username == registerDto.Username ||
             (!string.IsNullOrEmpty(registerDto.Email) && u.Email == registerDto.Email) ||
-            (!string.IsNullOrEmpty(registerDto.Phone) && u.Phone == registerDto.Phone));
+            (!string.IsNullOrEmpty(normalizedPhone) && u.Phone == normalizedPhone));
         if (existingUsers.Any())
             throw new BadRequestException("Username, Email hoặc Số điện thoại đã tồn tại.", ErrorCodes.AuthDuplicateAccount);
+
+        if (!string.IsNullOrEmpty(normalizedPhone))
+        {
+            var matchedByNormalized = _phoneBookingLinker != null
+                ? await _phoneBookingLinker.FindUserIdByPhoneAsync(normalizedPhone)
+                : null;
+            if (matchedByNormalized.HasValue)
+                throw new BadRequestException("Số điện thoại này đã được sử dụng bởi tài khoản khác.", ErrorCodes.AuthPhoneAlreadyInUse);
+        }
 
         var user = new User
         {
@@ -91,10 +107,16 @@ public class AuthService : IAuthService
             Email = registerDto.Email ?? string.Empty,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(registerDto.Password),
             FullName = registerDto.FullName,
-            Phone = registerDto.Phone,
+            Phone = normalizedPhone,
             AvatarUrl = DefaultAvatars[registerDto.Username.Sum(c => c) % DefaultAvatars.Length]
         };
         await CreateUserWithDefaultRoleAsync(user);
+
+        if (_phoneBookingLinker != null && !string.IsNullOrEmpty(normalizedPhone))
+        {
+            await _phoneBookingLinker.LinkUnclaimedRecordsForUserAsync(user.Id, normalizedPhone);
+        }
+
         return await IssueAuthTokensAsync(user);
     }
 
