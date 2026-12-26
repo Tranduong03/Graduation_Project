@@ -1,10 +1,10 @@
 # BÁO CÁO TỔNG HỢP ĐỒ ÁN TỐT NGHIỆP & KIẾN TRÚC KỸ THUẬT
-# HỆ THỐNG NỀN TẢNG KẾT NỐI THỂ THAO VÀ ĐẶT SÂN TRỰC TUYẾN — SPORTCONNECT
+# NGHIÊN CỨU, THIẾT KẾ VÀ TRIỂN KHAI HỆ THỐNG THÔNG TIN QUẢN LÝ SÂN VÀ KẾT NỐI CỘNG ĐỒNG THỂ THAO — SPORTCONNECT
 
-> **Phiên bản báo cáo:** Mới nhất (Tổng hợp trực tiếp từ mã nguồn thực tế)  
-> **Cơ sở mã nguồn tham chiếu:** Commit `1846a9f` (`add feedback`)  
-> **Ngày cập nhật:** 24/12/2026  
-> **Phạm vi tài liệu:** Kết hợp khung Báo cáo Đồ án Tốt nghiệp đầy đủ và Đặc tả Kỹ thuật chi tiết toàn bộ hệ thống (Backend .NET 9, Frontend User PWA, Frontend Admin Portal, Cơ sở dữ liệu SQL Server & Unit Tests).
+> **Phiên bản báo cáo:** V1 Core Integrated (Tổng hợp trực tiếp từ mã nguồn thực tế trên nhánh `feat/v1-core-integration`)  
+> **Đặc tả thiết kế V1:** `docs/superpowers/specs/2026-12-27-sportconnect-v1-core-design.md`  
+> **Ngày cập nhật:** 27/12/2026  
+> **Phạm vi tài liệu:** Kết hợp khung Báo cáo Đồ án Tốt nghiệp đầy đủ và Đặc tả Kỹ thuật chi tiết toàn bộ hệ thống (Backend .NET 9 — 17 Controllers, 25 Entities, 223 Unit Tests; Frontend User PWA; Frontend Admin Portal — 10 phân hệ quản trị; Cơ sở dữ liệu SQL Server).
 
 ---
 
@@ -85,10 +85,10 @@ flowchart TB
     end
 
     subgraph Backend["SportConnect Backend (.NET 9 Web API)"]
-        API["SportConnect.API<br/>16 Controllers + GlobalExceptionMiddleware<br/>Rate Limiter + SignalR Hubs + Background Worker"]
+        API["SportConnect.API<br/>17 Controllers + GlobalExceptionMiddleware<br/>Rate Limiter + SignalR Hubs + Background Worker"]
         APP["SportConnect.Application<br/>Services, DTOs, Interfaces, Scoring Rules, Options"]
         INFRA["SportConnect.Infrastructure<br/>EF Core 9 (MyDbContext), Repositories, UnitOfWork<br/>External Services (Cloudinary, SMTP, Google, SlotHoldStore)"]
-        CORE["SportConnect.Core<br/>23 Entities, Constants, Custom Exceptions"]
+        CORE["SportConnect.Core<br/>25 Entities, Constants, Utilities, Custom Exceptions"]
     end
 
     subgraph Storage_Ext["Cơ sở dữ liệu & Dịch vụ bên ngoài"]
@@ -318,7 +318,7 @@ sequenceDiagram
 | | `/matches/create` | `CreateMatchPage` | Tạo kèo đấu mới (từ booking có sẵn hoặc tự do) |
 | | `/notifications` | `NotificationsPage` | Danh sách thông báo realtime, đánh dấu đã đọc |
 | | `/settings`, `/settings/change-password` | `SettingsPage`, `ChangePasswordPage` | Cài đặt ngôn ngữ/ứng dụng, đổi mật khẩu |
-| | `/feedback`, `/feedback/history` | `FeedbackPage`, `MyFeedbacksPage` | *(Mới khởi tạo khung UI)* Góp ý & phản ánh |
+| | `/feedback`, `/feedback/history` | `FeedbackPage`, `MyFeedbacksPage` | Góp ý chung hệ thống & báo cáo vi phạm sân (đính kèm ảnh minh chứng, theo dõi phản hồi Admin) |
 | | `/owner/onboarding` | `OwnerOnboardingFlow` | Quy trình đăng ký làm Chủ sân nhiều bước có lưu nháp |
 | **Owner Protected** | `/owner` | `DashboardPage` | Bảng điều khiển tổng quan Chủ sân |
 | | `/owner/bookings`, `/owner/BookingServices` | `BookingsPage`, `BookingServicesPage` | Quản lý lịch đặt sân (lọc theo tab, duyệt/từ chối/tạo đơn trực tiếp) |
@@ -335,65 +335,67 @@ sequenceDiagram
 - Toàn bộ yêu cầu API từ giao diện Admin đi qua proxy `/api/[...path]/route.ts`; khi Access Token sắp hết hạn hoặc trả `401`, tầng server tự động gọi `refreshAdminSession` (`/api/auth/refresh`) để gia hạn phiên liền mạch mà không lộ token ra trình duyệt.
 - Giao diện hỗ trợ tùy biến theme (Light/Dark, presets Brutalist / Soft-Pop / Tangerine) lưu bằng Zustand (`preferences-store.ts`).
 
-#### 6.2.2. 9 Phân hệ quản trị trên Sidebar (`sidebar-items.ts`)
+#### 6.2.2. 10 Phân hệ quản trị trên Sidebar (`sidebar-items.ts`)
 1. **Tổng quan (`/dashboard/default`):** Thống kê chỉ số toàn hệ thống (người dùng, sân, đơn đặt, doanh thu, biểu đồ).
 2. **Người dùng (`/dashboard/users`):** Tìm kiếm, phân trang, khóa/mở tài khoản, chỉnh sửa vai trò (`Default`/`Owner`/`Admin`).
-3. **Yêu cầu Owner (`/dashboard/owner-requests`):** Xem hồ sơ đăng ký chủ sân, phê duyệt hoặc từ chối kèm lý do.
-4. **Cơ sở sân (`/dashboard/venues`):** Danh sách cơ sở toàn hệ thống, xem chi tiết, bật/tắt trạng thái hoạt động.
+3. **Yêu cầu Owner (`/dashboard/owner-requests`):** Xem hồ sơ đăng ký chủ sân, phê duyệt hoặc từ chối kèm lý do (lưu vết `ReviewedByAdminId`, `ReviewedAt`).
+4. **Cơ sở sân (`/dashboard/venues`):** Danh sách cơ sở toàn hệ thống, xem chi tiết, bật/tắt trạng thái hoạt động, **đình chỉ vi phạm (`SUSPENDED` kèm lý do bắt buộc, giữ nguyên trạng thái đơn hiện tại và gửi cảnh báo cho khách + chủ sân)** và gỡ đình chỉ.
 5. **Môn thể thao (`/dashboard/sport-categories`):** Thêm, sửa, xóa danh mục môn thể thao.
 6. **Đơn đặt sân (`/dashboard/bookings`):** Giám sát và can thiệp trạng thái đơn đặt sân toàn hệ thống.
 7. **Kèo đấu (`/dashboard/matches`):** Kiểm duyệt danh sách kèo đấu, hủy kèo vi phạm.
 8. **Đội nhóm (`/dashboard/teams`):** Kiểm duyệt đội nhóm/CLB, xóa đội vi phạm.
 9. **Đánh giá (`/dashboard/reviews`):** Kiểm duyệt đánh giá người dùng, gỡ bỏ đánh giá rác/vi phạm.
+10. **Khiếu nại & Vi phạm (`/dashboard/reports`):** Tiếp nhận, xác minh, phản hồi báo cáo lừa đảo/hủy đơn vô cớ/góp ý hệ thống kèm ảnh minh chứng và hỗ trợ đình chỉ nhanh cơ sở sân vi phạm.
 
 ---
 
 ## CHƯƠNG 7: KIỂM THỬ, ĐÁNH GIÁ HIỆN TRẠNG & NỢ KỸ THUẬT
 
 ### 7.1. Hệ thống Kiểm thử Tự động (Automated Unit Tests)
-Project `Backend/test/SportConnect.UnitTests` hiện sở hữu **163 test cases** (đã xác minh `dotnet test`: 163/163 passed) được tổ chức bài bản theo lộ trình kiểm chứng hành vi & tái cấu trúc SOLID:
+Project `Backend/test/SportConnect.UnitTests` hiện sở hữu **223 test cases** (đã xác minh `dotnet test`: 223/223 passed) được tổ chức bài bản theo lộ trình kiểm chứng hành vi, tái cấu trúc SOLID và tích hợp lõi V1:
 - **Characterization Tests (9 file):** Đảm bảo giữ nguyên hành vi nghiệp vụ trước/sau refactor cho `AuthService`, `BookingService`, `MatchService`, `UserService`, `AdminRepository`, `OwnerVenue`, `ReviewAndTeam`, `NotificationAndFavorite`, `GlobalExceptionMiddleware`.
 - **Wave 1–3 SOLID Tests (19 file):** Kiểm thử chuyên sâu từng dịch vụ đã tách nhỏ (`JwtTokenService`, `PasswordResetService`, `GoogleAuthProvider`, `PricingRuleSelector`, `ScoringRules`, `RecommendationService`, `MatchGuestService`, `MatchDtoMapper`, `OwnerBookingService`, `OwnerVenueServices`, `ActivityLogService`, `JsonLocalizationService`, `AdminSeeder`, ...).
-- **Wave 4 & Endpoint Tests (4 file):** Kiểm chứng toàn bộ đồ thị Dependency Injection (`DependencyInjectionResolutionTests`), cơ chế giữ chỗ & hết hạn tự động (`SlotHoldAndExpirationTests`), và các nhóm endpoint (`GroupAEndpointsTests`, `GroupCEndpointsTests`).
+- **Wave 4 & Endpoint Tests (4 file):** Kiểm chứng toàn bộ đồ thị Dependency Injection (`DependencyInjectionResolutionTests` cho 17 Controllers và toàn bộ services), cơ chế giữ chỗ & hết hạn tự động (`SlotHoldAndExpirationTests`), và các nhóm endpoint (`GroupAEndpointsTests`, `GroupCEndpointsTests`).
+- **V1 Core Integration Tests (Waves 1–5 + Review Regression, 7 file):** Kiểm thử đầy đủ `PhoneNormalizer`, thang trình độ 7 bậc `SkillLevelScale`, nullable `Booking.BookerId`, bill chuyển khoản bắt buộc, hủy đơn có lý do, khóa sân `CourtBlock`, liên kết đơn qua SĐT (`PhoneBookingLinker`), hợp đồng cố định chọn nhiều ngày (`SelectedDates`), đồng bộ hủy sân tách kèo sân ngoài, ẩn sĩ số `ShowPlayerCount`, bảng tiêu chí duyệt tự động, `TrustScore` chốt một lần, đình chỉ sân `SUSPENDED`, báo cáo vi phạm `VenueReport` và toàn bộ các case hồi quy bảo mật/đồng thời.
 
 ### 7.2. Ma trận Trạng thái Hoàn thiện Thực tế
 
 | Phân hệ | Backend | Frontend User | Frontend Admin | Trạng thái thực tế | Ghi chú xác minh từ mã nguồn |
 |---|---|---|---|---|---|
-| Xác thực & Phân quyền (JWT, Google, OTP, Rate Limit) | ✅ | ✅ | ✅ (BFF Cookie) | **Hoàn thành** | 3 role: `Default`, `Owner`, `Admin` |
-| Hồ sơ cá nhân & Thể thao (BMI, sở thích) | ✅ | ✅ | - | **Hoàn thành** | Lưu đầy đủ thông số phục vụ Recommendation |
+| Xác thực & Phân quyền (JWT, Google, OTP, Rate Limit, SĐT duy nhất) | ✅ | ✅ | ✅ (BFF Cookie) | **Hoàn thành** | 3 role: `Default`, `Owner`, `Admin`; liên kết tự động đơn vãng lai lần đầu qua SĐT |
+| Hồ sơ cá nhân & Thể thao (BMI, thang trình độ 7 bậc, kinh nghiệm, TrustScore) | ✅ | ✅ | - | **Hoàn thành** | Đồng bộ trình độ 7 bậc & `TrustScore`/`CompletedMatchesCount` sống |
 | Tìm kiếm sân & Bản đồ GPS | ✅ | ✅ | - | **Hoàn thành** | Google Maps API + Bottom Sheet |
-| Đặt sân, Giữ chỗ Realtime & Thanh toán VietQR | ✅ | ✅ | ✅ (Kiểm duyệt) | **Hoàn thành** | SignalR `BookingHub` + `BookingHoldExpirationWorker` + VietQR |
-| Kèo đấu (Match), Điểm danh & Uy tín | ✅ | ✅ | ✅ (Kiểm duyệt) | **Hoàn thành** | Hỗ trợ khách ngoài (`external-player`) & điểm `TrustScore` |
+| Đặt sân, Giữ chỗ Realtime, Bill bắt buộc & Xuất hóa đơn (gộp POS) | ✅ | ✅ | ✅ (Kiểm duyệt) | **Hoàn thành** | SignalR `BookingHub` + `BookingHoldExpirationWorker` + upload bill bắt buộc + modal liên hệ chủ sân khi hủy |
+| Bật/tắt đặt sân online (`AllowOnlineBooking`) & Khóa khung giờ (`CourtBlock`) | ✅ | ✅ | - | **Hoàn thành** | Chế độ chỉ xem giờ + liên hệ Zalo/SĐT; khóa sân bảo trì/giải đấu tách khỏi doanh thu |
+| Khách vãng lai & Hợp đồng cố định chọn nhiều ngày trong tháng | ✅ | ✅ | - | **Hoàn thành** | Lịch chọn đa ngày (`SelectedDates`), gắn SĐT liên kết tài khoản, thống nhất CRM & Analytics |
+| Kèo đấu (Match), Tách kèo khi hủy sân, Ẩn sĩ số & Bảng tiêu chí tự duyệt | ✅ | ✅ | ✅ (Kiểm duyệt) | **Hoàn thành** | Xác thực kèo đặt sân, ẩn sĩ số thật từ API, tự duyệt 3 chế độ, chốt `TrustScore` một lần |
 | Đội nhóm (Teams) | ✅ | ✅ | ✅ (Kiểm duyệt) | **Hoàn thành** | Tạo đội, duyệt/từ chối thành viên |
-| Gợi ý thông minh (Recommendation & Quick Match) | ✅ | ✅ | - | **Hoàn thành** | 4 rule cho Match, 3 rule cho Team |
+| Gợi ý thông minh (Recommendation & Quick Match) | ✅ | ✅ | - | **Hoàn thành** | 4 rule cho Match, 3 rule cho Team, tương thích kèo ẩn sĩ số |
 | Đánh giá sân (Reviews) & Yêu thích | ✅ | ✅ | ✅ (Kiểm duyệt) | **Hoàn thành** | CRUD Review + Toggle Favorite |
 | Thông báo Realtime | ✅ | ✅ | - | **Hoàn thành** | SignalR `NotificationHub` |
-| Onboarding & Quản lý Sân (Owner) | ✅ | ✅ | ✅ (Duyệt hồ sơ) | **Hoàn thành** | Save Draft, CRUD sân/sân con/ảnh/giá động |
+| Onboarding & Quản lý Sân (Owner) | ✅ | ✅ | ✅ (Duyệt + Đình chỉ) | **Hoàn thành** | Lưu vết Admin duyệt, đình chỉ vi phạm `SUSPENDED` kèm lý do |
 | Vận hành Chủ sân (POS, Kho, Voucher, Hợp đồng tháng, CRM, Thống kê) | ✅ | ✅ | - | **Hoàn thành** | Đầy đủ API `OwnerOperationsController` & 6 trang subfeatures |
-| Quản trị Hệ thống & Kiểm duyệt (Admin) | ✅ | - | ✅ | **Hoàn thành** | 9 phân hệ trên Next.js 16 Admin Portal |
-| Mạng xã hội Khám phá (`/explore`) | 🟡 (Kèo đấu) | 🟡 (Một phần Mock) | - | **Hoàn thiện 1 phần** | Tab Kèo đấu dùng API thật; Posts/Giải đấu/Lớp học/KM dùng `exploreMockData.ts` |
-| Góp ý & Phản ánh (`/feedback`, `/feedback/history`) | ⬜ Chưa có | 🟡 Khung UI | ⬜ Chưa có | **Đang khởi tạo** | Mới thêm route & skeleton UI tại commit `1846a9f` |
+| Quản trị Hệ thống, Kiểm duyệt & Xử lý Khiếu nại (Admin) | ✅ | ✅ (Gửi & xem) | ✅ | **Hoàn thành** | 10 phân hệ trên Next.js 16 Admin Portal; luồng báo cáo vi phạm end-to-end |
+| Mạng xã hội Khám phá (`/explore`) | 🟡 (Kèo đấu) | 🟡 (Một phần Mock) | - | **Hoàn thiện 1 phần** | Tab Kèo đấu dùng API thật; Posts/Giải đấu/Lớp học/KM giữ nguyên cho giai đoạn mở rộng |
 
 ### 7.3. Các điểm chưa đồng bộ & Nợ kỹ thuật đã ghi nhận
-Tổng hợp từ `docs/INCONSISTENCIES.md` và rà soát mã nguồn mới nhất (các mục #1, #2, #3, #4, #8, #9, #10, #11 đã được xử lý đồng bộ; hiện chỉ còn các mục để sau):
+Tổng hợp từ `docs/INCONSISTENCIES.md` và rà soát mã nguồn mới nhất:
 1. **Lệch nhẹ phiên bản package EF Core (Mục #6 — Để sau):** `SportConnect.API.csproj` dùng `EF Core Design 9.0.0` và `Microsoft.AspNetCore.OpenApi 9.0.0-preview.7` trong khi Infrastructure dùng `9.0.4`.
-2. **Khác biệt công nghệ giữa 2 Frontend (Mục #7 — Để sau):** `Frontend/user` (React 19 + Vite + Mantine) và `Frontend/admin` (Next.js 16 + Tailwind + Shadcn UI) tách biệt hoàn toàn; Admin đã ổn định, ưu tiên phát triển hoàn thiện User.
-3. **Tính năng còn đang phát triển:** Hoàn thiện Backend & UI cho module Góp ý/Phản ánh (`/feedback`) và thay thế dữ liệu mẫu tại các tab cộng đồng của `ExplorePage` bằng API thật.
+2. **Khác biệt công nghệ giữa 2 Frontend (Mục #7 — Để sau):** `Frontend/user` (React 19 + Vite + Mantine) và `Frontend/admin` (Next.js 16 + Tailwind + Shadcn UI) tách biệt hoàn toàn.
+3. **Tính năng mở rộng sau V1:** Thay thế dữ liệu mẫu tại các tab cộng đồng của `ExplorePage` bằng API thật, thêm UI chỉnh sửa kèo sau khi tách thành sân ngoài, và bổ sung giao diện xuất bill hợp đồng tháng phía Owner.
 
 ---
 
 ## CHƯƠNG 8: KẾT LUẬN & HƯỚNG PHÁT TRIỂN
 
 ### 8.1. Kết quả đạt được
-Dự án **SportConnect** đã xây dựng thành công một hệ sinh thái phần mềm hoàn chỉnh, giải quyết sát thực tiễn bài toán kết nối người chơi thể thao phong trào và số hóa vận hành sân bãi:
-- **Backend .NET 9** thiết kế chuẩn Clean Architecture & SOLID, cung cấp hơn **100 API endpoints** qua 16 Controllers, 23 bảng CSDL SQL Server, 2 SignalR Hubs thời gian thực, cơ chế giữ chỗ chống double-booking bằng Background Worker, bảo mật đa lớp và **163 unit tests**.
-- **Frontend User PWA** thân thiện với thiết bị di động, tích hợp trọn vẹn hành trình từ tìm sân GPS, đặt sân realtime, thanh toán VietQR, ghép kèo thông minh đến bộ công cụ vận hành toàn diện (POS, kho, hợp đồng tháng, doanh thu) cho Chủ sân.
-- **Frontend Admin Portal** hiện đại trên Next.js 16 với kiến trúc BFF HttpOnly Cookie an toàn và 9 phân hệ quản trị/kiểm duyệt tập trung.
+Dự án **SportConnect** (*Nghiên cứu, Thiết kế và Triển khai Hệ thống Thông tin Quản lý Sân và Kết nối Cộng đồng Thể thao*) đã tích hợp thành công mạch nghiệp vụ khép kín giữa Quản lý sân và Cộng đồng thể thao:
+- **Backend .NET 9** thiết kế chuẩn Clean Architecture & SOLID, cung cấp **17 Controllers**, **25 bảng CSDL SQL Server** (với thiết kế mở `MetadataJson`, `Booking.BookerId` nullable, `CourtBlock`, `VenueReport`), 2 SignalR Hubs thời gian thực, `sp_getapplock` chống trùng lịch đa luồng, bảo mật đa lớp và **223 unit tests**.
+- **Frontend User PWA** bao phủ trọn vẹn hành trình đặt sân realtime có bill bắt buộc, xem/in hóa đơn gộp POS, bật/tắt đặt sân online, khóa khung giờ, đặt khách vãng lai & cố định chọn nhiều ngày liên kết SĐT, tạo kèo gắn sân/sân ngoài có bảng tiêu chí tự duyệt & ẩn sĩ số, cùng phản ánh vi phạm.
+- **Frontend Admin Portal** trên Next.js 16 với kiến trúc BFF HttpOnly Cookie an toàn và **10 phân hệ quản trị/kiểm duyệt**, bao gồm xử lý khiếu nại và đình chỉ sân vi phạm có trách nhiệm giải trình.
 
 ### 8.2. Hướng phát triển tương lai
-1. **Hoàn thiện hệ thống Góp ý & Khiếu nại (Feedback & Dispute Resolution):** Xây dựng bảng CSDL, API và quy trình xử lý phản ánh giữa Guest – Host – Owner – Admin.
-2. **Xác nhận thanh toán tự động (Webhook ngân hàng / Casso / SePay):** Tự động đối soát giao dịch VietQR để chuyển trạng thái đơn từ `HOLDING`/`PENDING` sang `CONFIRMED` mà không cần chủ sân duyệt tay.
-3. **Số hóa toàn bộ phân hệ Khám phá (`/explore`):** Xây dựng Backend cho Bảng tin cộng đồng, tổ chức Giải đấu (Tournament brackets) và Lớp học thể thao.
-4. **Mở rộng quy mô Realtime (Horizontal Scaling):** Chuyển `InMemorySlotHoldStore` và SignalR Backplane sang **Redis** khi triển khai đa máy chủ (multi-instance).
-5. **Ứng dụng di động Native / Push Notification:** Tích hợp Firebase Cloud Messaging (FCM) để gửi thông báo đẩy khi có người xin vào kèo hoặc sắp đến giờ ra sân.
+1. **Xác nhận thanh toán tự động (Webhook ngân hàng / Casso / SePay):** Tự động đối soát giao dịch VietQR để chuyển trạng thái đơn từ `HOLDING`/`PENDING` sang `CONFIRMED` mà không cần chủ sân duyệt tay.
+2. **Số hóa toàn bộ phân hệ Khám phá (`/explore`):** Xây dựng Backend cho Bảng tin cộng đồng, tổ chức Giải đấu (Tournament brackets) và Lớp học thể thao.
+3. **Mở rộng quy mô Realtime (Horizontal Scaling):** Chuyển `InMemorySlotHoldStore` và SignalR Backplane sang **Redis** khi triển khai đa máy chủ (multi-instance).
+4. **Ứng dụng di động Native / Push Notification:** Tích hợp Firebase Cloud Messaging (FCM) để gửi thông báo đẩy khi có người xin vào kèo hoặc sắp đến giờ ra sân.
