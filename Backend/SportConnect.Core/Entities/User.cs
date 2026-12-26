@@ -12,6 +12,10 @@ public class User
     public string? AvatarUrl { get; set; }
     public double TrustScore { get; set; } = 100.0;
     public int NoShowCount { get; set; } = 0;
+    public int CompletedMatchesCount { get; set; } = 0;
+    public string? Gender { get; set; }
+    public int? ExperienceMonths { get; set; }
+    public double? SelfRatedScore { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool Status { get; set; } = true;
     public string? RefreshToken { get; set; }

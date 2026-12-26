@@ -592,10 +592,15 @@ public class OwnerOperationsService : IOwnerOperationsService
             .ToListAsync();
 
         var grouped = bookings
-            .GroupBy(b => b.BookerId)
+            .GroupBy(b =>
+                b.BookerId.HasValue
+                    ? $"u:{b.BookerId.Value}"
+                    : !string.IsNullOrWhiteSpace(b.CustomerPhone)
+                        ? $"p:{b.CustomerPhone.Trim()}"
+                        : $"b:{b.Id}")
             .Select(g =>
             {
-                var first = g.First();
+                var first = g.OrderByDescending(x => x.CreatedAt).First();
                 var count = g.Count();
                 var spend = g.Sum(x => x.TotalPrice);
                 var tier = count >= 15 ? "Kim cương"
@@ -605,9 +610,10 @@ public class OwnerOperationsService : IOwnerOperationsService
 
                 return new OwnerCustomerDto
                 {
-                    UserId = g.Key,
-                    Name = first.Booker?.FullName ?? first.Booker?.Username ?? "Khách hàng",
-                    Phone = first.Booker?.Phone ?? "—",
+                    UserId = first.BookerId,
+                    IsLinkedAccount = first.BookerId.HasValue,
+                    Name = first.CustomerName ?? first.Booker?.FullName ?? first.Booker?.Username ?? "Khách hàng",
+                    Phone = first.CustomerPhone ?? first.Booker?.Phone ?? "—",
                     TotalBookings = count,
                     TotalSpend = spend,
                     Tier = tier,

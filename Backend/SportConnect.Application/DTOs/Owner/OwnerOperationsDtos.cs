@@ -161,7 +161,8 @@ public class UpdateMonthlyContractStatusDto
 // --- Customers ---
 public class OwnerCustomerDto
 {
-    public Guid UserId { get; set; }
+    public Guid? UserId { get; set; }
+    public bool IsLinkedAccount { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public int TotalBookings { get; set; }

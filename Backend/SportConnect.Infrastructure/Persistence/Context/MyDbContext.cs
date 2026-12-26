@@ -28,6 +28,8 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
     public DbSet<PosOrderItem> PosOrderItems => Set<PosOrderItem>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<MonthlyContract> MonthlyContracts => Set<MonthlyContract>();
+    public DbSet<CourtBlock> CourtBlocks => Set<CourtBlock>();
+    public DbSet<VenueReport> VenueReports => Set<VenueReport>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -74,6 +76,11 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .HasColumnName("phone")
                 .HasMaxLength(50);
 
+            entity.HasIndex(e => e.Phone)
+                .IsUnique()
+                .HasFilter("[phone] IS NOT NULL AND [phone] <> ''")
+                .HasDatabaseName("UX_Users_phone");
+
             entity.Property(e => e.AvatarUrl)
                 .HasColumnName("avatar_url");
 
@@ -84,6 +91,23 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
             entity.Property(e => e.NoShowCount)
                 .HasColumnName("no_show_count")
                 .HasDefaultValue(0);
+
+            entity.Property(e => e.CompletedMatchesCount)
+                .HasColumnName("completed_matches_count")
+                .HasDefaultValue(0);
+
+            entity.Property(e => e.Gender)
+                .HasColumnName("gender")
+                .HasMaxLength(20)
+                .IsRequired(false);
+
+            entity.Property(e => e.ExperienceMonths)
+                .HasColumnName("experience_months")
+                .IsRequired(false);
+
+            entity.Property(e => e.SelfRatedScore)
+                .HasColumnName("self_rated_score")
+                .IsRequired(false);
 
             entity.Property(e => e.CreatedAt)
                 .HasColumnName("created_at")
@@ -225,6 +249,14 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .HasColumnName("reject_reason")
                 .HasColumnType("nvarchar(max)");
 
+            entity.Property(e => e.ReviewedByAdminId)
+                .HasColumnName("reviewed_by_admin_id")
+                .IsRequired(false);
+
+            entity.Property(e => e.ReviewedAt)
+                .HasColumnName("reviewed_at")
+                .IsRequired(false);
+
             entity.Property(e => e.CreatedAt)
                 .HasColumnName("created_at")
                 .HasDefaultValueSql("GETDATE()");
@@ -311,6 +343,41 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .HasColumnName("status")
                 .HasMaxLength(50)
                 .HasDefaultValue("ACTIVE");
+
+            entity.Property(e => e.AllowOnlineBooking)
+                .HasColumnName("allow_online_booking")
+                .HasDefaultValue(true);
+
+            entity.Property(e => e.ZaloContact)
+                .HasColumnName("zalo_contact")
+                .HasMaxLength(255)
+                .IsRequired(false);
+
+            entity.Property(e => e.ReviewedByAdminId)
+                .HasColumnName("reviewed_by_admin_id")
+                .IsRequired(false);
+
+            entity.Property(e => e.ReviewedAt)
+                .HasColumnName("reviewed_at")
+                .IsRequired(false);
+
+            entity.Property(e => e.SuspendReason)
+                .HasColumnName("suspend_reason")
+                .HasMaxLength(1000)
+                .IsRequired(false);
+
+            entity.Property(e => e.SuspendedAt)
+                .HasColumnName("suspended_at")
+                .IsRequired(false);
+
+            entity.Property(e => e.SuspendedByAdminId)
+                .HasColumnName("suspended_by_admin_id")
+                .IsRequired(false);
+
+            entity.Property(e => e.MetadataJson)
+                .HasColumnName("metadata_json")
+                .HasColumnType("nvarchar(max)")
+                .IsRequired(false);
 
             entity.HasIndex(e => e.Status)
                 .HasDatabaseName("IX_Venues_status");
@@ -425,7 +492,45 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .HasColumnName("id");
 
             entity.Property(e => e.BookerId)
-                .HasColumnName("booker_id");
+                .HasColumnName("booker_id")
+                .IsRequired(false);
+
+            entity.Property(e => e.CreatedByOwnerId)
+                .HasColumnName("created_by_owner_id")
+                .IsRequired(false);
+
+            entity.Property(e => e.CustomerName)
+                .HasColumnName("customer_name")
+                .HasMaxLength(255)
+                .IsRequired(false);
+
+            entity.Property(e => e.CustomerPhone)
+                .HasColumnName("customer_phone")
+                .HasMaxLength(50)
+                .IsRequired(false);
+
+            entity.Property(e => e.Note)
+                .HasColumnName("note")
+                .HasMaxLength(500)
+                .IsRequired(false);
+
+            entity.Property(e => e.CancelReason)
+                .HasColumnName("cancel_reason")
+                .HasMaxLength(1000)
+                .IsRequired(false);
+
+            entity.Property(e => e.CancelledByUserId)
+                .HasColumnName("cancelled_by_user_id")
+                .IsRequired(false);
+
+            entity.Property(e => e.CancelledAt)
+                .HasColumnName("cancelled_at")
+                .IsRequired(false);
+
+            entity.Property(e => e.MetadataJson)
+                .HasColumnName("metadata_json")
+                .HasColumnType("nvarchar(max)")
+                .IsRequired(false);
 
             entity.Property(e => e.CourtId)
                 .HasColumnName("court_id");
@@ -458,6 +563,7 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
             entity.HasOne(b => b.Booker)
                 .WithMany(u => u.Bookings)
                 .HasForeignKey(b => b.BookerId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(b => new { b.CourtId, b.StartTime, b.EndTime })
@@ -465,6 +571,9 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
 
             entity.HasIndex(b => new { b.BookerId, b.StartTime })
                 .HasDatabaseName("IX_Bookings_booker_id_start_time");
+
+            entity.HasIndex(b => b.CustomerPhone)
+                .HasDatabaseName("IX_Bookings_customer_phone");
         });
 
         // ==========================================
@@ -506,6 +615,30 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .HasColumnName("status")
                 .HasMaxLength(50)
                 .HasDefaultValue("OPEN");
+
+            entity.Property(e => e.ShowPlayerCount)
+                .HasColumnName("show_player_count")
+                .HasDefaultValue(true);
+
+            entity.Property(e => e.ApprovalMode)
+                .HasColumnName("approval_mode")
+                .HasMaxLength(30)
+                .HasDefaultValue("MANUAL");
+
+            entity.Property(e => e.ApprovalCriteriaJson)
+                .HasColumnName("approval_criteria_json")
+                .HasColumnType("nvarchar(max)")
+                .IsRequired(false);
+
+            entity.Property(e => e.DetachedFromBookingReason)
+                .HasColumnName("detached_from_booking_reason")
+                .HasMaxLength(500)
+                .IsRequired(false);
+
+            entity.Property(e => e.MetadataJson)
+                .HasColumnName("metadata_json")
+                .HasColumnType("nvarchar(max)")
+                .IsRequired(false);
 
             entity.Property(e => e.CreatedAt)
                 .HasColumnName("created_at")
@@ -600,6 +733,11 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
             entity.Property(e => e.JoinedAt)
                 .HasColumnName("joined_at")
                 .HasDefaultValueSql("GETDATE()");
+
+            entity.Property(e => e.AutoApprovalNotes)
+                .HasColumnName("auto_approval_notes")
+                .HasMaxLength(500)
+                .IsRequired(false);
         });
 
         // ==========================================
@@ -911,11 +1049,15 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
         {
             entity.ToTable("MonthlyContracts");
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.BookerId).IsRequired(false);
             entity.Property(e => e.CustomerName).HasMaxLength(150).IsRequired();
             entity.Property(e => e.CustomerPhone).HasMaxLength(30).IsRequired();
             entity.Property(e => e.DaysOfWeek).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.SelectedDatesJson).HasColumnType("nvarchar(max)").IsRequired(false);
             entity.Property(e => e.TotalPrice).HasColumnType("decimal(18,2)");
             entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("PENDING");
+            entity.Property(e => e.Note).HasMaxLength(500).IsRequired(false);
+            entity.Property(e => e.MetadataJson).HasColumnType("nvarchar(max)").IsRequired(false);
             entity.HasOne(e => e.Venue)
                 .WithMany()
                 .HasForeignKey(e => e.VenueId)
@@ -925,6 +1067,61 @@ public class MyDbContext(DbContextOptions<MyDbContext> options) : DbContext(opti
                 .HasForeignKey(e => e.CourtId)
                 .OnDelete(DeleteBehavior.NoAction);
             entity.HasIndex(e => new { e.VenueId, e.CreatedAt });
+            entity.HasIndex(e => e.CustomerPhone)
+                .HasDatabaseName("IX_MonthlyContracts_customer_phone");
+        });
+
+        modelBuilder.Entity<CourtBlock>(entity =>
+        {
+            entity.ToTable("CourtBlocks");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.BlockType).HasMaxLength(50).HasDefaultValue("MAINTENANCE").IsRequired();
+            entity.Property(e => e.Reason).HasMaxLength(500).IsRequired(false);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETDATE()");
+            entity.HasOne(e => e.Venue)
+                .WithMany(v => v.CourtBlocks)
+                .HasForeignKey(e => e.VenueId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Court)
+                .WithMany()
+                .HasForeignKey(e => e.CourtId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasIndex(e => new { e.VenueId, e.StartTime, e.EndTime })
+                .HasDatabaseName("IX_CourtBlocks_venue_id_start_end");
+        });
+
+        modelBuilder.Entity<VenueReport>(entity =>
+        {
+            entity.ToTable("VenueReports");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Category).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.Description).HasColumnType("nvarchar(max)").IsRequired();
+            entity.Property(e => e.EvidenceUrlsJson).HasColumnType("nvarchar(max)").IsRequired(false);
+            entity.Property(e => e.Status).HasMaxLength(30).HasDefaultValue("OPEN").IsRequired();
+            entity.Property(e => e.AdminNote).HasColumnType("nvarchar(max)").IsRequired(false);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETDATE()");
+            entity.HasOne(e => e.Reporter)
+                .WithMany()
+                .HasForeignKey(e => e.ReporterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Venue)
+                .WithMany()
+                .HasForeignKey(e => e.VenueId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(e => e.Booking)
+                .WithMany()
+                .HasForeignKey(e => e.BookingId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(e => e.Match)
+                .WithMany()
+                .HasForeignKey(e => e.MatchId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasIndex(e => new { e.Status, e.CreatedAt })
+                .HasDatabaseName("IX_VenueReports_status_created_at");
         });
     }
 }
