@@ -53,6 +53,12 @@ export const matchService = {
       .then((res) => (res as unknown as ApiMessageResponse).message || '');
   },
 
+  completeMatch: (matchId: string): Promise<string> => {
+    return axiosClient
+      .put(`/matches/${matchId}/complete`)
+      .then((res) => (res as unknown as ApiMessageResponse).message || '');
+  },
+
   updateAttendance: (matchId: string, userId: string, status: string): Promise<string> => {
     return axiosClient
       .put(`/matches/${matchId}/attendance/${userId}`, null, { params: { status } })

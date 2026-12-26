@@ -12,7 +12,8 @@ import FormError from '../../components/ui/FormError';
 import { useTabDirection, TabUnderline, TabContentSlider } from '../../components/ui/AnimatedTabs';
 import PhysicalStatsSection from '../../components/profile/PhysicalStatsSection';
 import PersonalizationSection from '../../components/profile/PersonalizationSection';
-import type { TokenResponse, ApiResponse, UserProfileDbDto } from '../../types';
+import { toBackendGender, toDisplayGender } from '../../constants/skillLevels';
+import { getApiErrorMessage, type TokenResponse, type ApiResponse, type UserProfileDbDto } from '../../types';
 import { BrandLogo, CourtLinesPattern } from './components/ProfileDecorations';
 import ProfileConnectionsTab from './components/ProfileConnectionsTab';
 
@@ -65,8 +66,12 @@ export default function ProfilePage() {
   
   const [favPosition, setFavPosition] = useState('Chưa cập nhật');
   const [sportsLevel, setSportsLevel] = useState('Chưa cập nhật');
+  const [experienceMonths, setExperienceMonths] = useState<number | ''>('');
   const [goals, setGoals] = useState('Chưa cập nhật');
   const [frequency, setFrequency] = useState('Chưa cập nhật');
+  const [trustScore, setTrustScore] = useState<number>(100);
+  const [completedMatchesCount, setCompletedMatchesCount] = useState<number>(0);
+  const [noShowCount, setNoShowCount] = useState<number>(0);
 
   // Editing toggle states
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -147,6 +152,15 @@ export default function ProfilePage() {
                 if (data.specialNotes) setSpecialNotes(data.specialNotes);
                 if (data.favPosition) setFavPosition(data.favPosition);
                 if (data.sportsLevel) setSportsLevel(data.sportsLevel);
+                if (data.experienceMonths !== null && data.experienceMonths !== undefined) {
+                  setExperienceMonths(data.experienceMonths);
+                }
+                if (data.gender) setGender(toDisplayGender(data.gender));
+                if (data.trustScore !== undefined) setTrustScore(data.trustScore);
+                if (data.completedMatchesCount !== undefined) {
+                  setCompletedMatchesCount(data.completedMatchesCount);
+                }
+                if (data.noShowCount !== undefined) setNoShowCount(data.noShowCount);
                 if (data.goals) setGoals(data.goals);
                 if (data.frequency) setFrequency(data.frequency);
               }
@@ -163,11 +177,14 @@ export default function ProfilePage() {
 
   const isOwner = user.roles.some(r => r === 'Owner' || r === 'owner');
 
-  const updateProfileOnBackend = async (fields: Partial<UserProfileDbDto> & { fullName?: string; phone?: string | null }) => {
+  const updateProfileOnBackend = async (fields: Partial<UserProfileDbDto> & { fullName?: string; phone?: string | null }): Promise<boolean> => {
     try {
       await axiosClient.put('/users/profile', fields);
+      return true;
     } catch (err) {
+      setValidationError(getApiErrorMessage(err));
       console.error("Error updating profile", err);
+      return false;
     }
   };
 
@@ -184,11 +201,14 @@ export default function ProfilePage() {
       return;
     }
 
-    setIsEditingProfile(false);
-    await updateProfileOnBackend({
+    const ok = await updateProfileOnBackend({
       fullName: name,
-      phone: phone === 'Chưa cập nhật' ? null : phone
+      phone: phone === 'Chưa cập nhật' ? null : phone,
+      gender: toBackendGender(gender),
     });
+    if (ok) {
+      setIsEditingProfile(false);
+    }
   };
 
   const handleSavePhysical = async () => {
@@ -201,7 +221,8 @@ export default function ProfilePage() {
   const handleSavePersonalization = async () => {
     await updateProfileOnBackend({
       favPosition,
-      sportsLevel,
+      sportsLevel: sportsLevel === 'Chưa cập nhật' ? null : sportsLevel,
+      experienceMonths: experienceMonths === '' ? null : Number(experienceMonths),
       goals,
       frequency
     });
@@ -490,10 +511,15 @@ export default function ProfilePage() {
                     setFavPosition={setFavPosition}
                     sportsLevel={sportsLevel}
                     setSportsLevel={setSportsLevel}
+                    experienceMonths={experienceMonths}
+                    setExperienceMonths={setExperienceMonths}
                     goals={goals}
                     setGoals={setGoals}
                     frequency={frequency}
                     setFrequency={setFrequency}
+                    trustScore={trustScore}
+                    completedMatchesCount={completedMatchesCount}
+                    noShowCount={noShowCount}
                     isEditingPersonalization={isEditingPersonalization}
                     setIsEditingPersonalization={setIsEditingPersonalization}
                     handleSavePersonalization={handleSavePersonalization}

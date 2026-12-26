@@ -7,10 +7,26 @@ import { Eye, EyeOff, Trash2, Plus } from 'lucide-react';
 import SubPageHeader from '../../components/common/SubPageHeader';
 import MainLayout from '../../components/layout/MainLayout';
 import { useToast } from '../../context/ToastContext';
-import { getApiErrorMessage, type BookingDto, type CreateMatchDto } from '../../types';
+import {
+  getApiErrorMessage,
+  type BookingDto,
+  type CreateMatchDto,
+  type MatchApprovalCriteriaDto,
+  type MatchApprovalMode,
+} from '../../types';
 import CreateMatchModals from './components/CreateMatchModals';
 import MatchRequirementsSection, { TrophySvg } from './components/MatchRequirementsSection';
+import MatchApprovalSection from './components/MatchApprovalSection';
 import './matches.css';
+
+const DEFAULT_APPROVAL_CRITERIA: MatchApprovalCriteriaDto = {
+  requireSkillMatch: true,
+  minExperienceMonths: null,
+  minTrustScore: null,
+  minCompletedMatches: null,
+  requireGenderMatch: false,
+  fallbackToManual: true,
+};
 
 interface GroupedMatchBooking extends BookingDto {
   courtNames: string[];
@@ -64,11 +80,11 @@ export default function CreateMatchPage() {
   const { data: bookingsData, isLoading: bookingsLoading } = useMyBookings();
   const { data: sportsData = [] } = useSportCategories();
 
-  // Filter bookings (Only confirmed/pending status, and in the next 72h)
+  // Filter bookings (Confirmed/pending status, up to 30 days ahead including monthly fixed sessions)
   const availableBookings = useMemo<GroupedMatchBooking[]>(() => {
     const bookings = bookingsData ?? [];
     const nowMs = new Date().getTime();
-    const limitTime = nowMs + 72 * 60 * 60 * 1000;
+    const limitTime = nowMs + 30 * 24 * 60 * 60 * 1000;
     const filtered = bookings.filter((b) => {
       const bTime = new Date(b.startTime).getTime();
       return (
@@ -163,6 +179,11 @@ export default function CreateMatchPage() {
   const [femaleSkills, setFemaleSkills] = useState<string[]>([]);
   const [maleSkillNotes, setMaleSkillNotes] = useState('');
   const [femaleSkillNotes, setFemaleSkillNotes] = useState('');
+
+  // Visibility & Auto-Approval rules
+  const [showPlayerCount, setShowPlayerCount] = useState(true);
+  const [approvalMode, setApprovalMode] = useState<MatchApprovalMode>('MANUAL');
+  const [approvalCriteria, setApprovalCriteria] = useState<MatchApprovalCriteriaDto>(DEFAULT_APPROVAL_CRITERIA);
 
   // Modals
   const [showPreview, setShowPreview] = useState(false);
@@ -281,6 +302,9 @@ export default function CreateMatchPage() {
     setFemaleSkills([]);
     setMaleSkillNotes('');
     setFemaleSkillNotes('');
+    setShowPlayerCount(true);
+    setApprovalMode('MANUAL');
+    setApprovalCriteria(DEFAULT_APPROVAL_CRITERIA);
     setShowClearConfirm(false);
   };
 
@@ -327,6 +351,9 @@ export default function CreateMatchPage() {
         femaleSkillLevels: femaleSkills.join(','),
         maleSkillNotes: maleSkillNotes || null,
         femaleSkillNotes: femaleSkillNotes || null,
+        showPlayerCount,
+        approvalMode,
+        approvalCriteria: approvalMode === 'AUTO_CRITERIA' ? approvalCriteria : null,
       };
 
       if (isManual) {
@@ -383,6 +410,13 @@ export default function CreateMatchPage() {
     femaleSkillLevels: femaleSkills.join(','),
     currentPlayers: 1,
     maxPlayers: maxPlayers ? Number(maxPlayers) : 10,
+    showPlayerCount,
+    isPlayerCountHidden: !showPlayerCount,
+    isFull: false,
+    approvalMode,
+    bookingId: isManual ? null : (selectedBookingId || null),
+    bookingStatus: isManual ? null : (selectedBooking?.status || null),
+    isVerifiedVenueBooking: !isManual && selectedBooking?.status === 'CONFIRMED',
     players: [],
     hostName: 'Bạn'
   };
@@ -712,6 +746,17 @@ export default function CreateMatchPage() {
             setMaleSkillNotes={setMaleSkillNotes}
             femaleSkillNotes={femaleSkillNotes}
             setFemaleSkillNotes={setFemaleSkillNotes}
+          />
+
+          <hr className="create-match-divider" />
+
+          <MatchApprovalSection
+            showPlayerCount={showPlayerCount}
+            setShowPlayerCount={setShowPlayerCount}
+            approvalMode={approvalMode}
+            setApprovalMode={setApprovalMode}
+            criteria={approvalCriteria}
+            setCriteria={setApprovalCriteria}
           />
 
           {/* Footer Actions */}

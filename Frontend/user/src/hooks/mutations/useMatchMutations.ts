@@ -70,6 +70,17 @@ export const useCancelMatch = () => {
   });
 };
 
+export const useCompleteMatch = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (matchId: string) => matchService.completeMatch(matchId),
+    onSuccess: (_, matchId) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.matchesAll });
+      queryClient.invalidateQueries({ queryKey: queryKeys.matchDetail(matchId) });
+    },
+  });
+};
+
 export const useUpdateAttendance = () => {
   const queryClient = useQueryClient();
   return useMutation({

@@ -18,4 +18,10 @@ export interface UserProfileDbDto {
   sportsLevel?: string | null;
   goals?: string | null;
   frequency?: string | null;
+  gender?: string | null;
+  experienceMonths?: number | null;
+  selfRatedScore?: number | null;
+  trustScore?: number;
+  noShowCount?: number;
+  completedMatchesCount?: number;
 }
