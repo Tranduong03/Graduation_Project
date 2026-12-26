@@ -55,11 +55,23 @@ public class AdminController : BaseApiController
     }
 
     /// <summary>
-    /// Bật / Tắt hoạt động của cơ sở sân (ACTIVE ↔ INACTIVE)
+    /// Cập nhật trạng thái cơ sở sân (hỗ trợ ACTIVE / INACTIVE / SUSPENDED kèm lý do, hoặc toggle nhanh khi không truyền body)
     /// </summary>
     [HttpPatch("venues/{venueId:guid}/status")]
-    public async Task<IActionResult> ToggleVenueStatus(Guid venueId)
+    public async Task<IActionResult> UpdateOrToggleVenueStatus(Guid venueId, [FromBody] UpdateVenueStatusDto? dto = null)
     {
+        if (dto != null && !string.IsNullOrWhiteSpace(dto.Status))
+        {
+            var result = await _adminService.UpdateVenueStatusAsync(venueId, GetUserId(), dto);
+            var statusMsg = result.Status switch
+            {
+                VenueStatuses.Suspended => "Đã đình chỉ cơ sở sân và gửi thông báo tới khách hàng cùng chủ sân.",
+                VenueStatuses.Active => "Đã kích hoạt/gỡ đình chỉ cơ sở sân thành công.",
+                _ => "Đã cập nhật trạng thái cơ sở sân thành công."
+            };
+            return OkResponse(result, statusMsg);
+        }
+
         var newStatus = await _adminService.ToggleVenueStatusAsync(venueId);
         var msg = newStatus == "ACTIVE"
             ? "Đã mở hoạt động cơ sở sân thành công."
@@ -111,7 +123,7 @@ public class AdminController : BaseApiController
     [HttpPost("owner-requests/{userId:guid}/approve")]
     public async Task<IActionResult> ApproveOwner(Guid userId)
     {
-        await _adminService.ApproveOwnerAsync(userId);
+        await _adminService.ApproveOwnerAsync(userId, GetUserId());
         return OkMessage("Đã phê duyệt thành công. Người dùng đã được cấp quyền Owner.");
     }
 
@@ -124,7 +136,7 @@ public class AdminController : BaseApiController
         if (string.IsNullOrWhiteSpace(request.Reason))
             return FailBadRequest("Vui lòng nhập lý do từ chối.");
 
-        await _adminService.RejectOwnerAsync(userId, request.Reason);
+        await _adminService.RejectOwnerAsync(userId, request.Reason, GetUserId());
         return OkMessage("Đã từ chối yêu cầu.");
     }
 

@@ -71,6 +71,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IOwnerOnboardingService, OwnerOnboardingService>();
         services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IVenueReportService, VenueReportService>();
         services.AddScoped<IAdminModerationService, AdminModerationService>();
         services.AddScoped<IVenueManagementService, VenueManagementService>();
         services.AddScoped<IVenueImageService, VenueImageService>();

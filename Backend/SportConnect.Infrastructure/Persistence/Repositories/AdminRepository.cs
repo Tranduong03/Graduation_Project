@@ -99,6 +99,17 @@ public class AdminRepository : IAdminRepository
         return await _context.Venues.FirstOrDefaultAsync(v => v.Id == venueId);
     }
 
+    public async Task<List<Booking>> GetUpcomingActiveBookingsForVenueAsync(Guid venueId, DateTime vnNow)
+    {
+        return await _context.Bookings
+            .AsNoTracking()
+            .Include(b => b.Court)
+            .Where(b => b.Court.VenueId == venueId &&
+                        (b.Status == "PENDING" || b.Status == "CONFIRMED") &&
+                        b.EndTime > vnNow)
+            .ToListAsync();
+    }
+
     public async Task<AdminVenueDetailDto?> GetVenueDetailByIdAsync(Guid venueId)
     {
         var v = await _context.Venues
@@ -130,6 +141,11 @@ public class AdminRepository : IAdminRepository
             OwnerName = v.Owner?.FullName ?? v.Owner?.Username ?? string.Empty,
             OwnerEmail = v.Owner?.Email ?? string.Empty,
             Status = v.Status,
+            AllowOnlineBooking = v.AllowOnlineBooking,
+            SuspendReason = v.SuspendReason,
+            SuspendedAt = v.SuspendedAt,
+            ReviewedByAdminId = v.ReviewedByAdminId,
+            ReviewedAt = v.ReviewedAt,
             OperatingStartHour = v.OperatingStartHour.ToString(@"hh\:mm"),
             OperatingEndHour = v.OperatingEndHour.ToString(@"hh\:mm"),
             SportTypes = v.SportTypes ?? [],

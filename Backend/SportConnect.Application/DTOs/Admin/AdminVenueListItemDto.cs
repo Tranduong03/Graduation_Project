@@ -11,6 +11,11 @@ public class AdminVenueListItemDto
     public string OwnerName { get; set; } = string.Empty;
     public string OwnerEmail { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public bool AllowOnlineBooking { get; set; } = true;
+    public string? SuspendReason { get; set; }
+    public DateTime? SuspendedAt { get; set; }
+    public Guid? ReviewedByAdminId { get; set; }
+    public DateTime? ReviewedAt { get; set; }
     public string OperatingStartHour { get; set; } = string.Empty;
     public string OperatingEndHour { get; set; } = string.Empty;
     public List<string> SportTypes { get; set; } = [];
