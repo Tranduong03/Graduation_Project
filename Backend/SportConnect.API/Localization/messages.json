@@ -458,5 +458,65 @@
   "MONTHLY_CONTRACT_SLOT_CONFLICT": {
     "vi": "Khung giờ của hợp đồng tháng bị trùng với lịch đặt sân hiện có.",
     "en": "Monthly contract schedule conflicts with an existing booking."
+  },
+  "AUTH_PHONE_ALREADY_IN_USE": {
+    "vi": "Số điện thoại này đã được sử dụng bởi tài khoản khác.",
+    "en": "This phone number is already in use by another account."
+  },
+  "BOOKING_RECEIPT_REQUIRED": {
+    "vi": "Vui lòng tải lên hình ảnh hóa đơn chuyển khoản để xác nhận giữ sân.",
+    "en": "Please upload a payment receipt image to confirm the booking slot."
+  },
+  "BOOKING_CANCEL_REASON_REQUIRED": {
+    "vi": "Vui lòng nhập lý do hủy đơn đặt sân.",
+    "en": "Please provide a reason for cancelling the booking."
+  },
+  "BOOKING_ONLINE_DISABLED": {
+    "vi": "Cơ sở này hiện tắt đặt sân trực tuyến. Vui lòng liên hệ trực tiếp qua Zalo hoặc số điện thoại.",
+    "en": "Online booking is currently disabled for this venue. Please contact the owner directly."
+  },
+  "BOOKING_SLOT_BLOCKED": {
+    "vi": "Khung giờ này hiện đang bị chủ sân khóa.",
+    "en": "This time slot is currently blocked by the venue owner."
+  },
+  "BOOKING_CONTACT_OWNER_TO_CANCEL": {
+    "vi": "Bạn vui lòng liên hệ chủ sân để hủy lịch đặt nhé.",
+    "en": "Please contact the venue owner to cancel this booking."
+  },
+  "OWNER_VENUE_SUSPENDED": {
+    "vi": "Cơ sở đang bị quản trị viên đình chỉ hoạt động.",
+    "en": "This venue is currently suspended by an administrator."
+  },
+  "COURT_BLOCK_NOT_FOUND": {
+    "vi": "Không tìm thấy khung giờ khóa sân.",
+    "en": "Court block was not found."
+  },
+  "COURT_BLOCK_CONFLICT_WITH_BOOKING": {
+    "vi": "Khung giờ khóa bị trùng với đơn đặt sân đang hoạt động. Vui lòng hủy đơn có lý do trước.",
+    "en": "The block range conflicts with an active booking. Please cancel that booking with a reason first."
+  },
+  "MATCH_CRITERIA_NOT_MET": {
+    "vi": "Hồ sơ của bạn chưa đáp ứng đầy đủ tiêu chí tự duyệt của kèo đấu này.",
+    "en": "Your profile does not meet all auto-approval criteria for this match."
+  },
+  "MATCH_ATTENDANCE_NOT_ALLOWED": {
+    "vi": "Không thể điểm danh khi kèo chưa bắt đầu, đã hoàn tất hoặc đã hủy.",
+    "en": "Attendance cannot be updated before match start or on a closed match."
+  },
+  "ADMIN_SUSPEND_REASON_REQUIRED": {
+    "vi": "Vui lòng nhập lý do đình chỉ cơ sở sân.",
+    "en": "Please provide a reason for suspending the venue."
+  },
+  "REPORT_NOT_FOUND": {
+    "vi": "Không tìm thấy phiếu phản ánh / khiếu nại.",
+    "en": "Report not found."
+  },
+  "REPORT_DUPLICATE_OPEN": {
+    "vi": "Bạn đã có một phiếu khiếu nại tương tự đang chờ xử lý.",
+    "en": "You already have an open report for this item."
+  },
+  "REPORT_BOOKING_REQUIRED": {
+    "vi": "Vui lòng chọn đơn đặt sân liên quan khi báo cáo hủy đơn bất hợp lý.",
+    "en": "A booking reference is required for unfair cancellation reports."
   }
 }

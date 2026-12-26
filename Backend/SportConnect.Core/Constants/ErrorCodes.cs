@@ -28,6 +28,7 @@ public static class ErrorCodes
     public const string AuthInvalidToken = "AUTH_INVALID_TOKEN";
     public const string AuthInvalidRefreshToken = "AUTH_INVALID_REFRESH_TOKEN";
     public const string AuthUnsupportedExternalProvider = "AUTH_UNSUPPORTED_EXTERNAL_PROVIDER";
+    public const string AuthPhoneAlreadyInUse = "AUTH_PHONE_ALREADY_IN_USE";
 
     // Booking
     public const string BookingVenueNotFound = "BOOKING_VENUE_NOT_FOUND";
@@ -44,6 +45,11 @@ public static class ErrorCodes
     public const string BookingForbidden = "BOOKING_FORBIDDEN";
     public const string BookingCancelUnpaidOnly = "BOOKING_CANCEL_UNPAID_ONLY";
     public const string BookingInvalidStatus = "BOOKING_INVALID_STATUS";
+    public const string BookingReceiptRequired = "BOOKING_RECEIPT_REQUIRED";
+    public const string BookingCancelReasonRequired = "BOOKING_CANCEL_REASON_REQUIRED";
+    public const string BookingOnlineDisabled = "BOOKING_ONLINE_DISABLED";
+    public const string BookingSlotBlocked = "BOOKING_SLOT_BLOCKED";
+    public const string BookingContactOwnerToCancel = "BOOKING_CONTACT_OWNER_TO_CANCEL";
 
     // Match
     public const string MatchNotFound = "MATCH_NOT_FOUND";
@@ -65,6 +71,8 @@ public static class ErrorCodes
     public const string MatchCannotUpdateClosed = "MATCH_CANNOT_UPDATE_CLOSED";
     public const string MatchInvalidMaxPlayers = "MATCH_INVALID_MAX_PLAYERS";
     public const string MatchAlreadyCompleted = "MATCH_ALREADY_COMPLETED";
+    public const string MatchCriteriaNotMet = "MATCH_CRITERIA_NOT_MET";
+    public const string MatchAttendanceNotAllowed = "MATCH_ATTENDANCE_NOT_ALLOWED";
 
     // Owner Venue
     public const string OwnerVenueNotFound = "OWNER_VENUE_NOT_FOUND";
@@ -73,6 +81,9 @@ public static class ErrorCodes
     public const string OwnerVenueCourtNotFound = "OWNER_VENUE_COURT_NOT_FOUND";
     public const string OwnerVenueUnsupportedSportType = "OWNER_VENUE_UNSUPPORTED_SPORT_TYPE";
     public const string OwnerVenueInvalidStatusTransition = "OWNER_VENUE_INVALID_STATUS_TRANSITION";
+    public const string OwnerVenueSuspended = "OWNER_VENUE_SUSPENDED";
+    public const string CourtBlockNotFound = "COURT_BLOCK_NOT_FOUND";
+    public const string CourtBlockConflictWithBooking = "COURT_BLOCK_CONFLICT_WITH_BOOKING";
 
     // Review
     public const string ReviewInvalidRating = "REVIEW_INVALID_RATING";
@@ -102,6 +113,12 @@ public static class ErrorCodes
     public const string AdminInvalidRole = "ADMIN_INVALID_ROLE";
     public const string AdminVenueNotFound = "ADMIN_VENUE_NOT_FOUND";
     public const string AdminVenueInvalidStatusTransition = "ADMIN_VENUE_INVALID_STATUS_TRANSITION";
+    public const string AdminSuspendReasonRequired = "ADMIN_SUSPEND_REASON_REQUIRED";
+
+    // Reports & Feedback
+    public const string ReportNotFound = "REPORT_NOT_FOUND";
+    public const string ReportDuplicateOpen = "REPORT_DUPLICATE_OPEN";
+    public const string ReportBookingRequired = "REPORT_BOOKING_REQUIRED";
 
     // Payment
     public const string PaymentOrderNotFound = "PAYMENT_ORDER_NOT_FOUND";
