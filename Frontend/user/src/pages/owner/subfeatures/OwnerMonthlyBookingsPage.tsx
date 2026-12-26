@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Plus } from 'lucide-react';
 import OwnerLayout from '../OwnerLayout';
+import MonthDateMultiPicker from '../../../components/owner/MonthDateMultiPicker';
 import { useActiveOwnerVenue } from '../../../hooks/useActiveOwnerVenue';
 import { useCourts } from '../../../hooks/queries/useOwnerQueries';
 import { ownerOperationsService } from '../../../services/ownerOperationsService';
@@ -36,37 +37,38 @@ export default function OwnerMonthlyBookingsPage() {
   const [courtId, setCourtId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 3, 5]);
+  const [selectedDates, setSelectedDates] = useState<string[]>([]);
   const [startHour, setStartHour] = useState('18:00');
   const [endHour, setEndHour] = useState('20:00');
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [endDate, setEndDate] = useState(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() + 1);
-    return d.toISOString().slice(0, 10);
-  });
   const [totalPrice, setTotalPrice] = useState(2000000);
+  const [note, setNote] = useState('');
 
   const effectiveCourtId = courtId || courts[0]?.id || '';
 
   const createMutation = useMutation({
-    mutationFn: () =>
-      ownerOperationsService.createMonthlyContract(venueId, {
+    mutationFn: () => {
+      const sorted = [...selectedDates].sort();
+      return ownerOperationsService.createMonthlyContract(venueId, {
         courtId: effectiveCourtId,
         customerName,
         customerPhone,
-        daysOfWeek,
+        daysOfWeek: [],
+        selectedDates: sorted,
         startHour,
         endHour,
-        startDate,
-        endDate,
+        startDate: sorted[0] ?? new Date().toISOString().slice(0, 10),
+        endDate: sorted[sorted.length - 1] ?? new Date().toISOString().slice(0, 10),
         totalPrice: Number(totalPrice),
+        note: note.trim() || undefined,
         status: 'PENDING',
-      }),
+      });
+    },
     onSuccess: (created) => {
-      toast.success(`Đã tạo hợp đồng tháng và tự động khóa ${created.generatedBookingsCount} buổi trên lịch!`);
+      toast.success(`Đã tạo đơn cố định và tự động khóa ${created.generatedBookingsCount} buổi lẻ trên lịch!`);
       setCustomerName('');
       setCustomerPhone('');
+      setSelectedDates([]);
+      setNote('');
       void queryClient.invalidateQueries({ queryKey: ['owner', 'monthly-contracts', venueId] });
       void queryClient.invalidateQueries({ queryKey: ['bookings'] });
     },
@@ -74,23 +76,23 @@ export default function OwnerMonthlyBookingsPage() {
   });
 
   const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) =>
-      ownerOperationsService.updateMonthlyContractStatus(venueId, id, status),
+    mutationFn: ({ id, status, cancelReason }: { id: string; status: string; cancelReason?: string }) =>
+      ownerOperationsService.updateMonthlyContractStatus(venueId, id, status, cancelReason),
     onSuccess: () => {
-      toast.success('Đã cập nhật trạng thái hợp đồng.');
+      toast.success('Đã cập nhật trạng thái đơn cố định.');
       void queryClient.invalidateQueries({ queryKey: ['owner', 'monthly-contracts', venueId] });
       void queryClient.invalidateQueries({ queryKey: ['bookings'] });
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
   });
 
-  const toggleDay = (d: number) => {
-    setDaysOfWeek((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!effectiveCourtId || !customerName.trim() || !customerPhone.trim()) return;
+    if (selectedDates.length === 0) {
+      toast.warning('Vui lòng chọn ít nhất 1 ngày trên lịch tháng!');
+      return;
+    }
     createMutation.mutate();
   };
 
@@ -135,19 +137,10 @@ export default function OwnerMonthlyBookingsPage() {
             </div>
 
             <div>
-              <label className={styles.label}>Ngày cố định trong tuần (tự động khóa lịch)</label>
-              <div className={styles.dayChipGroup}>
-                {DAY_OPTIONS.map((d) => (
-                  <button
-                    key={d.value}
-                    type="button"
-                    className={daysOfWeek.includes(d.value) ? styles.dayChipActive : styles.dayChip}
-                    onClick={() => toggleDay(d.value)}
-                  >
-                    {d.label}
-                  </button>
-                ))}
-              </div>
+              <label className={styles.label}>
+                Chọn các ngày đặt cố định trong tháng (mỗi ngày sinh thành 1 đơn lẻ liên kết theo SĐT)
+              </label>
+              <MonthDateMultiPicker selectedDates={selectedDates} onChange={setSelectedDates} />
             </div>
 
             <div className={styles.grid2}>
@@ -163,28 +156,35 @@ export default function OwnerMonthlyBookingsPage() {
 
             <div className={styles.grid2}>
               <div>
-                <label className={styles.label}>Từ ngày</label>
-                <input className={styles.input} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <label className={styles.label}>Tổng giá trị đơn cố định (đ)</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  value={totalPrice}
+                  onChange={(e) => setTotalPrice(Number(e.target.value))}
+                />
               </div>
               <div>
-                <label className={styles.label}>Đến ngày</label>
-                <input className={styles.input} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                <label className={styles.label}>Ghi chú bill</label>
+                <input
+                  className={styles.input}
+                  type="text"
+                  placeholder="VD: CLB cố định tháng 12"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
               </div>
             </div>
 
-            <div>
-              <label className={styles.label}>Tổng giá trị hợp đồng (đ)</label>
-              <input
-                className={styles.input}
-                type="number"
-                min={0}
-                value={totalPrice}
-                onChange={(e) => setTotalPrice(Number(e.target.value))}
-              />
-            </div>
-
-            <button type="submit" className={styles.primaryBtn} disabled={createMutation.isPending || !effectiveCourtId}>
-              {createMutation.isPending ? 'Đang tạo & khóa lịch...' : 'Tạo hợp đồng tháng'}
+            <button
+              type="submit"
+              className={styles.primaryBtn}
+              disabled={createMutation.isPending || !effectiveCourtId || selectedDates.length === 0}
+            >
+              {createMutation.isPending
+                ? 'Đang tạo & khóa lịch...'
+                : `Tạo đơn cố định (${selectedDates.length} buổi)`}
             </button>
           </form>
         </div>
@@ -219,6 +219,9 @@ export default function OwnerMonthlyBookingsPage() {
                           }
                         >
                           {c.status === 'PAID' ? 'Đã thanh toán' : c.status === 'CANCELLED' ? 'Đã hủy' : 'Chờ thanh toán'}
+                        </span>{' '}
+                        <span className={c.isLinkedAccount ? styles.badgeActive : styles.badgeWarn}>
+                          {c.isLinkedAccount ? 'Đã liên kết TK' : 'Chưa có TK'}
                         </span>
                       </div>
                       <div className={styles.itemMeta}>

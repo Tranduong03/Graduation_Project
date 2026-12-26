@@ -68,6 +68,20 @@ export const bookingService = {
       .then((res) => (res as unknown as ApiResponse<BookingDto[]>).data);
   },
 
+  createOwnerBooking: (data: {
+    courtId: string;
+    startTime: string;
+    endTime: string;
+    customerName?: string;
+    customerPhone?: string;
+    note?: string;
+    status?: string;
+  }): Promise<BookingDto> => {
+    return axiosClient
+      .post('/bookings/owner', data)
+      .then((res) => (res as unknown as ApiResponse<BookingDto>).data);
+  },
+
   updateOwnerBookingStatus: (bookingId: string, status: string, cancelReason?: string): Promise<BookingDto | null> => {
     return axiosClient
       .put(`/bookings/owner/${bookingId}/status`, { status, cancelReason })

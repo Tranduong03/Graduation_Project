@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
+import { Plus } from 'lucide-react';
 import OwnerLayout from './OwnerLayout';
 import { useOwnerBookings } from '../../hooks/queries/useBookingQueries';
 import { useUpdateBookingStatus } from '../../hooks/mutations/useBookingMutations';
 import BookingCard2 from '../../components/booking/BookingCard2';
 import BookingInvoiceModal from '../../components/booking/BookingInvoiceModal';
+import WalkInBookingModal from '../../components/owner/WalkInBookingModal';
 import OwnerBookingToolbar from '../../components/owner/OwnerBookingToolbar';
 import { TabUnderline } from '../../components/ui/AnimatedTabs';
 import { useOwnerBookingFilterSort } from '../../hooks/useOwnerBookingFilterSort';
@@ -30,6 +32,7 @@ export default function OwnerBookingsPage() {
   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState<string>('');
   const [invoiceBookingId, setInvoiceBookingId] = useState<string | null>(null);
+  const [showWalkInModal, setShowWalkInModal] = useState(false);
 
   const statusPredicate = useCallback(
     (b: BookingDto) => {
@@ -106,6 +109,16 @@ export default function OwnerBookingsPage() {
             isSortOpen={isSortOpen}
             onToggleSortOpen={() => setIsSortOpen((prev) => !prev)}
           />
+
+          <div className="owner-walkin-action-bar">
+            <button
+              type="button"
+              className="owner-walkin-create-btn"
+              onClick={() => setShowWalkInModal(true)}
+            >
+              <Plus size={16} /> Tạo đơn khách vãng lai
+            </button>
+          </div>
 
           <div className="owner-venue-tabs-bar">
             {STATUS_TABS.map((tab) => (
@@ -215,6 +228,10 @@ export default function OwnerBookingsPage() {
         <BookingInvoiceModal
           bookingId={invoiceBookingId}
           onClose={() => setInvoiceBookingId(null)}
+        />
+        <WalkInBookingModal
+          open={showWalkInModal}
+          onClose={() => setShowWalkInModal(false)}
         />
       </div>
     </OwnerLayout>

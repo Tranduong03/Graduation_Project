@@ -85,9 +85,14 @@ export const ownerOperationsService = {
       .post(`/owner/venues/${venueId}/monthly-contracts`, data)
       .then((res) => (res as unknown as ApiResponse<MonthlyContractDto>).data),
 
-  updateMonthlyContractStatus: (venueId: string, contractId: string, status: string): Promise<MonthlyContractDto> =>
+  updateMonthlyContractStatus: (
+    venueId: string,
+    contractId: string,
+    status: string,
+    cancelReason?: string,
+  ): Promise<MonthlyContractDto> =>
     axiosClient
-      .put(`/owner/venues/${venueId}/monthly-contracts/${contractId}/status`, { status })
+      .put(`/owner/venues/${venueId}/monthly-contracts/${contractId}/status`, { status, cancelReason })
       .then((res) => (res as unknown as ApiResponse<MonthlyContractDto>).data),
 
   // Customers & Analytics
