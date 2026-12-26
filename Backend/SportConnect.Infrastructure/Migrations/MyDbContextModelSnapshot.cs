@@ -80,9 +80,22 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BookerId")
+                    b.Property<Guid?>("BookerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("booker_id");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<Guid?>("CancelledByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("cancelled_by_user_id");
 
                     b.Property<Guid>("CourtId")
                         .HasColumnType("uniqueidentifier")
@@ -93,6 +106,20 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<Guid?>("CreatedByOwnerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_owner_id");
+
+                    b.Property<string>("CustomerName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("customer_name");
+
+                    b.Property<string>("CustomerPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("customer_phone");
 
                     b.Property<decimal>("DiscountAmount")
                         .ValueGeneratedOnAdd()
@@ -106,8 +133,17 @@ namespace SportConnect.Infrastructure.Migrations
                     b.Property<DateTime?>("HoldExpiresAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("metadata_json");
+
                     b.Property<Guid?>("MonthlyContractId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("note");
 
                     b.Property<int>("OrderNumber")
                         .ValueGeneratedOnAdd()
@@ -137,6 +173,9 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomerPhone")
+                        .HasDatabaseName("IX_Bookings_customer_phone");
 
                     b.HasIndex("BookerId", "StartTime")
                         .HasDatabaseName("IX_Bookings_booker_id_start_time");
@@ -193,6 +232,53 @@ namespace SportConnect.Infrastructure.Migrations
                     b.ToTable("Courts", (string)null);
                 });
 
+            modelBuilder.Entity("SportConnect.Core.Entities.CourtBlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BlockType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("MAINTENANCE");
+
+                    b.Property<Guid?>("CourtId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<Guid>("CreatedByOwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("EndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourtId");
+
+                    b.HasIndex("VenueId", "StartTime", "EndTime")
+                        .HasDatabaseName("IX_CourtBlocks_venue_id_start_end");
+
+                    b.ToTable("CourtBlocks", (string)null);
+                });
+
             modelBuilder.Entity("SportConnect.Core.Entities.FavoriteVenue", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -219,6 +305,18 @@ namespace SportConnect.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
+
+                    b.Property<string>("ApprovalCriteriaJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("approval_criteria_json");
+
+                    b.Property<string>("ApprovalMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("MANUAL")
+                        .HasColumnName("approval_mode");
 
                     b.Property<Guid?>("BookingId")
                         .HasColumnType("uniqueidentifier")
@@ -247,6 +345,11 @@ namespace SportConnect.Infrastructure.Migrations
 
                     b.Property<string>("CustomVenueName")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DetachedFromBookingReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("detached_from_booking_reason");
 
                     b.Property<string>("District")
                         .HasMaxLength(100)
@@ -314,10 +417,20 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("max_players");
 
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("metadata_json");
+
                     b.Property<string>("Province")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("province");
+
+                    b.Property<bool>("ShowPlayerCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("show_player_count");
 
                     b.Property<string>("SkillLevel")
                         .HasMaxLength(255)
@@ -365,6 +478,11 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
 
+                    b.Property<string>("AutoApprovalNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("auto_approval_notes");
+
                     b.Property<DateTime>("JoinedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -390,6 +508,9 @@ namespace SportConnect.Infrastructure.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BookerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("CourtId")
@@ -419,6 +540,16 @@ namespace SportConnect.Infrastructure.Migrations
                     b.Property<TimeSpan>("EndHour")
                         .HasColumnType("time");
 
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SelectedDatesJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -441,6 +572,9 @@ namespace SportConnect.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CourtId");
+
+                    b.HasIndex("CustomerPhone")
+                        .HasDatabaseName("IX_MonthlyContracts_customer_phone");
 
                     b.HasIndex("VenueId", "CreatedAt");
 
@@ -514,6 +648,14 @@ namespace SportConnect.Infrastructure.Migrations
                     b.Property<string>("RejectReason")
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("reject_reason");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedByAdminId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("reviewed_by_admin_id");
 
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -938,6 +1080,12 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("avatar_url");
 
+                    b.Property<int>("CompletedMatchesCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("completed_matches_count");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -949,6 +1097,10 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("email");
+
+                    b.Property<int?>("ExperienceMonths")
+                        .HasColumnType("int")
+                        .HasColumnName("experience_months");
 
                     b.Property<string>("FavPosition")
                         .HasMaxLength(255)
@@ -964,6 +1116,11 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("full_name");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("gender");
 
                     b.Property<string>("Goals")
                         .HasMaxLength(500)
@@ -1019,6 +1176,10 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("refresh_token_expiry");
 
+                    b.Property<double?>("SelfRatedScore")
+                        .HasColumnType("float")
+                        .HasColumnName("self_rated_score");
+
                     b.Property<string>("SpecialNotes")
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("special_notes");
@@ -1055,6 +1216,11 @@ namespace SportConnect.Infrastructure.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("Phone")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Users_phone")
+                        .HasFilter("[phone] IS NOT NULL AND [phone] <> ''");
+
                     b.HasIndex("Username")
                         .IsUnique();
 
@@ -1089,6 +1255,12 @@ namespace SportConnect.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("address");
+
+                    b.Property<bool>("AllowOnlineBooking")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("allow_online_booking");
 
                     b.Property<double>("AverageRating")
                         .HasColumnType("float");
@@ -1126,6 +1298,10 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("description");
 
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("metadata_json");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -1147,6 +1323,14 @@ namespace SportConnect.Infrastructure.Migrations
                     b.Property<int>("ReviewCount")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedByAdminId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("reviewed_by_admin_id");
+
                     b.Property<string>("SportTypes")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
@@ -1160,11 +1344,29 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasDefaultValue("ACTIVE")
                         .HasColumnName("status");
 
+                    b.Property<string>("SuspendReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("suspend_reason");
+
+                    b.Property<DateTime?>("SuspendedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("suspended_at");
+
+                    b.Property<Guid?>("SuspendedByAdminId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("suspended_by_admin_id");
+
                     b.Property<int>("VenueScale")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(0)
                         .HasColumnName("venue_scale");
+
+                    b.Property<string>("ZaloContact")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("zalo_contact");
 
                     b.HasKey("Id");
 
@@ -1253,6 +1455,73 @@ namespace SportConnect.Infrastructure.Migrations
                     b.ToTable("VenueProducts", (string)null);
                 });
 
+            modelBuilder.Entity("SportConnect.Core.Entities.VenueReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AdminNote")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EvidenceUrlsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("MatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ReporterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ResolvedByAdminId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("OPEN");
+
+                    b.Property<Guid?>("VenueId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("MatchId");
+
+                    b.HasIndex("ReporterId");
+
+                    b.HasIndex("VenueId");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("IX_VenueReports_status_created_at");
+
+                    b.ToTable("VenueReports", (string)null);
+                });
+
             modelBuilder.Entity("SportConnect.Core.Entities.Voucher", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1313,8 +1582,7 @@ namespace SportConnect.Infrastructure.Migrations
                     b.HasOne("SportConnect.Core.Entities.User", "Booker")
                         .WithMany("Bookings")
                         .HasForeignKey("BookerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SportConnect.Core.Entities.Court", "Court")
                         .WithMany("Bookings")
@@ -1334,6 +1602,24 @@ namespace SportConnect.Infrastructure.Migrations
                         .HasForeignKey("VenueId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Venue");
+                });
+
+            modelBuilder.Entity("SportConnect.Core.Entities.CourtBlock", b =>
+                {
+                    b.HasOne("SportConnect.Core.Entities.Court", "Court")
+                        .WithMany()
+                        .HasForeignKey("CourtId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SportConnect.Core.Entities.Venue", "Venue")
+                        .WithMany("CourtBlocks")
+                        .HasForeignKey("VenueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Court");
 
                     b.Navigation("Venue");
                 });
@@ -1592,6 +1878,38 @@ namespace SportConnect.Infrastructure.Migrations
                     b.Navigation("Venue");
                 });
 
+            modelBuilder.Entity("SportConnect.Core.Entities.VenueReport", b =>
+                {
+                    b.HasOne("SportConnect.Core.Entities.Booking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SportConnect.Core.Entities.Match", "Match")
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SportConnect.Core.Entities.User", "Reporter")
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SportConnect.Core.Entities.Venue", "Venue")
+                        .WithMany()
+                        .HasForeignKey("VenueId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("Match");
+
+                    b.Navigation("Reporter");
+
+                    b.Navigation("Venue");
+                });
+
             modelBuilder.Entity("SportConnect.Core.Entities.Voucher", b =>
                 {
                     b.HasOne("SportConnect.Core.Entities.Venue", "Venue")
@@ -1660,6 +1978,8 @@ namespace SportConnect.Infrastructure.Migrations
 
             modelBuilder.Entity("SportConnect.Core.Entities.Venue", b =>
                 {
+                    b.Navigation("CourtBlocks");
+
                     b.Navigation("Courts");
 
                     b.Navigation("FavoritedByUsers");
