@@ -1,12 +1,25 @@
 import { Link } from 'react-router-dom';
-import { Ban, CheckCircle2, Clock } from 'lucide-react';
+import { Ban, CheckCircle2, Clock, ReceiptText } from 'lucide-react';
 import type { BookingDto } from '../../types/booking';
 import { formatDateShort, formatTimeShort } from '../../utils/time';
 import './BookingCard.css';
 
 export type BookingCardItem = Pick<
   BookingDto,
-  'id' | 'venueId' | 'venueName' | 'courtId' | 'courtName' | 'startTime' | 'endTime' | 'totalPrice' | 'status' | 'createdAt'
+  | 'id'
+  | 'venueId'
+  | 'venueName'
+  | 'courtId'
+  | 'courtName'
+  | 'startTime'
+  | 'endTime'
+  | 'totalPrice'
+  | 'status'
+  | 'createdAt'
+  | 'cancelReason'
+  | 'customerName'
+  | 'monthlyContractId'
+  | 'createdByOwnerId'
 > & {
   venueAddress?: string;
 };
@@ -16,6 +29,8 @@ interface BookingCardProps {
   onPayNow: (bookingId: string) => void;
   onCreateMatch: (booking: BookingCardItem) => void;
   onReview: (booking: BookingCardItem) => void;
+  onCancelClick?: (booking: BookingCardItem) => void;
+  onViewInvoice?: (bookingId: string) => void;
   isPaying: boolean;
 }
 
@@ -24,6 +39,8 @@ export default function BookingCard({
   onPayNow,
   onCreateMatch,
   onReview,
+  onCancelClick,
+  onViewInvoice,
   isPaying
 }: BookingCardProps) {
 
@@ -43,10 +60,17 @@ export default function BookingCard({
           bgCircle: '#e07242',
           icon: <Ban size={14} color="#ffffff" />
         };
+      case 'HOLDING':
+        return {
+          text: 'Chờ tải bill',
+          color: '#f59e0b',
+          bgCircle: '#f59e0b',
+          icon: <Clock size={14} color="#ffffff" />
+        };
       case 'PENDING':
       default:
         return {
-          text: 'Chờ thanh toán',
+          text: 'Chờ chủ sân duyệt',
           color: '#3b82f6',
           bgCircle: '#3b82f6',
           icon: <Clock size={14} color="#ffffff" />
@@ -56,12 +80,13 @@ export default function BookingCard({
 
   const statusCfg = getStatusConfig(booking.status);
   const detailStr = `${booking.courtName}: ${formatTimeShort(booking.startTime)} - ${formatTimeShort(booking.endTime)} | Ngày ${formatDateShort(booking.startTime)}`;
+  const isFixed = Boolean(booking.monthlyContractId);
 
   return (
     <div className="booking-item-card">
       {/* 3D Ribbon */}
       <div className="booking-card-ribbon">
-        Đơn ngày
+        {isFixed ? 'Đơn cố định' : booking.createdByOwnerId ? 'Đơn sân tạo' : 'Đơn ngày'}
       </div>
 
       <div className="booking-card-main-header">
@@ -88,22 +113,32 @@ export default function BookingCard({
         <div className="booking-card-detail-line">
           Địa chỉ: <span className="bold">{booking.venueAddress || 'Chưa cập nhật'}</span>
         </div>
+        {booking.customerName && (
+          <div className="booking-card-detail-line">
+            Tên trên bill sân: <span className="bold">{booking.customerName}</span>
+          </div>
+        )}
+        {booking.status === 'CANCELLED' && booking.cancelReason && (
+          <div className="booking-card-cancel-reason">
+            Lý do hủy: <span>{booking.cancelReason}</span>
+          </div>
+        )}
       </div>
 
       <div className="booking-card-footer">
         <div className="booking-card-actions">
-          {booking.status === 'PENDING' && (
-            <button
-              type="button"
-              className="booking-card-btn booking-btn-pay"
-              disabled={isPaying}
-              onClick={() => onPayNow(booking.id)}
-            >
-              {isPaying ? 'Đang tạo link...' : 'Thanh toán ngay'}
-            </button>
-          )}
-          {booking.status === 'CONFIRMED' && (
-            <div className="booking-card-action-group">
+          <div className="booking-card-action-group">
+            {booking.status === 'HOLDING' && (
+              <button
+                type="button"
+                className="booking-card-btn booking-btn-pay"
+                disabled={isPaying}
+                onClick={() => onPayNow(booking.id)}
+              >
+                {isPaying ? 'Đang mở...' : 'Thanh toán & up bill'}
+              </button>
+            )}
+            {(booking.status === 'CONFIRMED' || booking.status === 'PENDING') && (
               <button
                 type="button"
                 className="booking-card-btn booking-btn-match"
@@ -111,6 +146,8 @@ export default function BookingCard({
               >
                 Tạo kèo
               </button>
+            )}
+            {booking.status === 'CONFIRMED' && (
               <button
                 type="button"
                 className="booking-card-btn booking-btn-review"
@@ -118,8 +155,26 @@ export default function BookingCard({
               >
                 Đánh giá
               </button>
-            </div>
-          )}
+            )}
+            {(booking.status === 'HOLDING' || booking.status === 'PENDING' || booking.status === 'CONFIRMED') && onCancelClick && (
+              <button
+                type="button"
+                className="booking-card-btn booking-btn-cancel"
+                onClick={() => onCancelClick(booking)}
+              >
+                Hủy đặt lịch
+              </button>
+            )}
+            {onViewInvoice && (
+              <button
+                type="button"
+                className="booking-card-btn booking-btn-invoice"
+                onClick={() => onViewInvoice(booking.id)}
+              >
+                <ReceiptText size={13} /> Xem Bill
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="booking-card-price-container">

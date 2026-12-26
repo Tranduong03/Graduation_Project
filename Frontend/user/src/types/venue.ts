@@ -28,6 +28,8 @@ export interface PublicVenueDto {
   reviewCount: number;
   avatarUrl?: string | null;
   coverUrl?: string | null;
+  allowOnlineBooking?: boolean;
+  zaloContact?: string | null;
   sportTypes: string[];
 }
 
@@ -72,6 +74,9 @@ export interface OwnerVenueDto {
   operatingStartHour?: string;
   operatingEndHour?: string;
   status: string;
+  allowOnlineBooking?: boolean;
+  zaloContact?: string | null;
+  suspendReason?: string | null;
   venueScale: number;
   contactPhone?: string | null;
   contactPhone2?: string | null;
@@ -89,7 +94,29 @@ export interface UpdateVenueDto {
   bankQrUrl?: string | null;
   operatingStartHour: string;
   operatingEndHour: string;
+  allowOnlineBooking?: boolean;
+  zaloContact?: string | null;
   sportTypes: string[];
+}
+
+export interface CourtBlockDto {
+  id: string;
+  venueId: string;
+  courtId?: string | null;
+  courtName: string;
+  startTime: string;
+  endTime: string;
+  blockType: string;
+  reason?: string | null;
+  createdAt: string;
+}
+
+export interface CreateCourtBlockDto {
+  courtId?: string | null;
+  startTime: string;
+  endTime: string;
+  blockType?: string;
+  reason?: string;
 }
 
 export interface CourtDto {

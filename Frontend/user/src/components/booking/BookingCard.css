@@ -163,6 +163,29 @@
   background-color: #10b981;
 }
 
+.booking-btn-cancel {
+  background-color: #ef4444;
+}
+
+.booking-btn-invoice {
+  background-color: #334155;
+}
+
+.booking-card-cancel-reason {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  font-size: 13px;
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.booking-card-cancel-reason span {
+  font-weight: 400;
+}
+
 .booking-card-price-container {
   display: flex;
   flex-direction: column;

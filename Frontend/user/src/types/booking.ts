@@ -1,4 +1,4 @@
-export type SlotStatus = 'AVAILABLE' | 'HELD_BY_ME' | 'HELD_BY_OTHER' | 'BOOKED';
+export type SlotStatus = 'AVAILABLE' | 'HELD_BY_ME' | 'HELD_BY_OTHER' | 'BOOKED' | 'BLOCKED';
 
 export interface TimeSlotDto {
   startTime: string;
@@ -47,7 +47,7 @@ export interface SlotAvailabilityEventDto {
   endTime: string;
   userId?: string | null;
   holdExpiresAt?: string | null;
-  eventType: 'HELD' | 'RELEASED' | 'BOOKED' | 'CANCELLED';
+  eventType: 'HELD' | 'RELEASED' | 'BOOKED' | 'CANCELLED' | 'BLOCKED';
 }
 
 export interface CreateBookingDto {
@@ -78,9 +78,55 @@ export interface BookingDto {
   createdAt: string;
   bookerName: string;
   bookerPhone: string;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  note?: string | null;
+  cancelReason?: string | null;
+  createdByOwnerId?: string | null;
+  monthlyContractId?: string | null;
   orderNumber: number;
   hasMatch: boolean;
   bookingType?: string;
+}
+
+export interface InvoicePosItemDto {
+  posOrderId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  orderStatus: string;
+}
+
+export interface BookingInvoiceDto {
+  bookingId: string;
+  orderNumber: number;
+  venueId: string;
+  venueName: string;
+  venueAddress: string;
+  venuePhone?: string | null;
+  venueBankName?: string | null;
+  venueBankAccountNumber?: string | null;
+  venueBankAccountName?: string | null;
+  venueBankQrUrl?: string | null;
+  courtId: string;
+  courtName: string;
+  startTime: string;
+  endTime: string;
+  customerName: string;
+  customerPhone: string;
+  note?: string | null;
+  status: string;
+  cancelReason?: string | null;
+  receiptUrl?: string | null;
+  monthlyContractId?: string | null;
+  basePrice: number;
+  discountAmount: number;
+  courtAmount: number;
+  posItems: InvoicePosItemDto[];
+  posAmount: number;
+  grandTotal: number;
+  createdAt: string;
 }
 
 export interface OwnerDashboardStatsDto {

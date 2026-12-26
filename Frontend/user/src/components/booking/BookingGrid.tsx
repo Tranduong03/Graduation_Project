@@ -7,7 +7,7 @@ interface TimeSlot {
   endTime: string;
   price: number;
   isAvailable: boolean;
-  slotStatus?: 'AVAILABLE' | 'HELD_BY_ME' | 'HELD_BY_OTHER' | 'BOOKED';
+  slotStatus?: 'AVAILABLE' | 'HELD_BY_ME' | 'HELD_BY_OTHER' | 'BOOKED' | 'BLOCKED';
   holdExpiresAt?: string | null;
 }
 
@@ -65,6 +65,9 @@ export default function BookingGrid({
   };
 
   const getSlotStatus = (slot: TimeSlot) => {
+    if (slot.slotStatus === 'BLOCKED') {
+      return 'locked';
+    }
     if (slot.slotStatus === 'HELD_BY_OTHER' || slot.slotStatus === 'BOOKED') {
       return 'booked';
     }
@@ -230,7 +233,9 @@ export default function BookingGrid({
                 onClick={() => canSelect && onSlotClick(court.courtId, court.courtName, slot)}
                 title={isPastSlot 
                   ? (status === 'booked' ? 'Đã được đặt (Giờ đã qua)' : 'Không thể đặt giờ đã qua') 
-                  : (slot.isAvailable ? `Giá: ${slot.price.toLocaleString('vi-VN')}đ` : 'Đã được đặt')}
+                  : status === 'locked'
+                    ? 'Khung giờ đang bị chủ sân khóa'
+                    : (slot.isAvailable ? `Giá: ${slot.price.toLocaleString('vi-VN')}đ` : 'Đã được đặt')}
               >
                 <div className="slot-inner" />
               </td>

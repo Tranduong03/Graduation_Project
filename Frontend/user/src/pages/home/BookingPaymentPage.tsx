@@ -13,6 +13,7 @@ import {
   Phone,
   QrCode,
   Trophy,
+  Upload,
   Users,
 } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
@@ -21,6 +22,7 @@ import PaymentExpiredView from '../../components/booking/PaymentExpiredView';
 import BookingSuccessView from '../../components/booking/BookingSuccessView';
 import { useConfirmBookingPayment } from '../../hooks/mutations/useBookingMutations';
 import { bookingService } from '../../services/bookingService';
+import { mediaService } from '../../services/mediaService';
 import { useToast } from '../../context/ToastContext';
 import type { BookingDto } from '../../types/booking';
 import { getApiErrorMessage } from '../../types';
@@ -61,6 +63,8 @@ export default function BookingPaymentPage() {
   const [loading, setLoading] = useState<boolean>(!navState?.bookings?.length && Boolean(bookingId));
   const [isDetailsExpanded, setIsDetailsExpanded] = useState<boolean>(true);
   const [copiedAccount, setCopiedAccount] = useState<boolean>(false);
+  const [receiptUrl, setReceiptUrl] = useState<string>('');
+  const [uploadingReceipt, setUploadingReceipt] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'paying' | 'expired' | 'success'>('paying');
 
   useEffect(() => {
@@ -170,11 +174,32 @@ export default function BookingPaymentPage() {
     document.body.removeChild(link);
   };
 
+  const handleUploadReceipt = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingReceipt(true);
+    try {
+      const uploaded = await mediaService.uploadImage(file);
+      setReceiptUrl(uploaded.url);
+      toast.success('Đã tải ảnh hóa đơn chuyển khoản lên hệ thống!');
+    } catch (error: unknown) {
+      toast.error('Không thể tải ảnh hóa đơn: ' + getApiErrorMessage(error));
+    } finally {
+      setUploadingReceipt(false);
+    }
+  };
+
   const handleConfirmTransfer = async () => {
     if (bookings.length === 0) return;
+    if (!receiptUrl.trim()) {
+      toast.warning('Vui lòng tải lên hình ảnh hóa đơn chuyển khoản để khóa sân!');
+      return;
+    }
     try {
       await Promise.all(
-        bookings.map((b) => confirmPaymentMutation.mutateAsync({ bookingId: b.id })),
+        bookings.map((b) =>
+          confirmPaymentMutation.mutateAsync({ bookingId: b.id, receiptUrl: receiptUrl.trim() }),
+        ),
       );
       setViewMode('success');
     } catch (error: unknown) {
@@ -410,6 +435,41 @@ export default function BookingPaymentPage() {
                 DAT SAN #{primaryBooking.orderNumber || primaryBooking.id.slice(0, 6).toUpperCase()}
               </strong>
             </div>
+
+            <div className={styles.receiptUploadBox}>
+              <div className={styles.receiptUploadTitle}>
+                Ảnh bill chuyển khoản <span className={styles.requiredMark}>*</span>
+              </div>
+              <p className={styles.receiptUploadHint}>
+                Tải ảnh biên lai chuyển khoản để khóa khung giờ sân và gửi chủ sân kiểm tra duyệt đơn.
+              </p>
+              <label className={styles.uploadLabel}>
+                <Upload size={16} />
+                <span>
+                  {uploadingReceipt
+                    ? 'Đang tải ảnh lên...'
+                    : receiptUrl
+                      ? 'Đổi ảnh hóa đơn khác'
+                      : 'Chọn ảnh biên lai chuyển khoản'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleUploadReceipt}
+                  disabled={uploadingReceipt}
+                  className={styles.hiddenFileInput}
+                />
+              </label>
+              {receiptUrl && (
+                <div className={styles.receiptPreviewWrap}>
+                  <img
+                    src={receiptUrl}
+                    alt="Ảnh biên lai chuyển khoản"
+                    className={styles.receiptPreviewImg}
+                  />
+                </div>
+              )}
+            </div>
           </section>
         </div>
 
@@ -428,10 +488,14 @@ export default function BookingPaymentPage() {
           <button
             type="button"
             onClick={handleConfirmTransfer}
-            disabled={confirmPaymentMutation.isPending}
+            disabled={confirmPaymentMutation.isPending || uploadingReceipt || !receiptUrl}
             className={styles.confirmBtn}
           >
-            {confirmPaymentMutation.isPending ? 'Đang xác nhận...' : 'Tiếp tục thanh toán'}
+            {confirmPaymentMutation.isPending
+              ? 'Đang xác nhận...'
+              : receiptUrl
+                ? 'Xác nhận đã chuyển khoản & khóa sân'
+                : 'Vui lòng tải ảnh bill chuyển khoản'}
           </button>
         </footer>
       </div>

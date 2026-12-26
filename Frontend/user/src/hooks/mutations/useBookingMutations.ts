@@ -53,8 +53,8 @@ export const useConfirmBookingPayment = () => {
 export const useUpdateBookingStatus = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ bookingId, status }: { bookingId: string; status: string }) =>
-      bookingService.updateOwnerBookingStatus(bookingId, status),
+    mutationFn: ({ bookingId, status, cancelReason }: { bookingId: string; status: string; cancelReason?: string }) =>
+      bookingService.updateOwnerBookingStatus(bookingId, status, cancelReason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.ownerBookings });
       queryClient.invalidateQueries({ queryKey: queryKeys.ownerStats });

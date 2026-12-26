@@ -3,9 +3,12 @@ import OwnerLayout from './OwnerLayout';
 import { useOwnerBookings } from '../../hooks/queries/useBookingQueries';
 import { useUpdateBookingStatus } from '../../hooks/mutations/useBookingMutations';
 import BookingCard2 from '../../components/booking/BookingCard2';
+import BookingInvoiceModal from '../../components/booking/BookingInvoiceModal';
 import OwnerBookingToolbar from '../../components/owner/OwnerBookingToolbar';
 import { TabUnderline } from '../../components/ui/AnimatedTabs';
 import { useOwnerBookingFilterSort } from '../../hooks/useOwnerBookingFilterSort';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../types';
 import type { BookingDto } from '../../types/booking';
 import './owner.css';
 
@@ -20,17 +23,22 @@ const STATUS_TABS = [
 ] as const;
 
 export default function OwnerBookingsPage() {
+  const { toast } = useToast();
   const { data: bookingsData, isLoading } = useOwnerBookings();
   const updateStatusMutation = useUpdateBookingStatus();
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
+  const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState<string>('');
+  const [invoiceBookingId, setInvoiceBookingId] = useState<string | null>(null);
 
   const statusPredicate = useCallback(
     (b: BookingDto) => {
+      const isFixed = Boolean(b.monthlyContractId) || (b.bookingType || '').toUpperCase() === 'FIXED';
       if (filterStatus === 'DAILY') {
-        return (b.bookingType || 'DAILY').toUpperCase() === 'DAILY' && b.status === 'PENDING';
+        return !isFixed && b.status === 'PENDING';
       }
       if (filterStatus === 'FIXED') {
-        return (b.bookingType || '').toUpperCase() === 'FIXED';
+        return isFixed;
       }
       if (filterStatus === 'PENDING') {
         return b.status === 'PENDING';
@@ -53,8 +61,34 @@ export default function OwnerBookingsPage() {
     setIsSortOpen,
   } = useOwnerBookingFilterSort(bookingsData, statusPredicate);
 
-  const handleUpdateStatus = (id: string, status: string) => {
-    updateStatusMutation.mutate({ bookingId: id, status });
+  const handleConfirm = (id: string) => {
+    updateStatusMutation.mutate(
+      { bookingId: id, status: 'CONFIRMED' },
+      {
+        onSuccess: () => toast.success('Đã duyệt đơn đặt sân thành công!'),
+        onError: (err) => toast.error(getApiErrorMessage(err)),
+      },
+    );
+  };
+
+  const handleSubmitCancel = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cancellingBookingId) return;
+    if (!cancelReason.trim()) {
+      toast.warning('Vui lòng nhập lý do hủy đơn đặt sân!');
+      return;
+    }
+    updateStatusMutation.mutate(
+      { bookingId: cancellingBookingId, status: 'CANCELLED', cancelReason: cancelReason.trim() },
+      {
+        onSuccess: () => {
+          toast.success('Đã hủy đơn và trả lại khung giờ trống.');
+          setCancellingBookingId(null);
+          setCancelReason('');
+        },
+        onError: (err) => toast.error(getApiErrorMessage(err)),
+      },
+    );
   };
 
   return (
@@ -112,30 +146,76 @@ export default function OwnerBookingsPage() {
             {sortedBookings.map((b, idx) => {
               const isPending = b.status === 'PENDING';
               const isConfirmed = b.status === 'CONFIRMED';
+              const isCancelled = b.status === 'CANCELLED';
 
               return (
                 <BookingCard2
                   key={b.id}
                   booking={{
                     id: b.id,
-                    customerName: b.bookerName || 'Khách vãng lai',
+                    customerName: b.customerName || b.bookerName || 'Khách vãng lai',
+                    customerPhone: b.customerPhone || b.bookerPhone || undefined,
                     courtName: b.courtName,
                     startTime: b.startTime,
                     endTime: b.endTime,
-                    bookingType: b.bookingType || 'DAILY',
+                    bookingType: b.monthlyContractId ? 'FIXED' : (b.bookingType || 'DAILY'),
                     paymentStatus: isConfirmed ? 'PAID' : 'UNPAID',
                     isExpiringSoon: false,
                     orderNumber: b.orderNumber,
                     status: b.status,
+                    receiptUrl: b.receiptUrl,
+                    cancelReason: b.cancelReason,
                   }}
                   index={idx}
-                  onConfirm={isPending ? (id) => handleUpdateStatus(id, 'CONFIRMED') : undefined}
+                  onConfirm={isPending ? handleConfirm : undefined}
+                  onCancel={!isCancelled ? (id) => { setCancellingBookingId(id); setCancelReason(''); } : undefined}
+                  onViewInvoice={(id) => setInvoiceBookingId(id)}
                   isConfirming={updateStatusMutation.isPending}
                 />
               );
             })}
           </div>
         )}
+
+        {cancellingBookingId && (
+          <div className="owner-cancel-modal-overlay" role="dialog" aria-modal="true">
+            <form className="owner-cancel-modal-box" onSubmit={handleSubmitCancel}>
+              <h3 className="owner-cancel-modal-title">Hủy đơn đặt sân</h3>
+              <p className="owner-cancel-modal-desc">
+                Khung giờ sẽ được mở lại cho khách khác đặt. Lý do hủy sẽ hiển thị trong lịch sử đơn của khách.
+              </p>
+              <textarea
+                rows={3}
+                className="owner-cancel-modal-textarea"
+                placeholder="Nhập lý do hủy đơn (bắt buộc)..."
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                required
+              />
+              <div className="owner-cancel-modal-actions">
+                <button
+                  type="button"
+                  className="owner-cancel-modal-close"
+                  onClick={() => setCancellingBookingId(null)}
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  className="owner-cancel-modal-submit"
+                  disabled={updateStatusMutation.isPending}
+                >
+                  {updateStatusMutation.isPending ? 'Đang hủy...' : 'Xác nhận hủy đơn'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        <BookingInvoiceModal
+          bookingId={invoiceBookingId}
+          onClose={() => setInvoiceBookingId(null)}
+        />
       </div>
     </OwnerLayout>
   );

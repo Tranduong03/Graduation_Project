@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useMyBookings } from '../../hooks/queries/useBookingQueries';
 import { useCreateMatch } from '../../hooks/mutations/useMatchMutations';
 import { useCreateReview } from '../../hooks/mutations/useReviewMutations';
+import { bookingService } from '../../services/bookingService';
+import { queryKeys } from '../../hooks/queryKeys';
 import { CircleDollarSign, Star, Calendar } from 'lucide-react';
 import SubPageHeader from '../../components/common/SubPageHeader';
 import BookingCard, { type BookingCardItem } from '../../components/booking/BookingCard';
+import CancelBookingNoticeModal from '../../components/booking/CancelBookingNoticeModal';
+import BookingInvoiceModal from '../../components/booking/BookingInvoiceModal';
 import { useToast } from '../../context/ToastContext';
 import { getApiErrorMessage, type BookingDto } from '../../types';
 import './profile.css';
 
 export default function MyBookingsPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const token = localStorage.getItem('token');
   const { data: bookingsData, isLoading: queryLoading } = useMyBookings();
@@ -62,6 +68,27 @@ export default function MyBookingsPage() {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const createReviewMutation = useCreateReview();
+
+  // State quản lý Modal Thông báo hủy đặt lịch & Hóa đơn
+  const [showCancelNotice, setShowCancelNotice] = useState(false);
+  const [invoiceBookingId, setInvoiceBookingId] = useState<string | null>(null);
+
+  const handleCancelClick = async (booking: BookingCardItem) => {
+    const canSelfCancel =
+      booking.status === 'HOLDING' && !booking.createdByOwnerId && !booking.monthlyContractId;
+    if (!canSelfCancel) {
+      setShowCancelNotice(true);
+      return;
+    }
+    try {
+      await bookingService.cancelBooking(booking.id);
+      toast.success('Đã hủy giữ chỗ đơn đặt sân.');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myBookings });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.venueAvailabilityAll });
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error));
+    }
+  };
 
   const handlePayNow = (bookingId: string) => {
     navigate(`/booking-payment/${bookingId}`);
@@ -171,11 +198,22 @@ export default function MyBookingsPage() {
                 onPayNow={handlePayNow}
                 onCreateMatch={handleOpenCreateMatchModal}
                 onReview={handleOpenReviewModal}
+                onCancelClick={handleCancelClick}
+                onViewInvoice={(id) => setInvoiceBookingId(id)}
                 isPaying={false}
               />
             ))}
           </div>
         )}
+
+        <CancelBookingNoticeModal
+          open={showCancelNotice}
+          onClose={() => setShowCancelNotice(false)}
+        />
+        <BookingInvoiceModal
+          bookingId={invoiceBookingId}
+          onClose={() => setInvoiceBookingId(null)}
+        />
 
         {/* Modal Tạo Kèo Đấu */}
         {selectedBooking && (

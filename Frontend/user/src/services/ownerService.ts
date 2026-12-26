@@ -1,7 +1,9 @@
 import axiosClient from '../api/axiosClient';
 import type { ApiMessageResponse, ApiResponse } from '../types/api';
 import type {
+  CourtBlockDto,
   CourtDto,
+  CreateCourtBlockDto,
   CreateCourtDto,
   OwnerOnboardingPayload,
   OwnerOnboardingStatusDto,
@@ -43,6 +45,31 @@ export const ownerService = {
     return axiosClient
       .put(`/owner/venues/${venueId}`, data)
       .then((res) => (res as unknown as ApiResponse<OwnerVenueDto>).data);
+  },
+
+  updateOnlineBookingSetting: (
+    venueId: string,
+    data: { allowOnlineBooking: boolean; zaloContact?: string | null },
+  ): Promise<OwnerVenueDto> => {
+    return axiosClient
+      .patch(`/owner/venues/${venueId}/booking-settings`, data)
+      .then((res) => (res as unknown as ApiResponse<OwnerVenueDto>).data);
+  },
+
+  getCourtBlocks: (venueId: string, from?: string, to?: string): Promise<CourtBlockDto[]> => {
+    return axiosClient
+      .get(`/owner/venues/${venueId}/blocks`, { params: { from, to } })
+      .then((res) => (res as unknown as ApiResponse<CourtBlockDto[]>).data);
+  },
+
+  createCourtBlock: (venueId: string, data: CreateCourtBlockDto): Promise<CourtBlockDto> => {
+    return axiosClient
+      .post(`/owner/venues/${venueId}/blocks`, data)
+      .then((res) => (res as unknown as ApiResponse<CourtBlockDto>).data);
+  },
+
+  deleteCourtBlock: (venueId: string, blockId: string): Promise<void> => {
+    return axiosClient.delete(`/owner/venues/${venueId}/blocks/${blockId}`).then(() => undefined);
   },
 
   addVenueImage: (venueId: string, data: { imageUrl: string; imageType: string }): Promise<VenueImageDto> => {

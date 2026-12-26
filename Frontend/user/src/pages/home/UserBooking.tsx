@@ -52,7 +52,7 @@ export default function UserBooking() {
     date: selectedDate,
     onRemoteEvents: (events: SlotAvailabilityEventDto[]) => {
       const blockingEvents = events.filter(
-        (e) => e.eventType === 'HELD' || e.eventType === 'BOOKED',
+        (e) => e.eventType === 'HELD' || e.eventType === 'BOOKED' || e.eventType === 'BLOCKED',
       );
       if (blockingEvents.length === 0) return;
 
@@ -79,7 +79,14 @@ export default function UserBooking() {
     setSelectedSlots([]);
   }
 
+  const isOnlineBookingEnabled = venue?.allowOnlineBooking !== false;
+  const contactZaloOrPhone = venue?.zaloContact || venue?.contactPhone || '';
+
   const handleSlotClick = (courtId: string, courtName: string, slot: TimeSlotDto) => {
+    if (!isOnlineBookingEnabled) {
+      toast.info('Sân hiện tắt đặt lịch trực tuyến. Vui lòng liên hệ Zalo / SĐT để đặt sân.');
+      return;
+    }
     setSelectedSlots((prev) => {
       const isAlreadySelected = prev.some(
         (s) => s.courtId === courtId && s.startTime === slot.startTime
@@ -305,10 +312,22 @@ export default function UserBooking() {
 
         {/* Warning Banner block */}
         <div className="booking-warning-banner">
-          <span className="warning-label">Lưu ý: </span>
-          <span className="warning-text">
-            Nếu bạn cần đặt lịch cố định vui lòng liên hệ: {venue?.contactPhone || 'SĐT liên hệ'} để được hỗ trợ
-          </span>
+          {isOnlineBookingEnabled ? (
+            <>
+              <span className="warning-label">Lưu ý: </span>
+              <span className="warning-text">
+                Nếu bạn cần đặt lịch cố định vui lòng liên hệ: {venue?.contactPhone || 'SĐT liên hệ'} để được hỗ trợ
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="warning-label">Tắt đặt lịch online: </span>
+              <span className="warning-text">
+                Bạn chỉ có thể xem khung giờ trống trên lưới. Vui lòng liên hệ trực tiếp qua Zalo / SĐT:{' '}
+                <strong>{contactZaloOrPhone || 'Chưa cập nhật'}</strong> để đặt sân.
+              </span>
+            </>
+          )}
         </div>
 
         {/* Horizontal Date Picker Carousel */}
@@ -419,13 +438,24 @@ export default function UserBooking() {
 
           {/* Action Button */}
           <div className="booking-confirm-btn-wrapper">
-            <button
-              onClick={handleBookNext}
-              disabled={selectedSlots.length === 0 || holdSlotsMutation.isPending}
-              className="booking-confirm-btn"
-            >
-              {holdSlotsMutation.isPending ? 'ĐANG GIỮ CHỖ...' : 'TIẾP THEO'}
-            </button>
+            {isOnlineBookingEnabled ? (
+              <button
+                onClick={handleBookNext}
+                disabled={selectedSlots.length === 0 || holdSlotsMutation.isPending}
+                className="booking-confirm-btn"
+              >
+                {holdSlotsMutation.isPending ? 'ĐANG GIỮ CHỖ...' : 'TIẾP THEO'}
+              </button>
+            ) : (
+              <a
+                href={contactZaloOrPhone ? `https://zalo.me/${contactZaloOrPhone.replace(/\D/g, '')}` : '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="booking-confirm-btn"
+              >
+                LIÊN HỆ ZALO / SĐT ({contactZaloOrPhone || 'CHỦ SÂN'})
+              </a>
+            )}
           </div>
         </div>
       </div>

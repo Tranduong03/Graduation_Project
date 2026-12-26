@@ -109,8 +109,10 @@
 /* Action Column */
 .booking-card2-action-col {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: center;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -119,13 +121,49 @@
   color: #ffffff;
   border: none;
   border-radius: 4px;
-  padding: 8px 20px;
-  font-size: 13px;
-  font-weight: 200;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   letter-spacing: 0.5px;
   transition: background-color 0.2s, transform 0.1s;
+}
+
+.booking-card2-btn-cancel {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.booking-card2-btn-invoice {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.booking-card2-receipt-link {
+  color: #fde047;
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.booking-card2-cancel-note {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #fecaca;
 }
 
 .booking-card2-btn-confirm:hover:not(:disabled) {
