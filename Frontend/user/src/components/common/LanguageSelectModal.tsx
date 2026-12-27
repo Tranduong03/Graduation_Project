@@ -1,5 +1,5 @@
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
 import './LanguageSelectModal.css';
 
 interface LanguageSelectModalProps {
@@ -8,45 +8,49 @@ interface LanguageSelectModalProps {
 }
 
 export default function LanguageSelectModal({ isOpen, onClose }: LanguageSelectModalProps) {
-  const { i18n } = useTranslation();
+  const [showEnglishNotice, setShowEnglishNotice] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleLanguageChange = (lng: string) => {
-    i18n.changeLanguage(lng);
+  const handleCloseAll = () => {
+    setShowEnglishNotice(false);
     onClose();
   };
 
   const modalContent = (
-    <div 
-      onClick={onClose}
-      className="lang-modal-overlay"
-    >
-      <div 
-        onClick={(e) => e.stopPropagation()}
-        className="lang-modal-box"
-      >
-        {/* Vietnamese Option */}
-        <button
-          onClick={() => handleLanguageChange('vi')}
-          className="lang-modal-btn"
+    <div onClick={handleCloseAll} className="lang-modal-overlay">
+      {showEnglishNotice ? (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          onClick={(e) => e.stopPropagation()}
+          className="lang-notice-box"
         >
-          <span className="lang-modal-code">VN</span>
-          <span className="lang-modal-name">Tiếng Việt</span>
-        </button>
+          <p className="lang-notice-message">Ngôn ngữ Tiếng Anh sẽ sớm cập nhật</p>
+          <button type="button" onClick={handleCloseAll} className="lang-notice-confirm-btn">
+            Đồng ý
+          </button>
+        </div>
+      ) : (
+        <div onClick={(e) => e.stopPropagation()} className="lang-modal-box">
+          {/* Vietnamese Option */}
+          <button type="button" onClick={handleCloseAll} className="lang-modal-btn">
+            <span className="lang-modal-name">Tiếng Việt</span>
+          </button>
 
-        {/* Divider */}
-        <div className="lang-modal-divider" />
+          {/* Divider */}
+          <div className="lang-modal-divider" />
 
-        {/* English Option */}
-        <button
-          onClick={() => handleLanguageChange('en')}
-          className="lang-modal-btn"
-        >
-          <span className="lang-modal-code">GB</span>
-          <span className="lang-modal-name">English</span>
-        </button>
-      </div>
+          {/* English Option */}
+          <button
+            type="button"
+            onClick={() => setShowEnglishNotice(true)}
+            className="lang-modal-btn"
+          >
+            <span className="lang-modal-name">English</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 

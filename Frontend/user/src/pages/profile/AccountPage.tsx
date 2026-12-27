@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react';
 import { ChevronRight, CalendarDays, Info, ShieldCheck, Sparkles, Languages } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import MainLayout from '../../components/layout/MainLayout';
-import { useTranslation } from 'react-i18next';
 import LanguageSelectModal from '../../components/common/LanguageSelectModal';
 import { useToast } from '../../context/ToastContext';
 
 export default function AccountPage() {
   const navigate = useNavigate();
-  const { i18n } = useTranslation();
   const { toast } = useToast();
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
 
@@ -92,9 +90,7 @@ export default function AccountPage() {
               <div className="menu-icon">
                 <Languages size={24} />
               </div>
-              <span className="menu-text">
-                {i18n.language.startsWith('vi') ? 'Ngôn ngữ - Tiếng Việt' : 'Language - English'}
-              </span>
+              <span className="menu-text">Ngôn ngữ - Tiếng Việt</span>
               <ChevronRight className="menu-chevron" size={20} />
             </div>
           </div>
