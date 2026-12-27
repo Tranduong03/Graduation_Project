@@ -46,6 +46,7 @@ public static class ErrorCodes
     public const string BookingCancelUnpaidOnly = "BOOKING_CANCEL_UNPAID_ONLY";
     public const string BookingInvalidStatus = "BOOKING_INVALID_STATUS";
     public const string BookingReceiptRequired = "BOOKING_RECEIPT_REQUIRED";
+    public const string BookingReceiptUrlInvalid = "BOOKING_RECEIPT_URL_INVALID";
     public const string BookingCancelReasonRequired = "BOOKING_CANCEL_REASON_REQUIRED";
     public const string BookingOnlineDisabled = "BOOKING_ONLINE_DISABLED";
     public const string BookingSlotBlocked = "BOOKING_SLOT_BLOCKED";
@@ -73,6 +74,7 @@ public static class ErrorCodes
     public const string MatchAlreadyCompleted = "MATCH_ALREADY_COMPLETED";
     public const string MatchCriteriaNotMet = "MATCH_CRITERIA_NOT_MET";
     public const string MatchAttendanceNotAllowed = "MATCH_ATTENDANCE_NOT_ALLOWED";
+    public const string MatchCompleteTooEarly = "MATCH_COMPLETE_TOO_EARLY";
 
     // Owner Venue
     public const string OwnerVenueNotFound = "OWNER_VENUE_NOT_FOUND";

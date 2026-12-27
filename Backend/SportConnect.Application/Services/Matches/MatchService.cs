@@ -535,7 +535,7 @@ public class MatchService : IMatchService
         {
             throw new BadRequestException(
                 "Chưa đến giờ bắt đầu kèo đấu, không thể chốt hoàn tất sớm.",
-                ErrorCodes.MatchAttendanceNotAllowed);
+                ErrorCodes.MatchCompleteTooEarly);
         }
 
         var matchPlayers = (await _unitOfWork.ReadRepository<MatchPlayer>()

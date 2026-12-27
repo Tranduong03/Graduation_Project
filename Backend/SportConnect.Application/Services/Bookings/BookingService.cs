@@ -483,7 +483,7 @@ public class BookingService : IBookingService
         {
             throw new BadRequestException(
                 "Đường dẫn ảnh hóa đơn chuyển khoản không hợp lệ (chỉ chấp nhận URL http/https).",
-                ErrorCodes.BookingReceiptRequired);
+                ErrorCodes.BookingReceiptUrlInvalid);
         }
 
         booking.Status = "PENDING";

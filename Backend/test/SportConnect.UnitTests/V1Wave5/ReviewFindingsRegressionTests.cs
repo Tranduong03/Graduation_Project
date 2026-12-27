@@ -1,8 +1,10 @@
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SportConnect.Application.DTOs.Admin;
+using SportConnect.Application.DTOs.Common;
 using SportConnect.Application.DTOs.Owner;
 using SportConnect.Application.DTOs.Public;
 using SportConnect.Application.DTOs.User;
@@ -414,7 +416,7 @@ public class ReviewFindingsRegressionTests
 
         // Cannot complete future match early to farm TrustScore
         var earlyEx = await Assert.ThrowsAsync<BadRequestException>(() => service.CompleteMatchAsync(futureMatch.Id, host.Id));
-        earlyEx.ErrorCode.Should().Be(ErrorCodes.MatchAttendanceNotAllowed);
+        earlyEx.ErrorCode.Should().Be(ErrorCodes.MatchCompleteTooEarly);
 
         // Cannot approve a REJECTED player
         await Assert.ThrowsAsync<BadRequestException>(() => service.ApproveJoinRequestAsync(futureMatch.Id, host.Id, p1.Id));
@@ -470,5 +472,18 @@ public class ReviewFindingsRegressionTests
 
         var recs = (await recService.GetMatchRecommendationsAsync(viewer.Id)).ToList();
         recs.Should().NotContain(r => r.Match.Id == hiddenMatch.Id);
+    }
+
+    // Live QA Agent 1 Bug: ApiResponse<int> (GET /api/notifications/unread-count) threw 500 in System.Text.Json
+    [Fact]
+    public void ApiResponse_WithValueTypeInt_SerializesCleanlyIncludingZero()
+    {
+        var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        var zeroJson = JsonSerializer.Serialize(ApiResponse<int>.Ok(0), opts);
+        var fiveJson = JsonSerializer.Serialize(ApiResponse<int>.Ok(5), opts);
+
+        zeroJson.Should().Contain("\"isSuccess\":true").And.Contain("\"data\":0");
+        fiveJson.Should().Contain("\"isSuccess\":true").And.Contain("\"data\":5");
     }
 }
