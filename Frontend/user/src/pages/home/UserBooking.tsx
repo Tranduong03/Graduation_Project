@@ -7,6 +7,7 @@ import { useVenueAvailability } from '../../hooks/queries/useBookingQueries';
 import { useHoldSlots } from '../../hooks/mutations/useBookingMutations';
 import { useBookingRealtime } from '../../hooks/useBookingRealtime';
 import BookingGrid from '../../components/booking/BookingGrid';
+import VenuePricingOverlay from '../../components/booking/VenuePricingOverlay';
 import { useToast } from '../../context/ToastContext';
 import { getApiErrorMessage } from '../../types';
 import type { SlotAvailabilityEventDto, TimeSlotDto } from '../../types/booking';
@@ -40,9 +41,10 @@ export default function UserBooking() {
   }[]>([]);
 
   const [isSummaryExpanded, setIsSummaryExpanded] = useState(true);
+  const [showPricingView, setShowPricingView] = useState(false);
 
   // API Queries & Mutations
-  const { data: venue } = usePublicVenueDetail(venueId || '');
+  const { data: venue, isLoading: loadingVenue } = usePublicVenueDetail(venueId || '');
   const { data: courtsAvailability = [], isLoading: loadingAvailability } = useVenueAvailability(venueId || '', selectedDate);
   const { data: sportsCategories = [] } = useSportCategories();
   const holdSlotsMutation = useHoldSlots();
@@ -301,12 +303,13 @@ export default function UserBooking() {
 
           {/* Bottom Row: Link */}
           <div className="booking-header-link-row">
-            <a
-              onClick={() => navigate(`/venue/${venueId}`)}
+            <button
+              type="button"
+              onClick={() => setShowPricingView(true)}
               className="booking-header-link"
             >
-              Xem sân & bảng giá
-            </a>
+              Xem sân &amp; bảng giá
+            </button>
           </div>
         </div>
 
@@ -459,6 +462,14 @@ export default function UserBooking() {
           </div>
         </div>
       </div>
+
+      {showPricingView && (
+        <VenuePricingOverlay
+          venue={venue}
+          isLoading={loadingVenue}
+          onClose={() => setShowPricingView(false)}
+        />
+      )}
     </MainLayout>
   );
 }

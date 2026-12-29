@@ -27,6 +27,7 @@ const UserProfile = lazy(() => import('./pages/profile/UserProfile'));
 const SettingsPage = lazy(() => import('./pages/profile/SettingsPage'));
 const ChangePasswordPage = lazy(() => import('./pages/profile/ChangePasswordPage'));
 const MyBookingsPage = lazy(() => import('./pages/profile/MyBookingsPage'));
+const UserBookingDetailPage = lazy(() => import('./pages/profile/UserBookingDetailPage'));
 const MemberPage = lazy(() => import('./pages/profile/MemberPage'));
 const FeedbackPage = lazy(() => import('./pages/profile/FeedbackPage'));
 const MyFeedbacksPage = lazy(() => import('./pages/profile/MyFeedbacksPage'));
@@ -49,7 +50,6 @@ const OwnerMonthlyBookingsPage = lazy(() => import('./pages/owner/subfeatures/Ow
 const CreateCourtPage = lazy(() => import('./pages/owner/CreateCourtPage'));
 
 // General/Home pages
-const VenueDetailPage = lazy(() => import('./pages/home/VenueDetailPage'));
 const UserBooking = lazy(() => import('./pages/home/UserBooking'));
 const BookingConfirmPage = lazy(() => import('./pages/home/BookingConfirmPage'));
 const BookingPaymentPage = lazy(() => import('./pages/home/BookingPaymentPage'));
@@ -176,7 +176,6 @@ function AppRoutes() {
           <Route path="/" element={withTransition(HomePage)} />
           <Route path="/map" element={withTransition(MapPage)} />
           <Route path="/explore" element={withTransition(ExplorePage)} />
-          <Route path="/venue/:id" element={withTransition(VenueDetailPage)} />
           <Route path="/UserBooking" element={withTransition(UserBooking)} />
           <Route path="/UserBooking/confirm" element={withTransition(BookingConfirmPage)} />
           <Route path="/booking-payment" element={withTransition(BookingPaymentPage)} />
@@ -194,6 +193,7 @@ function AppRoutes() {
           <Route element={<ProtectedRoute />}>
             <Route path="/me" element={withTransition(MePage)} />
             <Route path="/reservedBooking" element={withTransition(MyBookingsPage)} />
+            <Route path="/uBookingDetails" element={withTransition(UserBookingDetailPage)} />
             <Route path="/UserProfile" element={withTransition(UserProfile)} />
             <Route path="/member" element={withTransition(MemberPage)} />
             <Route path="/notifications" element={withTransition(NotificationsPage)} />

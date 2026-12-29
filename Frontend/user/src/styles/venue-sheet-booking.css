@@ -968,9 +968,15 @@
 }
 
 .booking-header-link {
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  font: inherit;
   color: #ffec88;
   text-decoration: underline;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .booking-warning-banner .warning-label {

@@ -8,6 +8,7 @@ using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
 using SportConnect.Core.Utilities;
+using MatchEntity = SportConnect.Core.Entities.Match;
 
 namespace SportConnect.Application.Services.Bookings;
 
@@ -615,6 +616,16 @@ public class BookingService : IBookingService
         var posAmount = posItems.Sum(i => i.LineTotal);
         var basePrice = booking.TotalPrice + booking.DiscountAmount;
 
+        var matchRepo = _unitOfWork.ReadRepository<MatchEntity>();
+        var linkedMatch = matchRepo == null
+            ? null
+            : (await matchRepo.FindAsync(m => m.BookingId == booking.Id && m.Status != MatchStatuses.Cancelled))
+                .FirstOrDefault();
+
+        var resolvedSportType = !string.IsNullOrWhiteSpace(court.SportType)
+            ? court.SportType
+            : venue.SportTypes?.FirstOrDefault() ?? string.Empty;
+
         return new BookingInvoiceDto
         {
             BookingId = booking.Id,
@@ -629,15 +640,20 @@ public class BookingService : IBookingService
             VenueBankQrUrl = venue.BankQrUrl,
             CourtId = court.Id,
             CourtName = court.CourtName,
+            SportType = resolvedSportType,
             StartTime = booking.StartTime,
             EndTime = booking.EndTime,
             CustomerName = booking.CustomerName ?? booker?.FullName ?? booker?.Username ?? "Khách vãng lai",
             CustomerPhone = booking.CustomerPhone ?? booker?.Phone ?? string.Empty,
+            CustomerAvatarUrl = booker?.AvatarUrl,
             Note = booking.Note,
             Status = booking.Status,
             CancelReason = booking.CancelReason,
             ReceiptUrl = booking.ReceiptUrl,
             MonthlyContractId = booking.MonthlyContractId,
+            CreatedByOwner = booking.CreatedByOwnerId.HasValue,
+            HasMatch = linkedMatch != null,
+            MatchId = linkedMatch?.Id,
             BasePrice = basePrice,
             DiscountAmount = booking.DiscountAmount,
             CourtAmount = booking.TotalPrice,

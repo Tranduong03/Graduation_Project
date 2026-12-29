@@ -326,6 +326,9 @@ public class Wave2BookingAndCourtBlockTests
 
         invoice.BookingId.Should().Be(booking.Id);
         invoice.CustomerName.Should().Be("Khách Bill Riêng");
+        invoice.SportType.Should().Be("Cầu lông");
+        invoice.HasMatch.Should().BeFalse();
+        invoice.MatchId.Should().BeNull();
         invoice.BasePrice.Should().Be(200000m);
         invoice.DiscountAmount.Should().Be(20000m);
         invoice.CourtAmount.Should().Be(180000m);

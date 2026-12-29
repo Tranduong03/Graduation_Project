@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMyBookings } from '../../hooks/queries/useBookingQueries';
 import { useSportCategories } from '../../hooks/queries/usePublicQueries';
 import { useCreateMatch } from '../../hooks/mutations/useMatchMutations';
@@ -73,6 +73,9 @@ function getBookingLabel(b?: BookingDto | null): string {
 
 export default function CreateMatchPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedBookingId = searchParams.get('bookingId');
+  const [appliedPreselectedId, setAppliedPreselectedId] = useState<string | null>(null);
   const createMatchMutation = useCreateMatch();
   const { toast } = useToast();
 
@@ -257,6 +260,36 @@ export default function CreateMatchPage() {
       setCourtCount(1);
     }
   };
+
+  if (
+    preselectedBookingId &&
+    appliedPreselectedId !== preselectedBookingId &&
+    availableBookings.length > 0
+  ) {
+    setAppliedPreselectedId(preselectedBookingId);
+    const matched = availableBookings.find(
+      (b) => b.id === preselectedBookingId || b.bookingIds.includes(preselectedBookingId),
+    );
+    if (matched) {
+      setSelectedBookingId(matched.id);
+      setIsManual(false);
+      setCustomVenueName(matched.venueName);
+      setCustomCourtName(matched.courtNames ? matched.courtNames.join(', ') : matched.courtName);
+      setCourtCount(matched.courtNames ? matched.courtNames.length : 1);
+      if (matched.startTime) {
+        const sParts = matched.startTime.split('T');
+        setDateStr(sParts[0]);
+        setStartTimeOption(sParts[1].substring(0, 5));
+      }
+      if (matched.endTime) {
+        const eParts = matched.endTime.split('T');
+        setEndTimeOption(eParts[1].substring(0, 5));
+      }
+      if (matched.sportType) {
+        setSportType(matched.sportType);
+      }
+    }
+  }
 
   const getSkillLevelSummary = () => {
     const parts = [];
