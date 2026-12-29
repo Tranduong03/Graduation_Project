@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Share2, Heart, MapPin, Clock, Star, Phone, ArrowLeft, Check } from 'lucide-react';
-import { useTabDirection, TabUnderline, TabContentSlider } from '../../components/ui/AnimatedTabs';
+import { useTabDirection, TabContentSlider } from '../../components/ui/AnimatedTabs';
 import { usePublicVenueDetail, useSportCategories } from '../../hooks/queries/usePublicQueries';
 import { useVenueReviews } from '../../hooks/queries/useReviewQueries';
 import { getSportEmojiFromCategories, getSportColorFromCategories } from '../../utils/sport';
@@ -38,6 +38,7 @@ export default function VenueDetailSheet({
   type SheetTab = 'info' | 'services' | 'images' | 'rules' | 'reviews';
   const tabsOrder: SheetTab[] = ['info', 'services', 'images', 'rules', 'reviews'];
   const { activeTab, direction, changeTab, setActiveTab } = useTabDirection<SheetTab>('info', tabsOrder);
+  const activeTabIndex = Math.max(0, tabsOrder.indexOf(activeTab));
   const [copied, setCopied] = useState(false);
   const tabTransition = { type: 'tween' as const, ease: 'easeOut' as const, duration: 0.22 };
 
@@ -389,15 +390,18 @@ export default function VenueDetailSheet({
                     return (
                       <button
                         key={tab.id}
+                        type="button"
                         className={`sheet-tab-btn ${isActive ? 'active' : ''}`}
                         onClick={() => changeTab(tab.id)}
-                        style={{ position: 'relative' }}
                       >
                         {tab.label}
-                        {isActive && <TabUnderline layoutId="venueSheetUnderline" transition={tabTransition} />}
                       </button>
                     );
                   })}
+                  <div
+                    className="sheet-tab-underline"
+                    style={{ transform: `translateX(${activeTabIndex * 100}%)` }}
+                  />
                 </div>
 
                 <TabContentSlider 

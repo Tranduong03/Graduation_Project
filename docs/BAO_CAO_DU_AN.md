@@ -272,6 +272,26 @@ sequenceDiagram
     end
 ```
 
+**Cơ chế xử lý tranh chấp đồng thời (Race Condition & Double-Booking Prevention):**
+
+Để giải quyết bài toán hai người dùng đặt cùng một sân, cùng khung giờ tại đúng một thời điểm (kể cả khi hai request đến cùng một chu kỳ xung nhịp), hệ thống không so sánh thời gian bằng đồng hồ ứng dụng mà áp dụng cơ chế **Khóa loại trừ tương hỗ (Mutual Exclusion)** theo kiến trúc **2 lớp khóa (Defense-in-Depth)** nhằm đảm bảo tính tuần tự hóa ở cấp phần cứng (lệnh nguyên tử Atomic CAS / Bus Arbiter) và cấp DBMS (SQL Server Lock Manager):
+
+1. **Lớp 1 — Khóa mềm trên bộ nhớ ứng dụng (`InMemorySlotHoldStore.cs`):**
+   - Sử dụng khối `lock (_gate)` (`Monitor.Enter`) trong `TryAcquireAsync` để đảm bảo tại một thời điểm chỉ có duy nhất một luồng được kiểm tra xung đột và ghi nhận giữ chỗ tạm (TTL 180 giây) khi người dùng bấm "Tiếp theo".
+   - *Vai trò:* Tối ưu trải nghiệm người dùng (Soft-Hold UX) và giảm tải ghi bản ghi rác xuống CSDL khi khách mới ở bước điền thông tin/chọn mã giảm giá.
+2. **Lớp 2 — Khóa độc quyền tại CSDL (`UnitOfWork.cs` & `BookingService.cs`):**
+   - Khi tạo đơn đặt sân (`CreateBookingAsync`), hệ thống mở SQL Transaction và gọi `AcquireAppLockAsync($"booking:court:{dto.CourtId}")` thực thi stored procedure hệ thống của SQL Server:
+     `EXEC @Result = sp_getapplock @Resource = 'booking:court:{CourtId}', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;`
+   - Khóa theo phạm vi từng sân con (`CourtId`) để không gây nghẽn chéo giữa các sân khác nhau; chế độ `Exclusive` kết hợp `Transaction` buộc các request trùng sân phải xếp hàng tuần tự cho đến khi giao dịch trước `COMMIT` hoặc `ROLLBACK` hoàn tất.
+   - *Vai trò:* Là chốt chặn cuối cùng bắt buộc đảm bảo toàn vẹn dữ liệu (Data Integrity) trước mọi luồng ghi (khách đặt trực tiếp qua API, chủ sân tạo đơn hộ, hoặc mở rộng đa server).
+
+| Kịch bản giả định | Còn chống được Double-Booking trong DB? | Hệ quả thực tế |
+|---|---|---|
+| **Bỏ khóa CSDL (`sp_getapplock`)**, chỉ giữ khóa RAM | **Không (vẫn bị trùng lịch)** | Request gọi thẳng `POST /api/bookings` bỏ qua bước hold, hoặc chủ sân đặt hộ cùng lúc khách đặt, hoặc chạy nhiều instance API sẽ cùng đọc thấy trống và ghi đè hai đơn trùng nhau. |
+| **Bỏ khóa RAM (`InMemorySlotHoldStore`)**, chỉ giữ khóa CSDL | **Có (DB vẫn an toàn 100%)** | Không xảy ra double-booking trong bảng `Bookings`, nhưng mất tính năng giữ chỗ mềm khi khách đang điền form (hoặc phải ghi sớm bản ghi rác vào CSDL gây tăng tải I/O). |
+
+*Khả năng mở rộng (Scale-out):* Vì lớp giữ chỗ mềm đã được trừu tượng hóa qua interface `ISlotHoldStore` tại tầng Application, khi hệ thống mở rộng sang nhiều server API chạy song song sau Load Balancer, chỉ cần thay thế `InMemorySlotHoldStore` bằng `RedisSlotHoldStore` (sử dụng lệnh nguyên tử `SET key value NX EX 180` trên kiến trúc đơn luồng của Redis) mà không cần thay đổi logic nghiệp vụ trong `BookingService`, trong khi lớp khóa `sp_getapplock` tại SQL Server vốn đã an toàn đa server sẵn.
+
 #### 5.2.2. Hệ thống Gợi ý Kèo đấu & Đội nhóm (Recommendation Engine)
 `RecommendationService` áp dụng **Strategy Pattern** (tuân thủ Open/Closed Principle) cho phép dễ dàng bổ sung hoặc điều chỉnh tiêu chí chấm điểm mà không sửa code lõi:
 - **Gợi ý Kèo đấu (`GET /api/users/recommendations/matches`):** Lọc các kèo đang `OPEN` mà người dùng chưa tham gia và không phải Host, nạp batch dữ liệu (Booking, Court, Venue, Host) để tránh N+1 query, sau đó chạy qua 4 luật chấm điểm (`IMatchScoringRule`):
