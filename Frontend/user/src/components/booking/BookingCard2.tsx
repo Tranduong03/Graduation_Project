@@ -6,6 +6,7 @@ export interface BookingCard2Props {
   booking: {
     id: string;
     customerName: string;
+    customerPhone?: string;
     courtName: string;
     startTime: string;
     endTime: string;
@@ -14,9 +15,13 @@ export interface BookingCard2Props {
     isExpiringSoon?: boolean;
     orderNumber?: number;
     status?: string;
+    receiptUrl?: string | null;
+    cancelReason?: string | null;
   };
   index: number;
   onConfirm?: (bookingId: string) => void;
+  onCancel?: (bookingId: string) => void;
+  onViewInvoice?: (bookingId: string) => void;
   isConfirming?: boolean;
 }
 
@@ -24,6 +29,8 @@ export default function BookingCard2({
   booking,
   index,
   onConfirm,
+  onCancel,
+  onViewInvoice,
   isConfirming = false,
 }: BookingCard2Props) {
   const detailStr = `${booking.courtName}: ${formatTimeShort(booking.startTime)} - ${formatTimeShort(booking.endTime)} | Ngày ${formatDateShort(booking.startTime)}`;
@@ -32,7 +39,7 @@ export default function BookingCard2({
   const typeText = isFixed ? 'Đơn cố định' : 'Đơn ngày';
 
   const isPaid = booking.paymentStatus?.toUpperCase() === 'PAID';
-  const paymentText = isPaid ? 'Đã xác nhận' : 'Chưa thanh toán';
+  const paymentText = isPaid ? 'Đã xác nhận' : 'Chờ duyệt bill';
 
   const buttonText = isConfirming ? 'ĐANG DUYỆT...' : 'XÁC NHẬN';
 
@@ -48,7 +55,10 @@ export default function BookingCard2({
 
       <div className="booking-card2-content-row">
         <div className="booking-card2-info-col">
-          <h3 className="booking-card2-customer-name">{booking.customerName}</h3>
+          <h3 className="booking-card2-customer-name">
+            {booking.customerName}
+            {booking.customerPhone ? ` (${booking.customerPhone})` : ''}
+          </h3>
 
           <div className="booking-card2-info-item">
             <span>Mã đơn:</span> #{booking.orderNumber || index}
@@ -57,10 +67,30 @@ export default function BookingCard2({
           <div className="booking-card2-info-item">
             <span>Chi tiết:</span> {detailStr}
           </div>
+
+          {booking.receiptUrl && (
+            <div className="booking-card2-info-item">
+              <span>Bill CK:</span>{' '}
+              <a
+                href={booking.receiptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="booking-card2-receipt-link"
+              >
+                Xem ảnh chuyển khoản
+              </a>
+            </div>
+          )}
+
+          {booking.status === 'CANCELLED' && booking.cancelReason && (
+            <div className="booking-card2-cancel-note">
+              Lý do hủy: {booking.cancelReason}
+            </div>
+          )}
         </div>
 
-        {onConfirm && (
-          <div className="booking-card2-action-col">
+        <div className="booking-card2-action-col">
+          {onConfirm && (
             <button
               type="button"
               onClick={() => onConfirm(booking.id)}
@@ -69,8 +99,27 @@ export default function BookingCard2({
             >
               {buttonText}
             </button>
-          </div>
-        )}
+          )}
+          {onCancel && (
+            <button
+              type="button"
+              onClick={() => onCancel(booking.id)}
+              disabled={isConfirming}
+              className="booking-card2-btn-cancel"
+            >
+              HỦY ĐƠN
+            </button>
+          )}
+          {onViewInvoice && (
+            <button
+              type="button"
+              onClick={() => onViewInvoice(booking.id)}
+              className="booking-card2-btn-invoice"
+            >
+              XUẤT BILL
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

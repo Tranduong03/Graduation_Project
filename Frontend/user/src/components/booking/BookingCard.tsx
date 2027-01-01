@@ -1,132 +1,172 @@
-import { Link } from 'react-router-dom';
-import { Ban, CheckCircle2, Clock } from 'lucide-react';
+import { useState, type KeyboardEvent } from 'react';
+import { Check, Clock, Star, Wallet } from 'lucide-react';
 import type { BookingDto } from '../../types/booking';
 import { formatDateShort, formatTimeShort } from '../../utils/time';
 import './BookingCard.css';
 
 export type BookingCardItem = Pick<
   BookingDto,
-  'id' | 'venueId' | 'venueName' | 'courtId' | 'courtName' | 'startTime' | 'endTime' | 'totalPrice' | 'status' | 'createdAt'
+  | 'id'
+  | 'venueId'
+  | 'venueName'
+  | 'courtId'
+  | 'courtName'
+  | 'startTime'
+  | 'endTime'
+  | 'totalPrice'
+  | 'discountAmount'
+  | 'status'
+  | 'createdAt'
+  | 'cancelReason'
+  | 'customerName'
+  | 'customerPhone'
+  | 'bookerName'
+  | 'bookerPhone'
+  | 'note'
+  | 'receiptUrl'
+  | 'orderNumber'
+  | 'hasMatch'
+  | 'monthlyContractId'
+  | 'createdByOwnerId'
 > & {
   venueAddress?: string;
 };
 
 interface BookingCardProps {
   booking: BookingCardItem;
-  onPayNow: (bookingId: string) => void;
-  onCreateMatch: (booking: BookingCardItem) => void;
-  onReview: (booking: BookingCardItem) => void;
-  isPaying: boolean;
+  onCardClick: (booking: BookingCardItem) => void;
 }
 
-export default function BookingCard({
-  booking,
-  onPayNow,
-  onCreateMatch,
-  onReview,
-  isPaying
-}: BookingCardProps) {
+const getVietnameseWeekday = (timeStr: string): string => {
+  const date = new Date(timeStr);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = date.getDay();
+  return day === 0 ? 'Chủ nhật' : `Thứ ${day + 1}`;
+};
 
-  const getStatusConfig = (status: string) => {
-    switch (status) {
+const getMonthYearLabel = (timeStr: string): string => {
+  const date = new Date(timeStr);
+  if (Number.isNaN(date.getTime())) return '';
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `Tháng ${month}/${date.getFullYear()}`;
+};
+
+const isTimeoutCancelReason = (reason?: string | null): boolean => {
+  if (!reason) return false;
+  const normalized = reason.toLowerCase();
+  return (
+    normalized.includes('quá giờ') ||
+    normalized.includes('hết hạn') ||
+    normalized.includes('timeout') ||
+    normalized.includes('expired')
+  );
+};
+
+export default function BookingCard({ booking, onCardClick }: BookingCardProps) {
+  const [nowMs] = useState(() => Date.now());
+  const isFixed = Boolean(booking.monthlyContractId);
+  const endMs = new Date(booking.endTime).getTime();
+  const isPastConfirmed =
+    booking.status === 'CONFIRMED' && !Number.isNaN(endMs) && endMs < nowMs;
+
+  const getStatusConfig = () => {
+    if (booking.status === 'COMPLETED' || isPastConfirmed) {
+      return {
+        text: 'Hoàn thành',
+        badgeClass: 'status-completed',
+        icon: <Star size={14} fill="#ffffff" color="#ffffff" />,
+      };
+    }
+
+    switch (booking.status) {
       case 'CONFIRMED':
         return {
           text: 'Đã xác nhận',
-          color: '#10b981',
-          bgCircle: '#10b981',
-          icon: <CheckCircle2 size={14} color="#ffffff" />
+          badgeClass: 'status-confirmed',
+          icon: <Check size={15} strokeWidth={2.75} color="#ffffff" />,
         };
       case 'CANCELLED':
         return {
-          text: 'Đã hủy',
-          color: '#e07242',
-          bgCircle: '#e07242',
-          icon: <Ban size={14} color="#ffffff" />
+          text: isTimeoutCancelReason(booking.cancelReason)
+            ? 'Hủy do quá giờ thanh toán'
+            : 'Đã hủy',
+          badgeClass: 'status-cancelled',
+          icon: <Wallet size={14} color="#ffffff" />,
+        };
+      case 'HOLDING':
+        return {
+          text: 'Chờ tải bill',
+          badgeClass: 'status-holding',
+          icon: <Clock size={14} color="#ffffff" />,
         };
       case 'PENDING':
       default:
         return {
-          text: 'Chờ thanh toán',
-          color: '#3b82f6',
-          bgCircle: '#3b82f6',
-          icon: <Clock size={14} color="#ffffff" />
+          text: 'Chờ chủ sân duyệt',
+          badgeClass: 'status-pending',
+          icon: <Clock size={14} color="#ffffff" />,
         };
     }
   };
 
-  const statusCfg = getStatusConfig(booking.status);
-  const detailStr = `${booking.courtName}: ${formatTimeShort(booking.startTime)} - ${formatTimeShort(booking.endTime)} | Ngày ${formatDateShort(booking.startTime)}`;
+  const statusCfg = getStatusConfig();
+  const timeRangeStr = `${formatTimeShort(booking.startTime)} - ${formatTimeShort(booking.endTime)}`;
+  const dateStr = formatDateShort(booking.startTime);
+  const detailStr = `${booking.courtName}: ${timeRangeStr} | Ngày ${dateStr}`;
+  const fixedTimeParts = [
+    timeRangeStr,
+    getVietnameseWeekday(booking.startTime),
+    getMonthYearLabel(booking.startTime),
+  ].filter(Boolean);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onCardClick(booking);
+    }
+  };
 
   return (
-    <div className="booking-item-card">
-      {/* 3D Ribbon */}
-      <div className="booking-card-ribbon">
-        Đơn ngày
+    <div
+      role="button"
+      tabIndex={0}
+      className="booking-item-card"
+      onClick={() => onCardClick(booking)}
+      onKeyDown={handleKeyDown}
+      aria-label={`Xem chi tiết đặt lịch tại ${booking.venueName}`}
+    >
+      <div className={`booking-card-ribbon ${isFixed ? 'ribbon-fixed' : 'ribbon-daily'}`}>
+        {isFixed ? 'Đơn cố định' : 'Đơn ngày'}
       </div>
 
       <div className="booking-card-main-header">
-        <h3 className="booking-card-venue-title">
-          <Link to={`/venue/${booking.venueId}`} className="booking-card-venue-link">
-            {booking.venueName}
-          </Link>
-        </h3>
+        <h3 className="booking-card-venue-title">{booking.venueName}</h3>
 
         <div className="booking-card-status-wrapper">
-          <span className="booking-card-status-text" style={{ color: statusCfg.color }}>
-            {statusCfg.text}
-          </span>
-          <div className="booking-card-status-icon-circle" style={{ backgroundColor: statusCfg.bgCircle }}>
+          <span className="booking-card-status-text">{statusCfg.text}</span>
+          <span className={`booking-card-status-icon-circle ${statusCfg.badgeClass}`} aria-hidden="true">
             {statusCfg.icon}
-          </div>
+          </span>
         </div>
       </div>
 
       <div className="booking-card-body-details">
-        <div className="booking-card-detail-line">
-          Chi tiết: <span className="bold">{detailStr}</span>
-        </div>
+        {isFixed ? (
+          <>
+            <div className="booking-card-detail-line">
+              Sân: <span className="bold">{booking.courtName}</span>
+            </div>
+            <div className="booking-card-detail-line">
+              Thời gian: <span className="bold">{fixedTimeParts.join(' | ')}</span>
+            </div>
+          </>
+        ) : (
+          <div className="booking-card-detail-line">
+            Chi tiết: <span className="bold">{detailStr}</span>
+          </div>
+        )}
         <div className="booking-card-detail-line">
           Địa chỉ: <span className="bold">{booking.venueAddress || 'Chưa cập nhật'}</span>
-        </div>
-      </div>
-
-      <div className="booking-card-footer">
-        <div className="booking-card-actions">
-          {booking.status === 'PENDING' && (
-            <button
-              type="button"
-              className="booking-card-btn booking-btn-pay"
-              disabled={isPaying}
-              onClick={() => onPayNow(booking.id)}
-            >
-              {isPaying ? 'Đang tạo link...' : 'Thanh toán ngay'}
-            </button>
-          )}
-          {booking.status === 'CONFIRMED' && (
-            <div className="booking-card-action-group">
-              <button
-                type="button"
-                className="booking-card-btn booking-btn-match"
-                onClick={() => onCreateMatch(booking)}
-              >
-                Tạo kèo
-              </button>
-              <button
-                type="button"
-                className="booking-card-btn booking-btn-review"
-                onClick={() => onReview(booking)}
-              >
-                Đánh giá
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="booking-card-price-container">
-          <span className="booking-card-price-label">Tổng tiền</span>
-          <span className="booking-card-price-value">
-            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(booking.totalPrice || 0)}
-          </span>
         </div>
       </div>
     </div>

@@ -15,17 +15,20 @@ public class OwnerVenueController : BaseApiController
     private readonly IVenueImageService _venueImageService;
     private readonly ICourtManagementService _courtManagementService;
     private readonly IVenuePricingService _venuePricingService;
+    private readonly ICourtBlockService _courtBlockService;
 
     public OwnerVenueController(
         IVenueManagementService venueManagementService,
         IVenueImageService venueImageService,
         ICourtManagementService courtManagementService,
-        IVenuePricingService venuePricingService)
+        IVenuePricingService venuePricingService,
+        ICourtBlockService courtBlockService)
     {
         _venueManagementService = venueManagementService;
         _venueImageService = venueImageService;
         _courtManagementService = courtManagementService;
         _venuePricingService = venuePricingService;
+        _courtBlockService = courtBlockService;
     }
 
     [HttpGet]
@@ -55,6 +58,38 @@ public class OwnerVenueController : BaseApiController
     {
         var venue = await _venueManagementService.UpdateVenueStatusAsync(id, GetUserId(), dto.Status);
         return OkResponse(venue, $"Cập nhật trạng thái cơ sở thành công ({venue.Status}).");
+    }
+
+    [HttpPatch("{id:guid}/booking-settings")]
+    public async Task<IActionResult> UpdateOnlineBookingSetting(Guid id, [FromBody] UpdateOnlineBookingSettingDto dto)
+    {
+        var venue = await _venueManagementService.UpdateOnlineBookingSettingAsync(id, GetUserId(), dto.AllowOnlineBooking, dto.ZaloContact);
+        return OkResponse(venue, venue.AllowOnlineBooking
+            ? "Đã bật nhận đặt sân trực tuyến."
+            : "Đã tắt đặt sân trực tuyến (khách vẫn xem được lịch trống).");
+    }
+
+    // --- Court Time Blocks Management ---
+
+    [HttpGet("{id:guid}/blocks")]
+    public async Task<IActionResult> GetCourtBlocks(Guid id, [FromQuery] DateTime? from = null, [FromQuery] DateTime? to = null)
+    {
+        var blocks = await _courtBlockService.GetBlocksAsync(id, GetUserId(), from, to);
+        return OkResponse(blocks);
+    }
+
+    [HttpPost("{id:guid}/blocks")]
+    public async Task<IActionResult> CreateCourtBlock(Guid id, [FromBody] CreateCourtBlockDto dto)
+    {
+        var block = await _courtBlockService.CreateBlockAsync(id, GetUserId(), dto);
+        return OkResponse(block, "Khóa khung giờ sân thành công.");
+    }
+
+    [HttpDelete("{id:guid}/blocks/{blockId:guid}")]
+    public async Task<IActionResult> DeleteCourtBlock(Guid id, Guid blockId)
+    {
+        await _courtBlockService.DeleteBlockAsync(id, blockId, GetUserId());
+        return OkMessage("Đã mở khóa khung giờ sân.");
     }
 
     // --- Venue Images Management ---

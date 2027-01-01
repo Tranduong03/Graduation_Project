@@ -2,6 +2,7 @@ import axiosClient from '../api/axiosClient';
 import type { ApiResponse } from '../types/api';
 import type {
   BookingDto,
+  BookingInvoiceDto,
   CourtAvailabilityDto,
   CreateBookingDto,
   CreateSlotHoldDto,
@@ -45,6 +46,12 @@ export const bookingService = {
       .then((res) => (res as unknown as ApiResponse<BookingDto>).data);
   },
 
+  getBookingInvoice: (bookingId: string): Promise<BookingInvoiceDto> => {
+    return axiosClient
+      .get(`/bookings/${bookingId}/invoice`)
+      .then((res) => (res as unknown as ApiResponse<BookingInvoiceDto>).data);
+  },
+
   cancelBooking: (bookingId: string): Promise<void> => {
     return axiosClient.post(`/bookings/${bookingId}/cancel`).then(() => undefined);
   },
@@ -61,9 +68,23 @@ export const bookingService = {
       .then((res) => (res as unknown as ApiResponse<BookingDto[]>).data);
   },
 
-  updateOwnerBookingStatus: (bookingId: string, status: string): Promise<BookingDto | null> => {
+  createOwnerBooking: (data: {
+    courtId: string;
+    startTime: string;
+    endTime: string;
+    customerName?: string;
+    customerPhone?: string;
+    note?: string;
+    status?: string;
+  }): Promise<BookingDto> => {
     return axiosClient
-      .put(`/bookings/owner/${bookingId}/status`, { status })
+      .post('/bookings/owner', data)
+      .then((res) => (res as unknown as ApiResponse<BookingDto>).data);
+  },
+
+  updateOwnerBookingStatus: (bookingId: string, status: string, cancelReason?: string): Promise<BookingDto | null> => {
+    return axiosClient
+      .put(`/bookings/owner/${bookingId}/status`, { status, cancelReason })
       .then((res) => (res as unknown as ApiResponse<BookingDto | null>).data);
   },
 

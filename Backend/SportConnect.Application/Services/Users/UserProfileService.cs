@@ -2,6 +2,7 @@ using SportConnect.Application.DTOs.User;
 using SportConnect.Core.Constants;
 using SportConnect.Core.Entities;
 using SportConnect.Core.Exceptions;
+using SportConnect.Core.Utilities;
 using SportConnect.Application.Interfaces.Repositories;
 using SportConnect.Application.Interfaces.Services;
 
@@ -10,11 +11,13 @@ namespace SportConnect.Application.Services.Users;
 public class UserProfileService : IUserProfileService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IPhoneBookingLinker? _phoneBookingLinker;
 
-    public UserProfileService(IUnitOfWork unitOfWork)
+    public UserProfileService(IUnitOfWork unitOfWork, IPhoneBookingLinker? phoneBookingLinker = null)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         _unitOfWork = unitOfWork;
+        _phoneBookingLinker = phoneBookingLinker;
     }
 
     public async Task<UserProfileDto?> GetUserProfileAsync(Guid userId)
@@ -53,13 +56,53 @@ public class UserProfileService : IUserProfileService
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId)
             ?? throw new NotFoundException("User not found.", ErrorCodes.AuthUserNotFound);
 
+        var wasPhoneEmpty = string.IsNullOrWhiteSpace(user.Phone);
+        string? firstTimeNormalizedPhone = null;
+
         if (dto.FullName != null) user.FullName = dto.FullName;
-        if (dto.Phone != null) user.Phone = dto.Phone;
+        if (dto.Phone != null)
+        {
+            var normalizedPhone = PhoneNormalizer.Normalize(dto.Phone);
+            if (!wasPhoneEmpty && string.IsNullOrEmpty(normalizedPhone))
+            {
+                throw new BadRequestException("Không thể xóa số điện thoại đã liên kết khỏi tài khoản.");
+            }
+            if (!string.IsNullOrEmpty(normalizedPhone))
+            {
+                var userRepo = _unitOfWork.Repository<User>();
+                var existingOwnerId = _phoneBookingLinker != null
+                    ? await _phoneBookingLinker.FindUserIdByPhoneAsync(normalizedPhone)
+                    : (userRepo == null
+                        ? null
+                        : (await userRepo.FindAsync(u => u.Id != userId && u.Phone == normalizedPhone))
+                            ?.Select(u => (Guid?)u.Id)
+                            .FirstOrDefault());
+
+                if (existingOwnerId.HasValue && existingOwnerId.Value != userId)
+                {
+                    throw new BadRequestException(
+                        "Số điện thoại này đã được sử dụng bởi tài khoản khác.",
+                        ErrorCodes.AuthPhoneAlreadyInUse);
+                }
+
+                if (wasPhoneEmpty)
+                {
+                    firstTimeNormalizedPhone = normalizedPhone;
+                }
+            }
+            user.Phone = normalizedPhone;
+        }
         if (dto.Height != null) user.Height = dto.Height;
         if (dto.Weight != null) user.Weight = dto.Weight;
         if (dto.SpecialNotes != null) user.SpecialNotes = dto.SpecialNotes;
         if (dto.FavPosition != null) user.FavPosition = dto.FavPosition;
-        if (dto.SportsLevel != null) user.SportsLevel = dto.SportsLevel;
+        if (dto.SportsLevel != null)
+        {
+            user.SportsLevel = SkillLevelScale.NormalizeSingle(dto.SportsLevel) ?? dto.SportsLevel;
+        }
+        if (dto.Gender != null) user.Gender = string.IsNullOrWhiteSpace(dto.Gender) ? null : dto.Gender.Trim().ToUpperInvariant();
+        if (dto.ExperienceMonths.HasValue) user.ExperienceMonths = Math.Max(0, dto.ExperienceMonths.Value);
+        if (dto.SelfRatedScore.HasValue) user.SelfRatedScore = dto.SelfRatedScore.Value;
         if (dto.Goals != null) user.Goals = dto.Goals;
         if (dto.Frequency != null) user.Frequency = dto.Frequency;
         if (dto.PreferredSports != null) user.PreferredSports = dto.PreferredSports;
@@ -67,6 +110,11 @@ public class UserProfileService : IUserProfileService
 
         _unitOfWork.Repository<User>().Update(user);
         await _unitOfWork.CompleteAsync();
+
+        if (_phoneBookingLinker != null && !string.IsNullOrEmpty(firstTimeNormalizedPhone))
+        {
+            await _phoneBookingLinker.LinkUnclaimedRecordsForUserAsync(user.Id, firstTimeNormalizedPhone);
+        }
 
         return MapToProfileDto(user);
     }
@@ -89,7 +137,13 @@ public class UserProfileService : IUserProfileService
             Goals = user.Goals,
             Frequency = user.Frequency,
             PreferredSports = user.PreferredSports,
-            PreferredLocations = user.PreferredLocations
+            PreferredLocations = user.PreferredLocations,
+            Gender = user.Gender,
+            ExperienceMonths = user.ExperienceMonths,
+            SelfRatedScore = user.SelfRatedScore,
+            TrustScore = user.TrustScore,
+            NoShowCount = user.NoShowCount,
+            CompletedMatchesCount = user.CompletedMatchesCount
         };
     }
 }

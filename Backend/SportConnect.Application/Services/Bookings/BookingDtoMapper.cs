@@ -63,7 +63,11 @@ public static class BookingDtoMapper
         Dictionary<Guid, User>? bookersById = null;
         if (includeBookerDetails)
         {
-            var bookerIds = bookings.Select(b => b.BookerId).Distinct().ToList();
+            var bookerIds = bookings
+                .Where(b => b.BookerId.HasValue)
+                .Select(b => b.BookerId!.Value)
+                .Distinct()
+                .ToList();
             bookersById = bookerIds.Count == 0
                 ? new Dictionary<Guid, User>()
                 : (await unitOfWork.ReadRepository<User>().FindAsync(u => bookerIds.Contains(u.Id)))
@@ -80,9 +84,9 @@ public static class BookingDtoMapper
             }
 
             User? booker = null;
-            if (bookersById != null)
+            if (bookersById != null && b.BookerId.HasValue)
             {
-                bookersById.TryGetValue(b.BookerId, out booker);
+                bookersById.TryGetValue(b.BookerId.Value, out booker);
             }
 
             return new BookingDto
@@ -105,8 +109,18 @@ public static class BookingDtoMapper
                 VenueBankName = venue?.BankName,
                 VenueBankAccountNumber = venue?.BankAccountNumber,
                 VenueBankAccountName = venue?.BankAccountName,
-                BookerName = includeBookerDetails ? (booker?.FullName ?? booker?.Username ?? "Unknown") : string.Empty,
-                BookerPhone = includeBookerDetails ? (booker?.Phone ?? string.Empty) : string.Empty,
+                BookerName = includeBookerDetails
+                    ? (b.CustomerName ?? booker?.FullName ?? booker?.Username ?? "Unknown")
+                    : string.Empty,
+                BookerPhone = includeBookerDetails
+                    ? (b.CustomerPhone ?? booker?.Phone ?? string.Empty)
+                    : string.Empty,
+                CustomerName = b.CustomerName,
+                CustomerPhone = b.CustomerPhone,
+                Note = b.Note,
+                CancelReason = b.CancelReason,
+                CreatedByOwnerId = b.CreatedByOwnerId,
+                MonthlyContractId = b.MonthlyContractId,
                 OrderNumber = b.OrderNumber,
                 HasMatch = matchBookingIds.Contains(b.Id)
             };

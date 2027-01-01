@@ -7,9 +7,11 @@ public class MatchPlayer
     public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>
-    /// Trạng thái: PENDING, APPROVED, REJECTED, NO_SHOW
+    /// Trạng thái: PENDING, APPROVED, REJECTED, ATTENDED, NO_SHOW
     /// </summary>
     public string Status { get; set; } = "PENDING";
+
+    public string? AutoApprovalNotes { get; set; }
 
     // Navigation properties
     public Match Match { get; set; } = null!;

@@ -78,7 +78,7 @@ export default function OwnerVenueDetailPage() {
   }
 
   const handleCopyLink = () => {
-    const onlineLink = `${window.location.origin}/venue/${venue.id}`;
+    const onlineLink = `${window.location.origin}/UserBooking?venueId=${venue.id}`;
     navigator.clipboard.writeText(onlineLink)
       .then(() => {
         setCopied(true);
@@ -172,7 +172,7 @@ export default function OwnerVenueDetailPage() {
               isOwner={true}
               copied={copied}
               onCopyLink={handleCopyLink}
-              onlineLink={`${window.location.origin}/venue/${venue.id}`}
+              onlineLink={`${window.location.origin}/UserBooking?venueId=${venue.id}`}
               onEditInfo={() => navigate(`/owner/venues/${venue.id}/edit?tab=info`)}
             />
           )}

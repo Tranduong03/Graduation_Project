@@ -77,6 +77,7 @@ public class MonthlyContract
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid VenueId { get; set; }
     public Guid CourtId { get; set; }
+    public Guid? BookerId { get; set; }
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
 
@@ -85,11 +86,18 @@ public class MonthlyContract
     /// </summary>
     public string DaysOfWeek { get; set; } = string.Empty;
 
+    /// <summary>
+    /// JSON mảng ngày cụ thể chủ sân chọn trên lịch tháng (VD: ["2026-12-03","2026-12-10"])
+    /// </summary>
+    public string? SelectedDatesJson { get; set; }
+
     public TimeSpan StartHour { get; set; }
     public TimeSpan EndHour { get; set; }
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
     public decimal TotalPrice { get; set; }
+    public string? Note { get; set; }
+    public string? MetadataJson { get; set; }
 
     /// <summary>
     /// PENDING, PAID, CANCELLED

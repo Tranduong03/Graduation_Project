@@ -1,6 +1,7 @@
 import { Badge, Card, Group, Progress, Text, Avatar, Button } from '@mantine/core';
 import { getDisplayCourtName } from '../../utils/match';
 import { getCurrentUserId } from '../../utils/auth';
+import styles from './MatchCard2.module.css';
 
 interface MatchPlayerDto {
   userId: string;
@@ -11,6 +12,9 @@ interface MatchPlayerDto {
 
 interface MatchDto {
   id: string;
+  bookingId?: string | null;
+  bookingStatus?: string | null;
+  isVerifiedVenueBooking?: boolean;
   hostId?: string;
   title: string;
   status: string;
@@ -29,6 +33,11 @@ interface MatchDto {
   femaleSkillLevels?: string | null;
   currentPlayers: number;
   maxPlayers: number;
+  showPlayerCount?: boolean;
+  isPlayerCountHidden?: boolean;
+  isFull?: boolean;
+  approvalMode?: string;
+  detachedFromBookingReason?: string | null;
   players: MatchPlayerDto[];
   hostName: string;
 }
@@ -133,10 +142,36 @@ export default function MatchCard2({ match, onJoin, onClick, children }: MatchCa
   const showMale = match.genderPreference !== 'FEMALE';
   const showFemale = match.genderPreference !== 'MALE';
 
-  // 4. Progress calculation
+  // 4. Progress & visibility calculation
+  const isCountHidden = Boolean(match.isPlayerCountHidden) && !isHost;
   const current = match.currentPlayers || 1;
   const max = match.maxPlayers || 1;
   const percent = Math.min(100, (current / max) * 100);
+  const isFullSlot = Boolean(match.isFull) || (match.status || '').toUpperCase() === 'FULL';
+
+  const getVenueVerificationBadge = () => {
+    if (match.isVerifiedVenueBooking || (match.bookingId && match.bookingStatus === 'CONFIRMED')) {
+      return <Badge color="green" variant="light" size="xs" radius="sm">Sân đã xác nhận</Badge>;
+    }
+    if (match.bookingId && match.bookingStatus === 'PENDING') {
+      return <Badge color="yellow" variant="light" size="xs" radius="sm">Chờ sân duyệt bill</Badge>;
+    }
+    if (match.detachedFromBookingReason) {
+      return <Badge color="orange" variant="light" size="xs" radius="sm">Sân ngoài (đã tách lịch)</Badge>;
+    }
+    return <Badge color="gray" variant="light" size="xs" radius="sm">Sân ngoài hệ thống</Badge>;
+  };
+
+  const getApprovalModeBadge = () => {
+    const mode = (match.approvalMode || 'MANUAL').toUpperCase();
+    if (mode === 'AUTO_ALL') {
+      return <Badge color="blue" variant="light" size="xs" radius="sm">Tự duyệt nhanh</Badge>;
+    }
+    if (mode === 'AUTO_CRITERIA') {
+      return <Badge color="indigo" variant="light" size="xs" radius="sm">Tự duyệt tiêu chí</Badge>;
+    }
+    return null;
+  };
 
   // 5. Active player avatars (Host + Approved players)
   const hostPlayer = {
@@ -183,10 +218,25 @@ export default function MatchCard2({ match, onJoin, onClick, children }: MatchCa
         {match.title}
       </Text>
 
+      {/* Verification & Approval Badges */}
+      <div className={styles.badgeRow}>
+        {getVenueVerificationBadge()}
+        {getApprovalModeBadge()}
+        {isHost && match.showPlayerCount === false && (
+          <Badge color="gray" variant="outline" size="xs" radius="sm">Đang ẩn sĩ số</Badge>
+        )}
+      </div>
+
       {/* Sân & Địa chỉ */}
-      <Text fz="xs" c="dimmed" mt={4} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <Text fz="xs" c="dimmed" mt={6} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         📍 {getDisplayLocation()}
       </Text>
+
+      {match.detachedFromBookingReason && (
+        <div className={styles.detachedAlert}>
+          Lịch sân liên kết đã bị hủy — kèo tiếp tục hoạt động như kèo sân ngoài hệ thống.
+        </div>
+      )}
 
       {/* Requirements & Fees */}
       <div style={{ marginTop: 12 }}>
@@ -211,36 +261,56 @@ export default function MatchCard2({ match, onJoin, onClick, children }: MatchCa
         )}
       </div>
 
-      {/* Sĩ số & Progress Bar */}
-      <Text c="dimmed" fz="xs" mt="sm">
-        Thành viên:{' '}
-        <Text span fw={600} c="teal">
-          {current}/{max}
-        </Text>
-      </Text>
-      <Progress value={percent} mt={4} color="teal" size="sm" radius="xl" />
+      {/* Sĩ số & Progress Bar (respect ShowPlayerCount) */}
+      {isCountHidden ? (
+        <div className={styles.hiddenCountBox}>
+          <span>Tình trạng chỗ:</span>
+          <Badge color={isFullSlot ? 'orange' : 'teal'} variant="light" size="xs">
+            {isFullSlot ? 'Đã đủ chỗ' : 'Còn chỗ'}
+          </Badge>
+        </div>
+      ) : (
+        <>
+          <Text c="dimmed" fz="xs" mt="sm">
+            Thành viên:{' '}
+            <Text span fw={600} c="teal">
+              {current}/{max}
+            </Text>
+          </Text>
+          <Progress value={percent} mt={4} color="teal" size="sm" radius="xl" />
+        </>
+      )}
 
       {/* Footer Row: Avatars & Call-to-action Button */}
       <Group justify="space-between" mt="md">
-        <Avatar.Group spacing="sm">
-          {allActivePlayers.slice(0, 3).map((player, idx) => (
-            <Avatar
-              key={idx}
-              radius="xl"
-              size="sm"
-              alt={player.userName}
-              color={player.isHost ? 'blue' : 'teal'}
-              variant={player.isHost ? 'filled' : 'light'}
-            >
-              {getInitials(player.userName)}
+        {isCountHidden ? (
+          <Group gap={8}>
+            <Avatar radius="xl" size="sm" alt={hostPlayer.userName} color="blue" variant="filled">
+              {getInitials(hostPlayer.userName)}
             </Avatar>
-          ))}
-          {allActivePlayers.length > 3 && (
-            <Avatar radius="xl" size="sm" color="gray" variant="light">
-              +{allActivePlayers.length - 3}
-            </Avatar>
-          )}
-        </Avatar.Group>
+            <span className={styles.hiddenNotice}>Sĩ số ẩn</span>
+          </Group>
+        ) : (
+          <Avatar.Group spacing="sm">
+            {allActivePlayers.slice(0, 3).map((player, idx) => (
+              <Avatar
+                key={idx}
+                radius="xl"
+                size="sm"
+                alt={player.userName}
+                color={player.isHost ? 'blue' : 'teal'}
+                variant={player.isHost ? 'filled' : 'light'}
+              >
+                {getInitials(player.userName)}
+              </Avatar>
+            ))}
+            {allActivePlayers.length > 3 && (
+              <Avatar radius="xl" size="sm" color="gray" variant="light">
+                +{allActivePlayers.length - 3}
+              </Avatar>
+            )}
+          </Avatar.Group>
+        )}
 
         {isHost ? (
           <Badge color="blue" variant="filled" size="sm" radius="md">Tôi là Host</Badge>

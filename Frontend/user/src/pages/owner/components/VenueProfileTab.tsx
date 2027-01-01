@@ -6,6 +6,7 @@ import {
   useDeleteVenueImage,
   useUpdateVenue,
 } from '../../../hooks/mutations/useOwnerMutations';
+import CourtBlocksPanel from '../../../components/owner/CourtBlocksPanel';
 import type { OwnerVenueDto } from '../../../types/venue';
 import styles from './VenueProfileTab.module.css';
 
@@ -30,6 +31,8 @@ export default function VenueProfileTab({ venueId, venue }: VenueProfileTabProps
   const [profileStart, setProfileStart] = useState(venue.operatingStartHour || '06:00');
   const [profileEnd, setProfileEnd] = useState(venue.operatingEndHour || '22:00');
   const [profileQr, setProfileQr] = useState(venue.bankQrUrl || '');
+  const [profileZalo, setProfileZalo] = useState(venue.zaloContact || '');
+  const [allowOnlineBooking, setAllowOnlineBooking] = useState(venue.allowOnlineBooking !== false);
   const [profileSports, setProfileSports] = useState<string[]>(venue.sportTypes || []);
 
   if (syncedVenueId !== venue.id) {
@@ -41,6 +44,8 @@ export default function VenueProfileTab({ venueId, venue }: VenueProfileTabProps
     setProfileStart(venue.operatingStartHour || '06:00');
     setProfileEnd(venue.operatingEndHour || '22:00');
     setProfileQr(venue.bankQrUrl || '');
+    setProfileZalo(venue.zaloContact || '');
+    setAllowOnlineBooking(venue.allowOnlineBooking !== false);
     setProfileSports(venue.sportTypes || []);
   }
 
@@ -75,6 +80,8 @@ export default function VenueProfileTab({ venueId, venue }: VenueProfileTabProps
           bankQrUrl: profileQr,
           operatingStartHour: profileStart,
           operatingEndHour: profileEnd,
+          allowOnlineBooking,
+          zaloContact: profileZalo,
           sportTypes: profileSports,
         },
       });
@@ -180,6 +187,30 @@ export default function VenueProfileTab({ venueId, venue }: VenueProfileTabProps
           </div>
 
           <div>
+            <label className={styles.label}>Zalo liên hệ đặt sân trực tiếp</label>
+            <input
+              type="text"
+              value={profileZalo}
+              onChange={(e) => setProfileZalo(e.target.value)}
+              className={styles.input}
+              placeholder="SĐT Zalo nhận đặt sân khi tắt đặt online"
+            />
+          </div>
+
+          <div className={styles.fullSpan}>
+            <label className={styles.onlineToggleRow}>
+              <input
+                type="checkbox"
+                checked={allowOnlineBooking}
+                onChange={(e) => setAllowOnlineBooking(e.target.checked)}
+              />
+              <span>
+                <strong>Cho phép khách đặt sân trực tuyến</strong> (khi tắt, khách vẫn xem được khung giờ trống nhưng chỉ liên hệ qua Zalo / SĐT)
+              </span>
+            </label>
+          </div>
+
+          <div>
             <label className={styles.label}>Giờ mở cửa *</label>
             <div className={styles.inputWithIconWrapper}>
               <Clock size={18} color="#9ca3af" className={styles.inputIcon} />
@@ -247,6 +278,8 @@ export default function VenueProfileTab({ venueId, venue }: VenueProfileTabProps
           </button>
         </div>
       </div>
+
+      <CourtBlocksPanel venueId={venueId} />
 
       <div className={styles.card}>
         <h2 className={`admin-section-title ${styles.cardHeader}`}>

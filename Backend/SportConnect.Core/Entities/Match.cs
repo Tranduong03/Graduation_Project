@@ -1,3 +1,5 @@
+using SportConnect.Core.Constants;
+
 namespace SportConnect.Core.Entities;
 
 public class Match
@@ -14,6 +16,12 @@ public class Match
     /// Trạng thái: OPEN, FULL, COMPLETED, CANCELLED
     /// </summary>
     public string Status { get; set; } = "OPEN";
+
+    public bool ShowPlayerCount { get; set; } = true;
+    public string ApprovalMode { get; set; } = MatchApprovalModes.Manual;
+    public string? ApprovalCriteriaJson { get; set; }
+    public string? DetachedFromBookingReason { get; set; }
+    public string? MetadataJson { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

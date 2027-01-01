@@ -1,12 +1,4 @@
-const SKILL_LEVELS = [
-  'NEWBIE',
-  'YẾU',
-  'TB YẾU',
-  'TB',
-  'TB+',
-  'TB Khá',
-  'Khá',
-] as const;
+import { SKILL_LEVELS } from '../../../constants/skillLevels';
 
 export function TrophySvg() {
   return (

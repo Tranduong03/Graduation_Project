@@ -88,6 +88,15 @@ export function useBookingRealtime({ venueId, date, onRemoteEvents }: UseBooking
                   };
                 }
 
+                if (matched.eventType === 'BLOCKED') {
+                  return {
+                    ...slot,
+                    isAvailable: false,
+                    slotStatus: 'BLOCKED' as SlotStatus,
+                    holdExpiresAt: null,
+                  };
+                }
+
                 if (matched.eventType === 'BOOKED') {
                   return {
                     ...slot,

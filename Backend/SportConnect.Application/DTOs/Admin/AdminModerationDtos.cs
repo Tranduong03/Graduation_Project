@@ -8,7 +8,7 @@ public class AdminBookingItemDto
     public string VenueName { get; set; } = string.Empty;
     public Guid CourtId { get; set; }
     public string CourtName { get; set; } = string.Empty;
-    public Guid BookerId { get; set; }
+    public Guid? BookerId { get; set; }
     public string BookerName { get; set; } = string.Empty;
     public string? BookerPhone { get; set; }
     public DateTime StartTime { get; set; }
@@ -16,6 +16,7 @@ public class AdminBookingItemDto
     public decimal TotalPrice { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? ReceiptUrl { get; set; }
+    public string? CancelReason { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

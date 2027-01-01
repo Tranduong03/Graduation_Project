@@ -18,7 +18,6 @@ public class ApiResponse
 
 public class ApiResponse<T> : ApiResponse
 {
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public T? Data { get; init; }
 
     public static ApiResponse<T> Ok(T data, string? message = null) =>

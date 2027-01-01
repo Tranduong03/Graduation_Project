@@ -80,14 +80,18 @@ export interface MonthlyContractDto {
   venueId: string;
   courtId: string;
   courtName: string;
+  bookerId?: string | null;
+  isLinkedAccount?: boolean;
   customerName: string;
   customerPhone: string;
   daysOfWeek: number[];
+  selectedDates?: string[];
   startHour: string;
   endHour: string;
   startDate: string;
   endDate: string;
   totalPrice: number;
+  note?: string | null;
   status: string;
   generatedBookingsCount: number;
   createdAt: string;
@@ -98,16 +102,19 @@ export interface CreateMonthlyContractDto {
   customerName: string;
   customerPhone: string;
   daysOfWeek: number[];
+  selectedDates?: string[];
   startHour: string;
   endHour: string;
   startDate: string;
   endDate: string;
   totalPrice: number;
+  note?: string;
   status?: 'PENDING' | 'PAID';
 }
 
 export interface OwnerCustomerDto {
-  userId: string;
+  userId: string | null;
+  isLinkedAccount?: boolean;
   name: string;
   phone: string;
   totalBookings: number;

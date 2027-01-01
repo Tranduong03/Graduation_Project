@@ -11,7 +11,11 @@ namespace SportConnect.Application.Services.Matches;
 /// </summary>
 public static class MatchDtoMapper
 {
-    public static async Task<MatchDto?> MapToDtoAsync(IUnitOfWork unitOfWork, MatchEntity? match)
+    public static async Task<MatchDto?> MapToDtoAsync(
+        IUnitOfWork unitOfWork,
+        MatchEntity? match,
+        Guid? viewerUserId = null,
+        bool isAdmin = false)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
@@ -20,11 +24,15 @@ public static class MatchDtoMapper
             return null;
         }
 
-        var dtos = await MapToDtosAsync(unitOfWork, new[] { match });
+        var dtos = await MapToDtosAsync(unitOfWork, new[] { match }, viewerUserId, isAdmin);
         return dtos.FirstOrDefault();
     }
 
-    public static async Task<List<MatchDto>> MapToDtosAsync(IUnitOfWork unitOfWork, IReadOnlyCollection<MatchEntity> matches)
+    public static async Task<List<MatchDto>> MapToDtosAsync(
+        IUnitOfWork unitOfWork,
+        IReadOnlyCollection<MatchEntity> matches,
+        Guid? viewerUserId = null,
+        bool isAdmin = false)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(matches);
@@ -100,29 +108,54 @@ public static class MatchDtoMapper
                 ? mpList
                 : new List<MatchPlayer>();
 
-            var playerDtos = playersForMatch.Select(mp =>
+            var fullPlayerDtos = playersForMatch.Select(mp =>
             {
                 users.TryGetValue(mp.UserId, out var pUser);
+                var isGuest = MatchStatuses.IsGuestEmail(pUser?.Email);
                 return new MatchPlayerDto
                 {
                     UserId = mp.UserId,
                     UserName = pUser?.FullName ?? pUser?.Username ?? "Unknown",
                     Status = mp.Status,
                     JoinedAt = mp.JoinedAt,
-                    IsGuest = MatchStatuses.IsGuestEmail(pUser?.Email)
+                    IsGuest = isGuest,
+                    AutoApprovalNotes = mp.AutoApprovalNotes,
+                    TrustScore = isGuest ? null : pUser?.TrustScore,
+                    NoShowCount = isGuest ? null : pUser?.NoShowCount,
+                    CompletedMatchesCount = isGuest ? null : pUser?.CompletedMatchesCount,
+                    SportsLevel = isGuest ? null : pUser?.SportsLevel,
+                    ExperienceMonths = isGuest ? null : pUser?.ExperienceMonths
                 };
             }).ToList();
+
+            var realCurrentPlayers = fullPlayerDtos.Count(p => MatchStatuses.IsActiveParticipant(p.Status)) + 1;
+            var isFull = realCurrentPlayers >= match.MaxPlayers || string.Equals(match.Status, MatchStatuses.Full, StringComparison.OrdinalIgnoreCase);
+            var canViewCount = match.ShowPlayerCount || isAdmin || (viewerUserId.HasValue && viewerUserId.Value == match.HostId);
+
+            var visiblePlayers = canViewCount
+                ? fullPlayerDtos
+                : (viewerUserId.HasValue
+                    ? fullPlayerDtos.Where(p => p.UserId == viewerUserId.Value).ToList()
+                    : new List<MatchPlayerDto>());
 
             return new MatchDto
             {
                 Id = match.Id,
                 BookingId = match.BookingId,
+                BookingStatus = booking?.Status,
+                IsVerifiedVenueBooking = booking != null && string.Equals(booking.Status, "CONFIRMED", StringComparison.OrdinalIgnoreCase),
                 HostId = match.HostId,
                 HostName = host?.FullName ?? host?.Username ?? "Unknown",
                 Title = match.Title,
                 SkillLevel = match.SkillLevel,
-                MaxPlayers = match.MaxPlayers,
-                CurrentPlayers = playerDtos.Count(p => MatchStatuses.IsActiveParticipant(p.Status)) + 1, // +1 cho host
+                MaxPlayers = canViewCount ? match.MaxPlayers : 0,
+                CurrentPlayers = canViewCount ? realCurrentPlayers : 0,
+                ShowPlayerCount = match.ShowPlayerCount,
+                IsPlayerCountHidden = !canViewCount,
+                IsFull = isFull,
+                ApprovalMode = match.ApprovalMode,
+                ApprovalCriteria = MatchAutoApprovalEvaluator.DeserializeCriteria(match.ApprovalCriteriaJson),
+                DetachedFromBookingReason = match.DetachedFromBookingReason,
                 FeePerPlayer = match.FeePerPlayer,
                 Status = match.Status,
                 CreatedAt = match.CreatedAt,
@@ -143,7 +176,7 @@ public static class MatchDtoMapper
                 FemaleSkillLevels = match.FemaleSkillLevels,
                 MaleSkillNotes = match.MaleSkillNotes,
                 FemaleSkillNotes = match.FemaleSkillNotes,
-                Players = playerDtos
+                Players = visiblePlayers
             };
         }).ToList();
     }

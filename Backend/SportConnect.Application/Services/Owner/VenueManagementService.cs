@@ -53,6 +53,10 @@ public class VenueManagementService : IVenueManagementService
         ArgumentNullException.ThrowIfNull(dto);
 
         var venue = await OwnerVenueAccessHelper.EnsureVenueOwnershipAsync(_unitOfWork, venueId, ownerId);
+        if (string.Equals(venue.Status, VenueStatuses.Suspended, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException("Cơ sở đang bị quản trị viên đình chỉ hoạt động.", ErrorCodes.OwnerVenueSuspended);
+        }
 
         var startHour = OwnerVenueAccessHelper.ParseTimeOfDayOrThrow(dto.OperatingStartHour, nameof(dto.OperatingStartHour));
         var endHour = OwnerVenueAccessHelper.ParseTimeOfDayOrThrow(dto.OperatingEndHour, nameof(dto.OperatingEndHour));
@@ -72,6 +76,14 @@ public class VenueManagementService : IVenueManagementService
         venue.BankAccountName = dto.BankAccountName;
         venue.OperatingStartHour = startHour;
         venue.OperatingEndHour = endHour;
+        if (dto.AllowOnlineBooking.HasValue)
+        {
+            venue.AllowOnlineBooking = dto.AllowOnlineBooking.Value;
+        }
+        if (dto.ZaloContact != null)
+        {
+            venue.ZaloContact = string.IsNullOrWhiteSpace(dto.ZaloContact) ? null : dto.ZaloContact.Trim();
+        }
         venue.SportTypes = dto.SportTypes ?? new List<string>();
 
         _unitOfWork.WriteRepository<Venue>().Update(venue);
@@ -83,6 +95,12 @@ public class VenueManagementService : IVenueManagementService
     public async Task<VenueDto> UpdateVenueStatusAsync(Guid venueId, Guid ownerId, string status)
     {
         var venue = await OwnerVenueAccessHelper.EnsureVenueOwnershipAsync(_unitOfWork, venueId, ownerId);
+        if (string.Equals(venue.Status, VenueStatuses.Suspended, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException(
+                "Cơ sở đang bị quản trị viên đình chỉ hoạt động, không thể tự mở lại.",
+                ErrorCodes.OwnerVenueSuspended);
+        }
 
         var currentAllowed = string.Equals(venue.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase)
             || string.Equals(venue.Status, "INACTIVE", StringComparison.OrdinalIgnoreCase);
@@ -104,6 +122,32 @@ public class VenueManagementService : IVenueManagementService
         return (await GetVenueDetailAsync(venueId, ownerId))!;
     }
 
+    public async Task<VenueDto> UpdateOnlineBookingSettingAsync(
+        Guid venueId,
+        Guid ownerId,
+        bool allowOnlineBooking,
+        string? zaloContact)
+    {
+        var venue = await OwnerVenueAccessHelper.EnsureVenueOwnershipAsync(_unitOfWork, venueId, ownerId);
+        if (string.Equals(venue.Status, VenueStatuses.Suspended, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException(
+                "Cơ sở đang bị quản trị viên đình chỉ hoạt động.",
+                ErrorCodes.OwnerVenueSuspended);
+        }
+
+        venue.AllowOnlineBooking = allowOnlineBooking;
+        if (zaloContact != null)
+        {
+            venue.ZaloContact = string.IsNullOrWhiteSpace(zaloContact) ? null : zaloContact.Trim();
+        }
+
+        _unitOfWork.WriteRepository<Venue>().Update(venue);
+        await _unitOfWork.CompleteAsync();
+
+        return (await GetVenueDetailAsync(venueId, ownerId))!;
+    }
+
     private static VenueDto MapToVenueDto(Venue venue, IEnumerable<VenueImage> images)
     {
         return new VenueDto
@@ -115,6 +159,9 @@ public class VenueManagementService : IVenueManagementService
             OperatingStartHour = venue.OperatingStartHour.ToString(@"hh\:mm"),
             OperatingEndHour = venue.OperatingEndHour.ToString(@"hh\:mm"),
             Status = venue.Status,
+            AllowOnlineBooking = venue.AllowOnlineBooking,
+            ZaloContact = venue.ZaloContact,
+            SuspendReason = venue.SuspendReason,
             VenueScale = venue.VenueScale,
             ContactPhone = venue.ContactPhone,
             ContactPhone2 = venue.ContactPhone2,

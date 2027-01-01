@@ -90,7 +90,11 @@ public class OwnerOperationsController : BaseApiController
 
     [HttpPut("monthly-contracts/{contractId:guid}/status")]
     public async Task<IActionResult> UpdateMonthlyContractStatus(Guid venueId, Guid contractId, [FromBody] UpdateMonthlyContractStatusDto dto)
-        => OkResponse(await _opsService.UpdateMonthlyContractStatusAsync(venueId, contractId, GetUserId(), dto.Status), "Cập nhật trạng thái hợp đồng thành công!");
+        => OkResponse(await _opsService.UpdateMonthlyContractStatusAsync(venueId, contractId, GetUserId(), dto.Status, dto.CancelReason), "Cập nhật trạng thái hợp đồng thành công!");
+
+    [HttpGet("monthly-contracts/{contractId:guid}/invoice")]
+    public async Task<IActionResult> GetMonthlyContractInvoice(Guid venueId, Guid contractId)
+        => OkResponse(await _opsService.GetMonthlyContractInvoiceAsync(venueId, contractId, GetUserId()));
 
     // --- Customers & Analytics ---
     [HttpGet("customers")]

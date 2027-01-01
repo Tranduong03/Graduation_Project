@@ -12,11 +12,6 @@ interface SportParticle {
   y: number;
   size: number;
   speedY: number;
-  drift: number;
-  wobbleAmp: number;
-  wobbleFreq: number;
-  wobbleOff: number;
-  rotSpeed: number;
   spawnTime: number;
   life: number;
 }
@@ -37,7 +32,7 @@ export default function Preloader() {
     const resize = () => {
       canvas.width = canvas.offsetWidth * window.devicePixelRatio;
       canvas.height = canvas.offsetHeight * window.devicePixelRatio;
-      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
     };
     resize();
     window.addEventListener('resize', resize);
@@ -46,17 +41,12 @@ export default function Preloader() {
       .sort(() => Math.random() - 0.5)
       .slice(0, SPORT_COUNT);
 
-    const createParticle = (emoji: string) => ({
+    const createParticle = (emoji: string): SportParticle => ({
       emoji,
-      x: 24 + Math.random() * (canvas.offsetWidth - 48),      
+      x: 24 + Math.random() * (canvas.offsetWidth - 48),
       y: canvas.offsetHeight * 0.2 + Math.random() * canvas.offsetHeight * 0.7,
       size: 13 + Math.random() * 16,
       speedY: 100 + Math.random() * 80,
-      drift: (Math.random() - 0.5) * 40,
-      wobbleAmp: 16 + Math.random() * 18,
-      wobbleFreq: 0.8 + Math.random() * 1.2,
-      wobbleOff: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 1.2,
       spawnTime: performance.now(),
       life: 1.4 + Math.random() * 0.4,
     });
@@ -76,19 +66,15 @@ export default function Preloader() {
           return;
         }
 
-        const normAge = age / p.life; 
-        const opacity = Math.sin(normAge * Math.PI) * 0.8; 
+        const normAge = age / p.life;
+        const opacity = Math.sin(normAge * Math.PI) * 0.8;
 
         const curY = p.y - p.speedY * age;
-        const driftX = p.drift * age;
-        const wobble = Math.sin(age * p.wobbleFreq * Math.PI * 2 + p.wobbleOff) * p.wobbleAmp;
-        const curX = p.x + driftX + wobble;
-        const angle = p.rotSpeed * age * Math.PI * 2;
+        const curX = p.x;
 
         ctx.save();
         ctx.globalAlpha = opacity;
         ctx.translate(curX, curY);
-        ctx.rotate(angle);
         ctx.font = `bold ${p.size}px Arial`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';

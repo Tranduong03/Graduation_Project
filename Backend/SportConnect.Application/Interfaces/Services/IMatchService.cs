@@ -8,8 +8,10 @@ namespace SportConnect.Application.Interfaces.Services;
 public interface IMatchService
 {
     Task<IEnumerable<MatchDto>> GetAllMatchesAsync(string? status);
+    Task<IEnumerable<MatchDto>> GetAllMatchesAsync(string? status, Guid? viewerUserId, bool isAdmin = false);
     Task<IEnumerable<MatchDto>> GetMyMatchesAsync(Guid userId, string? status);
     Task<MatchDto?> GetMatchByIdAsync(Guid matchId);
+    Task<MatchDto?> GetMatchByIdAsync(Guid matchId, Guid? viewerUserId, bool isAdmin = false);
     Task<MatchDto> CreateMatchAsync(Guid userId, CreateMatchDto dto);
     Task<MatchDto> UpdateMatchAsync(Guid matchId, Guid hostId, UpdateMatchDto dto);
     Task<bool> JoinMatchAsync(Guid matchId, Guid userId);

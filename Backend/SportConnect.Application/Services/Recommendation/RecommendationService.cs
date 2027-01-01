@@ -39,7 +39,10 @@ public class RecommendationService : IRecommendationService
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId)
             ?? throw new NotFoundException("User not found.", ErrorCodes.AuthUserNotFound);
 
-        var allMatches = (await _matchService.GetAllMatchesAsync("OPEN")).ToList();
+        var viewerMatches = (await _matchService.GetAllMatchesAsync("OPEN", userId, false))?.ToList();
+        var allMatches = viewerMatches is { Count: > 0 }
+            ? viewerMatches
+            : (await _matchService.GetAllMatchesAsync("OPEN"))?.ToList() ?? [];
         var candidateMatches = allMatches
             .Where(m => m.HostId != userId && (m.Players == null || !m.Players.Any(p => p.UserId == userId)))
             .ToList();
@@ -154,7 +157,10 @@ public class RecommendationService : IRecommendationService
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        var allMatches = (await _matchService.GetAllMatchesAsync("OPEN")).ToList();
+        var viewerMatches = (await _matchService.GetAllMatchesAsync("OPEN", userId, false))?.ToList();
+        var allMatches = viewerMatches is { Count: > 0 }
+            ? viewerMatches
+            : (await _matchService.GetAllMatchesAsync("OPEN"))?.ToList() ?? [];
         var query = allMatches.Where(m =>
             (m.Players == null || !m.Players.Any(p => p.UserId == userId)) &&
             m.HostId != userId);

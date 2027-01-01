@@ -40,11 +40,14 @@ export default function OwnerCustomersPage() {
             <div className={styles.emptyState}>Chưa có khách hàng nào đặt sân tại cơ sở này.</div>
           ) : (
             <div className={styles.list}>
-              {customers.map((c) => (
-                <div key={c.userId} className={styles.rowItem}>
+              {customers.map((c, idx) => (
+                <div key={c.userId ?? `${c.phone}-${idx}`} className={styles.rowItem}>
                   <div>
                     <div className={styles.itemTitle}>
-                      {c.name} <span className={styles.badgeActive}>{c.tier}</span>
+                      {c.name} <span className={styles.badgeActive}>{c.tier}</span>{' '}
+                      <span className={c.isLinkedAccount ? styles.badgeActive : styles.badgeWarn}>
+                        {c.isLinkedAccount ? 'Đã liên kết TK' : 'Khách vãng lai'}
+                      </span>
                     </div>
                     <div className={styles.itemMeta}>
                       SĐT: {c.phone} • {c.totalBookings} lần đặt

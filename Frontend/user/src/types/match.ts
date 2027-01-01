@@ -1,25 +1,51 @@
+export type MatchApprovalMode = 'MANUAL' | 'AUTO_ALL' | 'AUTO_CRITERIA';
+
+export interface MatchApprovalCriteriaDto {
+  requireSkillMatch: boolean;
+  minExperienceMonths?: number | null;
+  minTrustScore?: number | null;
+  minCompletedMatches?: number | null;
+  requireGenderMatch: boolean;
+  fallbackToManual: boolean;
+}
+
 export interface MatchPlayerDto {
   userId: string;
   userName: string;
   status: string;
   joinedAt: string;
   isGuest?: boolean;
+  autoApprovalNotes?: string | null;
+  trustScore?: number | null;
+  noShowCount?: number | null;
+  completedMatchesCount?: number | null;
+  sportsLevel?: string | null;
+  experienceMonths?: number | null;
 }
 
 export interface MatchDto {
   id: string;
   bookingId: string | null;
+  bookingStatus?: string | null;
+  isVerifiedVenueBooking?: boolean;
   hostId: string;
   hostName: string;
   title: string;
   skillLevel: string;
   maxPlayers: number;
   currentPlayers: number;
+  showPlayerCount?: boolean;
+  isPlayerCountHidden?: boolean;
+  isFull?: boolean;
+  approvalMode?: MatchApprovalMode | string;
+  approvalCriteria?: MatchApprovalCriteriaDto | null;
+  detachedFromBookingReason?: string | null;
   feePerPlayer: number;
   status: string;
   createdAt: string;
   venueName: string;
   courtName: string;
+  venueAddress?: string | null;
   startTime: string;
   endTime: string;
   province?: string | null;
@@ -60,4 +86,7 @@ export interface CreateMatchDto {
   femaleSkillLevels?: string | null;
   maleSkillNotes?: string | null;
   femaleSkillNotes?: string | null;
+  showPlayerCount?: boolean;
+  approvalMode?: MatchApprovalMode;
+  approvalCriteria?: MatchApprovalCriteriaDto | null;
 }

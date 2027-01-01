@@ -369,8 +369,10 @@
 }
 
 .sheet-tab-header-list {
+  position: relative;
   display: flex;
   flex-wrap: nowrap;
+  flex-shrink: 0;
   border-bottom: 1px solid #c2cfdb;
   overflow-x: auto;
   overflow-y: hidden;
@@ -383,6 +385,34 @@
 
 .sheet-tab-header-list::-webkit-scrollbar {
   display: none;
+}
+
+.sheet-tab-underline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 20%;
+  height: 2px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: transform 0.22s ease-out;
+  will-change: transform;
+}
+
+.sheet-tab-underline::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: #10b981;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-tab-underline {
+    transition: none;
+  }
 }
 
 .sheet-tab-btn {
@@ -938,9 +968,15 @@
 }
 
 .booking-header-link {
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  font: inherit;
   color: #ffec88;
   text-decoration: underline;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .booking-warning-banner .warning-label {

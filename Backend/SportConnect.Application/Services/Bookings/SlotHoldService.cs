@@ -54,6 +54,13 @@ public class SlotHoldService : ISlotHoldService
             throw new BadRequestException("Cơ sở thể thao hiện chưa được kích hoạt hoặc đang tạm ngưng.", ErrorCodes.BookingVenueInactive);
         }
 
+        if (!venue.AllowOnlineBooking)
+        {
+            throw new BadRequestException(
+                "Cơ sở này hiện tắt đặt sân trực tuyến. Vui lòng liên hệ trực tiếp qua Zalo hoặc số điện thoại.",
+                ErrorCodes.BookingOnlineDisabled);
+        }
+
         var courtIds = dto.Slots.Select(s => s.CourtId).Distinct().ToList();
         var courts = (await _unitOfWork.ReadRepository<Court>()
             .FindAsync(c => c.VenueId == dto.VenueId && courtIds.Contains(c.Id)))
@@ -93,6 +100,30 @@ public class SlotHoldService : ISlotHoldService
         var minStart = dto.Slots.Min(s => s.StartTime);
         var maxEnd = dto.Slots.Max(s => s.EndTime);
         var nowUtc = DateTime.UtcNow;
+
+        var blockRepo = _unitOfWork.ReadRepository<CourtBlock>();
+        var overlappingBlocks = blockRepo == null
+            ? new List<CourtBlock>()
+            : (await blockRepo.FindAsync(cb =>
+                cb.VenueId == dto.VenueId &&
+                cb.StartTime < maxEnd &&
+                cb.EndTime > minStart))
+                .ToList();
+
+        foreach (var slot in dto.Slots)
+        {
+            var isBlocked = overlappingBlocks.Any(cb =>
+                (cb.CourtId == null || cb.CourtId == slot.CourtId) &&
+                cb.StartTime < slot.EndTime &&
+                cb.EndTime > slot.StartTime);
+
+            if (isBlocked)
+            {
+                throw new BadRequestException(
+                    "Khung giờ này hiện đang bị chủ sân khóa.",
+                    ErrorCodes.BookingSlotBlocked);
+            }
+        }
 
         var existingBookings = (await _unitOfWork.ReadRepository<Booking>().FindAsync(b =>
             courtIds.Contains(b.CourtId) &&

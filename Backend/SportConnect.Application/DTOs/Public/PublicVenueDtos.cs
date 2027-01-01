@@ -18,6 +18,8 @@ public class PublicVenueDto
     public int ReviewCount { get; set; }
     public string? AvatarUrl { get; set; }
     public string? CoverUrl { get; set; }
+    public bool AllowOnlineBooking { get; set; } = true;
+    public string? ZaloContact { get; set; }
     public List<string> SportTypes { get; set; } = new();
 }
 
@@ -102,9 +104,15 @@ public class BookingDto
     public string? VenueBankAccountNumber { get; set; }
     public string? VenueBankAccountName { get; set; }
     
-    // For Owner view
+    // For Owner view & V1 linked metadata
     public string BookerName { get; set; } = string.Empty;
     public string BookerPhone { get; set; } = string.Empty;
+    public string? CustomerName { get; set; }
+    public string? CustomerPhone { get; set; }
+    public string? Note { get; set; }
+    public string? CancelReason { get; set; }
+    public Guid? CreatedByOwnerId { get; set; }
+    public Guid? MonthlyContractId { get; set; }
     public int OrderNumber { get; set; }
     public bool HasMatch { get; set; }
 }

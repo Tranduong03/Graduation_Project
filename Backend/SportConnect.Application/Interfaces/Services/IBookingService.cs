@@ -9,5 +9,6 @@ public interface IBookingService
     Task<BookingDto> ConfirmBookingPaymentAsync(Guid bookingId, Guid userId, ConfirmBookingPaymentDto? dto = null);
     Task<IEnumerable<BookingDto>> GetMyBookingsAsync(Guid userId);
     Task<BookingDto> GetBookingByIdAsync(Guid bookingId, Guid requesterId, bool isAdmin);
+    Task<BookingInvoiceDto> GetBookingInvoiceAsync(Guid bookingId, Guid requesterId, bool isAdmin);
     Task<bool> CancelBookingAsync(Guid bookingId, Guid userId);
 }

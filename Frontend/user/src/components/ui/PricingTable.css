@@ -1,6 +1,16 @@
 /* ========================================================
-   PRICING TABLE COMPONENT STYLES
+   PRICING TABLE COMPONENT STYLES (Shared DRY across Bottom Sheet, Owner, & UserBooking)
    ======================================================== */
+.pricing-table-wrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.pricing-table-section {
+  width: 100%;
+}
+
 .pricing-table-title {
   text-align: center;
   font-size: 15px;
@@ -9,54 +19,109 @@
   margin: 8px 0 0;
 }
 
+.pricing-table-heading-left {
+  text-align: left;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 4px 0 10px;
+}
+
+.pricing-table-sport-title {
+  text-align: center;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 6px 0 8px;
+}
+
+.pricing-table-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.pricing-table-empty--dark {
+  color: rgba(255, 255, 255, 0.8);
+}
+
 .pricing-table-container {
   width: 100%;
   margin: 8px 0 16px 0;
   border: 1px solid #a6b6ae;
-  overflow: hidden;
+  overflow-x: auto;
   background-color: #ffffff;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pricing-table-container--overlay {
+  border: 1px solid #0b5d33;
+  border-radius: 4px;
 }
 
 .pricing-table-root {
   width: 100%;
   border-collapse: collapse;
+  min-width: 310px;
 }
 
 .pricing-table-main-header {
   background-color: #ffffff;
-  color: #1f3b24;
+  color: #0b4d2b;
   font-weight: 700;
-  font-size: 14px;
-  padding: 11px 8px;
-  border-bottom: 1px solid #000;
+  font-size: 14.5px;
+  padding: 12px 8px;
+  border-bottom: 1px solid #6b9078;
   text-align: center;
 }
 
 .pricing-table-header {
   background-color: #ffffff;
-  color: #1f3b24;
+  color: #0b4d2b;
   font-weight: 700;
   font-size: 14px;
   padding: 12px 6px;
-  border-bottom: 1px solid #000;
-  border-right: 1px solid #000;
+  border-bottom: 1px solid #6b9078;
+  border-right: 1px solid #6b9078;
   text-align: center;
+}
+
+.pricing-table-header--last {
+  border-right: none;
 }
 
 .pricing-table-cell {
-  padding: 12px 6px;
-  border-bottom: 1px solid #000;
-  border-right: 1px solid #000;
+  padding: 13px 6px;
+  border-bottom: 1px solid #8aa996;
+  border-right: 1px solid #8aa996;
   text-align: center;
   vertical-align: middle;
-  color: #345344;
+  color: #16492e;
   font-size: 14px;
+  line-height: 1.4;
 }
 
-/* .pricing-table-cell-bold {
+.pricing-table-cell-day {
+  background-color: #ffffff;
   font-weight: 500;
-} */
+  white-space: nowrap;
+}
+
+.pricing-table-cell-price {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
 .pricing-table-cell-last {
   border-right: none;
+}
+
+.pricing-table-root tbody tr:last-child .pricing-table-cell {
+  border-bottom: none;
+}
+
+.pricing-table-vnd {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

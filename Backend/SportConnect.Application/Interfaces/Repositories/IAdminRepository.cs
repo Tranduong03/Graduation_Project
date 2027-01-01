@@ -11,6 +11,7 @@ public interface IAdminRepository
     Task<OwnerProfile?> GetOwnerProfileWithUserAsync(Guid userId);
     Task<Venue?> GetVenueByOwnerIdAsync(Guid ownerId, string? status = null);
     Task<Venue?> GetVenueByIdAsync(Guid venueId);
+    Task<List<Booking>> GetUpcomingActiveBookingsForVenueAsync(Guid venueId, DateTime vnNow);
     Task<AdminVenueDetailDto?> GetVenueDetailByIdAsync(Guid venueId);
     Task<(List<AdminVenueListItemDto> Items, int TotalCount)> GetVenuesPagedAsync(
         string? search, string? status, int page, int pageSize);

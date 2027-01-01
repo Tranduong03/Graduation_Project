@@ -10,10 +10,12 @@ namespace SportConnect.Application.Services.Admin;
 public class AdminService : IAdminService
 {
     private readonly IAdminRepository _adminRepository;
+    private readonly INotificationService? _notificationService;
 
-    public AdminService(IAdminRepository adminRepository)
+    public AdminService(IAdminRepository adminRepository, INotificationService? notificationService = null)
     {
         _adminRepository = adminRepository;
+        _notificationService = notificationService;
     }
 
     public async Task<AdminDashboardStatsDto> GetDashboardStatsAsync()
@@ -66,6 +68,111 @@ public class AdminService : IAdminService
 
         await _adminRepository.SaveChangesAsync();
         return venue.Status;
+    }
+
+    public async Task<AdminVenueStatusResultDto> UpdateVenueStatusAsync(Guid venueId, Guid adminId, UpdateVenueStatusDto dto)
+    {
+        var venue = await _adminRepository.GetVenueByIdAsync(venueId);
+        if (venue == null)
+        {
+            throw new NotFoundException("Không tìm thấy thông tin cơ sở sân.", ErrorCodes.AdminVenueNotFound);
+        }
+
+        var targetStatus = (dto.Status ?? string.Empty).Trim().ToUpperInvariant();
+        if (targetStatus != VenueStatuses.Active &&
+            targetStatus != VenueStatuses.Inactive &&
+            targetStatus != VenueStatuses.Suspended)
+        {
+            throw new BadRequestException(
+                $"Trạng thái sân mục tiêu '{dto.Status}' không hợp lệ.",
+                ErrorCodes.AdminVenueInvalidStatusTransition);
+        }
+
+        if (string.Equals(venue.Status, VenueStatuses.PendingApproval, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException(
+                "Cơ sở sân đang chờ duyệt. Vui lòng xét duyệt tại mục Yêu cầu Owner.",
+                ErrorCodes.AdminVenueInvalidStatusTransition);
+        }
+
+        var affectedCount = 0;
+
+        if (targetStatus == VenueStatuses.Suspended)
+        {
+            if (string.IsNullOrWhiteSpace(dto.Reason))
+            {
+                throw new BadRequestException(
+                    "Vui lòng nhập lý do đình chỉ cơ sở sân.",
+                    ErrorCodes.AdminSuspendReasonRequired);
+            }
+
+            var reason = dto.Reason.Trim();
+            venue.Status = VenueStatuses.Suspended;
+            venue.AllowOnlineBooking = false;
+            venue.SuspendReason = reason;
+            venue.SuspendedAt = DateTime.UtcNow;
+            venue.SuspendedByAdminId = adminId == Guid.Empty ? null : adminId;
+
+            var upcomingBookings = await _adminRepository.GetUpcomingActiveBookingsForVenueAsync(venueId, VietnamTime.Now);
+            affectedCount = upcomingBookings.Count;
+
+            await _adminRepository.SaveChangesAsync();
+
+            if (_notificationService != null)
+            {
+                var distinctCustomers = upcomingBookings
+                    .Where(b => b.BookerId.HasValue && b.BookerId.Value != venue.OwnerId)
+                    .Select(b => b.BookerId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                foreach (var customerId in distinctCustomers)
+                {
+                    await _notificationService.CreateNotificationAsync(
+                        customerId,
+                        $"Cảnh báo: Sân {venue.Name} tạm bị đình chỉ",
+                        $"Cơ sở sân {venue.Name} đã bị Admin tạm đình chỉ với lý do: {reason}. Trạng thái lịch đặt hiện tại của bạn vẫn được giữ nguyên; vui lòng liên hệ chủ sân hoặc hỗ trợ nếu cần xử lý.");
+                }
+
+                await _notificationService.CreateNotificationAsync(
+                    venue.OwnerId,
+                    $"Cơ sở sân {venue.Name} đã bị đình chỉ",
+                    $"Admin đã đình chỉ hoạt động của sân {venue.Name}. Lý do: {reason}. Tính năng đặt sân online đã tắt (hiện có {affectedCount} đơn sắp tới được giữ nguyên trạng thái để bạn xử lý).");
+            }
+        }
+        else if (targetStatus == VenueStatuses.Active &&
+                 string.Equals(venue.Status, VenueStatuses.Suspended, StringComparison.OrdinalIgnoreCase))
+        {
+            venue.Status = VenueStatuses.Active;
+            venue.SuspendReason = null;
+            venue.SuspendedAt = null;
+            venue.SuspendedByAdminId = null;
+            venue.AllowOnlineBooking = false;
+
+            await _adminRepository.SaveChangesAsync();
+
+            if (_notificationService != null)
+            {
+                await _notificationService.CreateNotificationAsync(
+                    venue.OwnerId,
+                    $"Cơ sở sân {venue.Name} đã được gỡ đình chỉ",
+                    $"Admin đã gỡ đình chỉ cho sân {venue.Name}. Vui lòng kiểm tra lại lịch sân và chủ động bật lại tính năng đặt sân online khi sẵn sàng.");
+            }
+        }
+        else
+        {
+            venue.Status = targetStatus;
+            await _adminRepository.SaveChangesAsync();
+        }
+
+        return new AdminVenueStatusResultDto
+        {
+            VenueId = venue.Id,
+            Status = venue.Status,
+            AllowOnlineBooking = venue.AllowOnlineBooking,
+            SuspendReason = venue.SuspendReason,
+            AffectedUpcomingBookingsCount = affectedCount
+        };
     }
 
     public async Task<(List<UserListItemDto> Items, int TotalCount)> GetAllUsersAsync(
@@ -166,7 +273,9 @@ public class AdminService : IAdminService
         };
     }
 
-    public async Task<bool> ApproveOwnerAsync(Guid userId)
+    public Task<bool> ApproveOwnerAsync(Guid userId) => ApproveOwnerAsync(userId, Guid.Empty);
+
+    public async Task<bool> ApproveOwnerAsync(Guid userId, Guid adminId)
     {
         var profile = await _adminRepository.GetOwnerProfileWithUserAsync(userId);
         if (profile == null)
@@ -176,6 +285,11 @@ public class AdminService : IAdminService
 
         profile.VerificationStatus = "Verified";
         profile.UpdatedAt = DateTime.UtcNow;
+        if (adminId != Guid.Empty)
+        {
+            profile.ReviewedByAdminId = adminId;
+            profile.ReviewedAt = DateTime.UtcNow;
+        }
 
         var ownerRole = await _adminRepository.GetRoleByNameAsync(AppRoles.Owner);
         var createdNewRole = false;
@@ -199,6 +313,11 @@ public class AdminService : IAdminService
         if (venue != null)
         {
             venue.Status = "ACTIVE";
+            if (adminId != Guid.Empty)
+            {
+                venue.ReviewedByAdminId = adminId;
+                venue.ReviewedAt = DateTime.UtcNow;
+            }
 
             if (!await _adminRepository.HasVenueImagesAsync(venue.Id))
             {
@@ -211,10 +330,23 @@ public class AdminService : IAdminService
         }
 
         await _adminRepository.SaveChangesAsync();
+
+        if (_notificationService != null)
+        {
+            await _notificationService.CreateNotificationAsync(
+                userId,
+                "Yêu cầu chủ sân đã được phê duyệt",
+                venue != null
+                    ? $"Cơ sở sân {venue.Name} của bạn đã được Admin phê duyệt và kích hoạt trên SportConnect."
+                    : "Tài khoản của bạn đã được Admin phê duyệt nâng cấp thành Chủ sân.");
+        }
+
         return true;
     }
 
-    public async Task<bool> RejectOwnerAsync(Guid userId, string reason)
+    public Task<bool> RejectOwnerAsync(Guid userId, string reason) => RejectOwnerAsync(userId, reason, Guid.Empty);
+
+    public async Task<bool> RejectOwnerAsync(Guid userId, string reason, Guid adminId)
     {
         if (string.IsNullOrWhiteSpace(reason))
         {
@@ -230,14 +362,33 @@ public class AdminService : IAdminService
         profile.VerificationStatus = "Rejected";
         profile.RejectReason = reason;
         profile.UpdatedAt = DateTime.UtcNow;
+        if (adminId != Guid.Empty)
+        {
+            profile.ReviewedByAdminId = adminId;
+            profile.ReviewedAt = DateTime.UtcNow;
+        }
 
         var venue = await _adminRepository.GetVenueByOwnerIdAsync(userId, "PENDING_APPROVAL");
         if (venue != null)
         {
             venue.Status = "REJECTED";
+            if (adminId != Guid.Empty)
+            {
+                venue.ReviewedByAdminId = adminId;
+                venue.ReviewedAt = DateTime.UtcNow;
+            }
         }
 
         await _adminRepository.SaveChangesAsync();
+
+        if (_notificationService != null)
+        {
+            await _notificationService.CreateNotificationAsync(
+                userId,
+                "Yêu cầu chủ sân chưa được duyệt",
+                $"Admin đã từ chối hồ sơ đăng ký chủ sân của bạn với lý do: {reason.Trim()}.");
+        }
+
         return true;
     }
 

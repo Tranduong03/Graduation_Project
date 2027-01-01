@@ -57,14 +57,14 @@ public class DependencyInjectionResolutionTests
         using var scope = app.Services.CreateScope();
         var sp = scope.ServiceProvider;
 
-        // 1. Resolve toàn bộ 16 Controllers từ SportConnect.API (đã gỡ PaymentController/VNPay)
+        // 1. Resolve toàn bộ 17 Controllers từ SportConnect.API (bao gồm VenueReportController của V1 Core)
         var controllerTypes = typeof(AuthController).Assembly
             .GetTypes()
             .Where(t => !t.IsAbstract && typeof(ControllerBase).IsAssignableFrom(t))
             .OrderBy(t => t.Name)
             .ToList();
 
-        controllerTypes.Should().HaveCount(16);
+        controllerTypes.Should().HaveCount(17);
         foreach (var controllerType in controllerTypes)
         {
             sp.GetRequiredService(controllerType).Should().BeOfType(controllerType);
@@ -99,16 +99,21 @@ public class DependencyInjectionResolutionTests
             typeof(IEmailService),
             typeof(IOwnerOnboardingService),
             typeof(IAdminService),
+            typeof(IVenueReportService),
             typeof(IVenueManagementService),
             typeof(IVenueImageService),
             typeof(ICourtManagementService),
+            typeof(ICourtBlockService),
             typeof(IVenuePricingService),
             typeof(IPublicVenueService),
             typeof(IPricingRuleSelector),
             typeof(IBookingService),
+            typeof(IPhoneBookingLinker),
+            typeof(IBookingCancellationSyncService),
             typeof(IOwnerBookingService),
             typeof(ISportCategoryService),
             typeof(IMatchGuestService),
+            typeof(IMatchAutoApprovalEvaluator),
             typeof(IMatchService),
             typeof(ITeamService),
             typeof(IUserProfileService),

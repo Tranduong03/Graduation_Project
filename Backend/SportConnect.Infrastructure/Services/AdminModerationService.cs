@@ -69,9 +69,11 @@ public class AdminModerationService : IAdminModerationService
             query = query.Where(b =>
                 b.Court.Venue.Name.ToLower().Contains(s) ||
                 b.Court.CourtName.ToLower().Contains(s) ||
-                b.Booker.Username.ToLower().Contains(s) ||
-                (b.Booker.FullName != null && b.Booker.FullName.ToLower().Contains(s)) ||
-                (b.Booker.Phone != null && b.Booker.Phone.Contains(s)) ||
+                (b.CustomerName != null && b.CustomerName.ToLower().Contains(s)) ||
+                (b.CustomerPhone != null && b.CustomerPhone.Contains(s)) ||
+                (b.Booker != null && b.Booker.Username.ToLower().Contains(s)) ||
+                (b.Booker != null && b.Booker.FullName != null && b.Booker.FullName.ToLower().Contains(s)) ||
+                (b.Booker != null && b.Booker.Phone != null && b.Booker.Phone.Contains(s)) ||
                 (b.ReceiptUrl != null && b.ReceiptUrl.ToLower().Contains(s)));
         }
 
@@ -90,13 +92,14 @@ public class AdminModerationService : IAdminModerationService
                 CourtId = b.CourtId,
                 CourtName = b.Court.CourtName,
                 BookerId = b.BookerId,
-                BookerName = b.Booker.FullName ?? b.Booker.Username,
-                BookerPhone = b.Booker.Phone,
+                BookerName = b.CustomerName ?? (b.Booker != null ? (b.Booker.FullName ?? b.Booker.Username) : "Khách vãng lai"),
+                BookerPhone = b.CustomerPhone ?? (b.Booker != null ? b.Booker.Phone : null),
                 StartTime = b.StartTime,
                 EndTime = b.EndTime,
                 TotalPrice = b.TotalPrice,
                 Status = b.Status,
                 ReceiptUrl = b.ReceiptUrl,
+                CancelReason = b.CancelReason,
                 CreatedAt = b.CreatedAt
             })
             .ToListAsync();

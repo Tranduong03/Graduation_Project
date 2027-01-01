@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMyBookings } from '../../hooks/queries/useBookingQueries';
 import { useSportCategories } from '../../hooks/queries/usePublicQueries';
 import { useCreateMatch } from '../../hooks/mutations/useMatchMutations';
@@ -7,10 +7,26 @@ import { Eye, EyeOff, Trash2, Plus } from 'lucide-react';
 import SubPageHeader from '../../components/common/SubPageHeader';
 import MainLayout from '../../components/layout/MainLayout';
 import { useToast } from '../../context/ToastContext';
-import { getApiErrorMessage, type BookingDto, type CreateMatchDto } from '../../types';
+import {
+  getApiErrorMessage,
+  type BookingDto,
+  type CreateMatchDto,
+  type MatchApprovalCriteriaDto,
+  type MatchApprovalMode,
+} from '../../types';
 import CreateMatchModals from './components/CreateMatchModals';
 import MatchRequirementsSection, { TrophySvg } from './components/MatchRequirementsSection';
+import MatchApprovalSection from './components/MatchApprovalSection';
 import './matches.css';
+
+const DEFAULT_APPROVAL_CRITERIA: MatchApprovalCriteriaDto = {
+  requireSkillMatch: true,
+  minExperienceMonths: null,
+  minTrustScore: null,
+  minCompletedMatches: null,
+  requireGenderMatch: false,
+  fallbackToManual: true,
+};
 
 interface GroupedMatchBooking extends BookingDto {
   courtNames: string[];
@@ -57,6 +73,9 @@ function getBookingLabel(b?: BookingDto | null): string {
 
 export default function CreateMatchPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedBookingId = searchParams.get('bookingId');
+  const [appliedPreselectedId, setAppliedPreselectedId] = useState<string | null>(null);
   const createMatchMutation = useCreateMatch();
   const { toast } = useToast();
 
@@ -64,11 +83,11 @@ export default function CreateMatchPage() {
   const { data: bookingsData, isLoading: bookingsLoading } = useMyBookings();
   const { data: sportsData = [] } = useSportCategories();
 
-  // Filter bookings (Only confirmed/pending status, and in the next 72h)
+  // Filter bookings (Confirmed/pending status, up to 30 days ahead including monthly fixed sessions)
   const availableBookings = useMemo<GroupedMatchBooking[]>(() => {
     const bookings = bookingsData ?? [];
     const nowMs = new Date().getTime();
-    const limitTime = nowMs + 72 * 60 * 60 * 1000;
+    const limitTime = nowMs + 30 * 24 * 60 * 60 * 1000;
     const filtered = bookings.filter((b) => {
       const bTime = new Date(b.startTime).getTime();
       return (
@@ -164,6 +183,11 @@ export default function CreateMatchPage() {
   const [maleSkillNotes, setMaleSkillNotes] = useState('');
   const [femaleSkillNotes, setFemaleSkillNotes] = useState('');
 
+  // Visibility & Auto-Approval rules
+  const [showPlayerCount, setShowPlayerCount] = useState(true);
+  const [approvalMode, setApprovalMode] = useState<MatchApprovalMode>('MANUAL');
+  const [approvalCriteria, setApprovalCriteria] = useState<MatchApprovalCriteriaDto>(DEFAULT_APPROVAL_CRITERIA);
+
   // Modals
   const [showPreview, setShowPreview] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -237,6 +261,36 @@ export default function CreateMatchPage() {
     }
   };
 
+  if (
+    preselectedBookingId &&
+    appliedPreselectedId !== preselectedBookingId &&
+    availableBookings.length > 0
+  ) {
+    setAppliedPreselectedId(preselectedBookingId);
+    const matched = availableBookings.find(
+      (b) => b.id === preselectedBookingId || b.bookingIds.includes(preselectedBookingId),
+    );
+    if (matched) {
+      setSelectedBookingId(matched.id);
+      setIsManual(false);
+      setCustomVenueName(matched.venueName);
+      setCustomCourtName(matched.courtNames ? matched.courtNames.join(', ') : matched.courtName);
+      setCourtCount(matched.courtNames ? matched.courtNames.length : 1);
+      if (matched.startTime) {
+        const sParts = matched.startTime.split('T');
+        setDateStr(sParts[0]);
+        setStartTimeOption(sParts[1].substring(0, 5));
+      }
+      if (matched.endTime) {
+        const eParts = matched.endTime.split('T');
+        setEndTimeOption(eParts[1].substring(0, 5));
+      }
+      if (matched.sportType) {
+        setSportType(matched.sportType);
+      }
+    }
+  }
+
   const getSkillLevelSummary = () => {
     const parts = [];
     if (genderPreference === 'ALL' || genderPreference === 'MALE') {
@@ -281,6 +335,9 @@ export default function CreateMatchPage() {
     setFemaleSkills([]);
     setMaleSkillNotes('');
     setFemaleSkillNotes('');
+    setShowPlayerCount(true);
+    setApprovalMode('MANUAL');
+    setApprovalCriteria(DEFAULT_APPROVAL_CRITERIA);
     setShowClearConfirm(false);
   };
 
@@ -327,6 +384,9 @@ export default function CreateMatchPage() {
         femaleSkillLevels: femaleSkills.join(','),
         maleSkillNotes: maleSkillNotes || null,
         femaleSkillNotes: femaleSkillNotes || null,
+        showPlayerCount,
+        approvalMode,
+        approvalCriteria: approvalMode === 'AUTO_CRITERIA' ? approvalCriteria : null,
       };
 
       if (isManual) {
@@ -383,6 +443,13 @@ export default function CreateMatchPage() {
     femaleSkillLevels: femaleSkills.join(','),
     currentPlayers: 1,
     maxPlayers: maxPlayers ? Number(maxPlayers) : 10,
+    showPlayerCount,
+    isPlayerCountHidden: !showPlayerCount,
+    isFull: false,
+    approvalMode,
+    bookingId: isManual ? null : (selectedBookingId || null),
+    bookingStatus: isManual ? null : (selectedBooking?.status || null),
+    isVerifiedVenueBooking: !isManual && selectedBooking?.status === 'CONFIRMED',
     players: [],
     hostName: 'Bạn'
   };
@@ -712,6 +779,17 @@ export default function CreateMatchPage() {
             setMaleSkillNotes={setMaleSkillNotes}
             femaleSkillNotes={femaleSkillNotes}
             setFemaleSkillNotes={setFemaleSkillNotes}
+          />
+
+          <hr className="create-match-divider" />
+
+          <MatchApprovalSection
+            showPlayerCount={showPlayerCount}
+            setShowPlayerCount={setShowPlayerCount}
+            approvalMode={approvalMode}
+            setApprovalMode={setApprovalMode}
+            criteria={approvalCriteria}
+            setCriteria={setApprovalCriteria}
           />
 
           {/* Footer Actions */}
